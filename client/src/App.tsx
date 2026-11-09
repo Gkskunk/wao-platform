@@ -27,6 +27,8 @@ import Founders from "@/pages/Founders";
 import Chat from "@/pages/Chat";
 import Build from "@/pages/Build";
 import NotFound from "@/pages/not-found";
+import { isFrontendPreview } from "@/lib/frontendPreview";
+import { FrontendPreviewBanner, PreviewUnavailable } from "@/components/FrontendPreview";
 
 const NAV_ITEMS = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -138,7 +140,7 @@ function Sidebar({ onClose, theme, onToggleTheme }: SidebarProps) {
         </div>
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 rounded-full bg-emerald-400 dot-pulse" />
-          <span className="text-xs text-muted-foreground">WAO Network Active</span>
+          <span className="text-xs text-muted-foreground">{isFrontendPreview ? "Preview · server offline" : "WAO Network Active"}</span>
         </div>
       </div>
     </div>
@@ -149,7 +151,7 @@ function Layout({ children, theme, onToggleTheme, fullHeight }: { children: Reac
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-full overflow-hidden bg-background">
       {/* Desktop Sidebar */}
       <div className="hidden md:flex w-52 flex-shrink-0 flex-col">
         <Sidebar theme={theme} onToggleTheme={onToggleTheme} />
@@ -234,7 +236,7 @@ function AppRouter({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggle
   if (location === "/onboard") {
     return (
       <Switch>
-        <Route path="/onboard" component={Onboard} />
+        <Route path="/onboard">{isFrontendPreview ? <PreviewUnavailable title="Registration unavailable"><Link href="/" className="mt-4 inline-block underline">Back to dashboard</Link></PreviewUnavailable> : <Onboard />}</Route>
       </Switch>
     );
   }
@@ -243,7 +245,7 @@ function AppRouter({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggle
   if (location === "/chat") {
     return (
       <Layout theme={theme} onToggleTheme={onToggleTheme} fullHeight>
-        <Chat />
+        {isFrontendPreview ? <PreviewUnavailable title="Chat unavailable" /> : <Chat />}
       </Layout>
     );
   }
@@ -259,7 +261,7 @@ function AppRouter({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggle
         <Route path="/wisdom" component={WisdomVault} />
         <Route path="/wisdom-board" component={WisdomBoard} />
         <Route path="/founders" component={Founders} />
-        <Route path="/governance" component={Governance} />
+        <Route path="/governance">{isFrontendPreview ? <PreviewUnavailable title="Governance data unavailable" /> : <Governance />}</Route>
         <Route path="/constitution" component={Constitution} />
         <Route path="/build" component={Build} />
         <Route path="/docs" component={Docs} />
@@ -275,12 +277,15 @@ function App() {
       <TooltipProvider>
         <ThemeProvider>
           {(theme, toggleTheme) => (
-            <>
+            <div className="flex h-dvh flex-col overflow-hidden">
+              <FrontendPreviewBanner />
+              <div className="min-h-0 flex-1">
               <Toaster />
               <Router hook={useHashLocation}>
                 <AppRouter theme={theme} onToggleTheme={toggleTheme} />
               </Router>
-            </>
+              </div>
+            </div>
           )}
         </ThemeProvider>
       </TooltipProvider>

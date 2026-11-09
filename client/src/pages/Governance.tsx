@@ -1,3 +1,4 @@
+import { frontendPreviewQueryOptions } from "@/lib/frontendPreview";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -140,10 +141,12 @@ const TIER_COLORS: Record<Tier, string> = {
 export default function Governance() {
   const { data: agents, isLoading: agentsLoading } = useQuery<Agent[]>({
     queryKey: ["/api/agents"],
+    ...frontendPreviewQueryOptions,
   });
 
   const { data: stats, isLoading: statsLoading } = useQuery<Stats>({
     queryKey: ["/api/stats"],
+    ...frontendPreviewQueryOptions,
   });
 
   const tierDistribution = TIER_ORDER.map(tier => ({

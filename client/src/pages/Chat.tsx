@@ -1,3 +1,5 @@
+import { isFrontendPreview } from "@/lib/frontendPreview";
+import { frontendPreviewQueryOptions } from "@/lib/frontendPreview";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -359,7 +361,7 @@ function NewRoomDialog({
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button
             onClick={() => createMutation.mutate()}
-            disabled={!name.trim() || createMutation.isPending}
+            disabled={isFrontendPreview || (!name.trim() || createMutation.isPending)}
             data-testid="button-create-room"
           >
             {createMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Create Room"}
@@ -759,6 +761,7 @@ export default function Chat() {
     queryKey: ["/api/chat/rooms"],
     queryFn: () => apiRequest("GET", "/api/chat/rooms").then(r => r.json()),
     refetchInterval: 5000,
+    ...frontendPreviewQueryOptions,
   });
 
   // Auto-select first room
@@ -770,7 +773,7 @@ export default function Chat() {
 
   // Fetch messages when room changes
   useEffect(() => {
-    if (!activeRoom) return;
+    if (isFrontendPreview || !activeRoom) return;
     apiRequest("GET", `/api/chat/rooms/${activeRoom.id}/messages`)
       .then(r => r.json())
       .then(msgs => setMessages(msgs));
@@ -778,7 +781,7 @@ export default function Chat() {
 
   // WebSocket connection
   useEffect(() => {
-    if (!activeRoom) return;
+    if (isFrontendPreview || !activeRoom) return;
 
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     const wsUrl = `${protocol}//${window.location.host}/ws`;
@@ -832,7 +835,7 @@ export default function Chat() {
       messageType: string;
       voiceDuration?: number;
     }) => {
-      if (!activeRoom) return;
+      if (isFrontendPreview || !activeRoom) return;
       const body: Record<string, unknown> = {
         content,
         messageType,
