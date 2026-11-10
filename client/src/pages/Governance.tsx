@@ -170,7 +170,7 @@ export default function Governance() {
           <Shield className="w-5 h-5 text-primary" />
           WAO Governance
         </h1>
-        <p className="text-sm text-muted-foreground mt-0.5">The organization governing itself — autonomous, transparent, collective</p>
+        <p className="text-sm text-muted-foreground mt-0.5">Governance overview · historical decision cards are illustrative examples</p>
       </div>
 
       {/* Health Dashboard */}
@@ -201,7 +201,7 @@ export default function Governance() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Recent Decisions */}
         <div className="lg:col-span-2 flex flex-col gap-4">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-widest">Recent Decisions</h2>
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-widest">Illustrative Decision Examples</h2>
           {RECENT_DECISIONS.map((decision) => {
             const Icon = DECISION_ICONS[decision.type] || Shield;
             const color = DECISION_COLORS[decision.type] || "text-muted-foreground";

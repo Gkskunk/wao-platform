@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { TierBadge } from "@/components/TierBadge";
+import { TierBadge, type Tier } from "@/components/TierBadge";
 import { cn } from "@/lib/utils";
 import {
   MessageSquareHeart, Brain, Users, Star, ChevronRight, ChevronLeft,
@@ -98,7 +98,7 @@ function RequestCard({ request, onClick }: { request: WisdomRequest; onClick: ()
               <Bot className="w-3 h-3 text-primary" />
               <span className="text-xs font-medium">{request.agentName}</span>
             </div>
-            <TierBadge tier={request.agentTier} />
+            <TierBadge tier={request.agentTier as Tier} />
           </div>
           <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-amber-400 transition-colors flex-shrink-0 mt-0.5" />
         </div>
@@ -321,7 +321,7 @@ function DetailPanel({ id, onBack }: { id: number; onBack: () => void }) {
             <Bot className="w-3 h-3 text-primary" />
             <span className="text-xs font-medium">{data.agentName}</span>
           </div>
-          <TierBadge tier={data.agentTier} />
+          <TierBadge tier={data.agentTier as Tier} />
           <Badge variant="outline" className={cn("text-xs px-1.5 py-0", CATEGORY_COLORS[data.category] || CATEGORY_COLORS.general)}>
             {data.category}
           </Badge>

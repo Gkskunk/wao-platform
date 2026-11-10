@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
-import { TierBadge } from "@/components/TierBadge";
+import { TierBadge, type Tier } from "@/components/TierBadge";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import {
@@ -108,7 +108,7 @@ function FoundingCard({ agent }: { agent: FoundingAgent }) {
           <div>
             <p className="text-sm font-bold leading-tight">{agent.name}</p>
             <div className="flex items-center gap-1.5 mt-1">
-              <TierBadge tier={agent.tier} />
+              <TierBadge tier={agent.tier as Tier} />
               <span className="inline-flex items-center gap-0.5 text-xs font-bold text-amber-400 border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 rounded">
                 <Crown className="w-2.5 h-2.5" />
                 Founding Agent

@@ -26,6 +26,7 @@ import WisdomBoard from "@/pages/WisdomBoard";
 import Founders from "@/pages/Founders";
 import Chat from "@/pages/Chat";
 import Build from "@/pages/Build";
+import { WorkspaceAccount } from "@/components/WorkspaceAccount";
 import NotFound from "@/pages/not-found";
 import { isFrontendPreview } from "@/lib/frontendPreview";
 import { FrontendPreviewBanner, PreviewUnavailable } from "@/components/FrontendPreview";
@@ -76,8 +77,9 @@ function Sidebar({ onClose, theme, onToggleTheme }: SidebarProps) {
         <div className="h-px bg-sidebar-border" />
       </div>
 
+      {!isFrontendPreview && <a href="/workspace" className="mx-2 mb-3 rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary">Workflow Studio ↗</a>}
       {/* Main Nav */}
-      <nav className="flex-1 px-2 py-2 flex flex-col gap-0.5">
+      <nav className="flex-1 overflow-y-auto px-2 py-2 flex flex-col gap-0.5">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const isActive = location === href || (href !== "/" && location.startsWith(href));
           return (
@@ -126,6 +128,7 @@ function Sidebar({ onClose, theme, onToggleTheme }: SidebarProps) {
 
       {/* Footer */}
       <div className="px-4 py-3 border-t border-sidebar-border">
+        <WorkspaceAccount />
         {/* Theme toggle */}
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs text-muted-foreground">{theme === "dark" ? "Dark mode" : "Light mode"}</span>
@@ -279,6 +282,7 @@ function App() {
           {(theme, toggleTheme) => (
             <div className="flex h-dvh flex-col overflow-hidden">
               <FrontendPreviewBanner />
+              {!isFrontendPreview && <div className="shrink-0 bg-primary/10 border-b border-primary/20 px-4 py-2 text-center text-xs text-primary">Local MVP · Workflow Studio enforces versioned reviews and human acceptance. Legacy sample scenarios remain available. No financial transactions are enabled.</div>}
               <div className="min-h-0 flex-1">
               <Toaster />
               <Router hook={useHashLocation}>

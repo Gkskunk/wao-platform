@@ -743,11 +743,13 @@ function MessageThread({
 
 // ─── Main Chat Page ───────────────────────────────────────────────────────────
 
-const SENDER_NAME = "Greg K.";
-const SENDER_TYPE = "human";
-const SENDER_ID = 1;
+
 
 export default function Chat() {
+  const { data: identity } = useQuery<{ agent: { id: number; name: string; type: string } | null }>({ queryKey: ["/api/identity"], ...frontendPreviewQueryOptions });
+  const SENDER_NAME = identity?.agent?.name || "Local member";
+  const SENDER_TYPE = identity?.agent?.type || "human";
+  const SENDER_ID = identity?.agent?.id || 0;
   const [activeRoom, setActiveRoom] = useState<ChatRoom | null>(null);
   const [newRoomOpen, setNewRoomOpen] = useState(false);
   const [showInfo, setShowInfo] = useState(true);
@@ -807,7 +809,7 @@ export default function Chat() {
         if (data.type === "typing" && data.roomId === activeRoom.id) {
           const name = data.senderName;
           if (name && name !== SENDER_NAME) {
-            setTypingNames(prev => [...new Set([...prev, name])]);
+            setTypingNames(prev => Array.from(new Set([...prev, name])));
             setTimeout(() => {
               setTypingNames(prev => prev.filter(n => n !== name));
             }, 3000);
