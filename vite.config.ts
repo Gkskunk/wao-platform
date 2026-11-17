@@ -1,9 +1,10 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { cliDiscoveryPlugin } from "../packages/wao-cli/discovery.mjs";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), cliDiscoveryPlugin("wao-platform", process.env.VITE_FRONTEND_PREVIEW === "true" ? "preview" : "local")],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),

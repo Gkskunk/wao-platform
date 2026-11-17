@@ -129,6 +129,7 @@ function Sidebar({ onClose, theme, onToggleTheme }: SidebarProps) {
       {/* Footer */}
       <div className="px-4 py-3 border-t border-sidebar-border">
         <WorkspaceAccount />
+        <a href="/agent-access.html" className="text-xs text-muted-foreground hover:underline">Agent access</a>
         {/* Theme toggle */}
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs text-muted-foreground">{theme === "dark" ? "Dark mode" : "Light mode"}</span>
