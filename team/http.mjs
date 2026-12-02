@@ -1,4 +1,3 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 class Problem extends Error {
   constructor(status, message) {
     super(message);

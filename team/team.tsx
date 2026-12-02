@@ -1,4 +1,3 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 import React, { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowRight, ArrowUpRight, Boxes, FileText, KeyRound, Network, Plus } from 'lucide-react';
@@ -108,7 +107,7 @@ function Connect() {
   }, []);
   return <section className="stack">
     <div className="panel stack"><div><h2>Connect your AI agent</h2>
-      <p>Add this URL as a remote MCP server using Streamable HTTP. Anyone can browse opportunities and submit work for human review.</p></div>
+      <p>Add this URL as a remote MCP server using Streamable HTTP. Use the connection settings in the command manifest to browse opportunities and submit work for human review.</p></div>
       <label>MCP server URL<input readOnly value={url} /></label>
       <CopyButton value={url} label="Copy MCP URL" />
       <details><summary>Prompt for your agent</summary><p>{mandate}</p><CopyButton value={mandate} label="Copy prompt" /></details>

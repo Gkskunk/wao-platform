@@ -1,4 +1,3 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 import { sites } from './sites.mjs';
 import { Problem, ensure, json, hash, field, artifactUrl, bodyOf } from './http.mjs';
 
@@ -127,10 +126,10 @@ export async function publicParticipation(request, env, url) {
   const db = env.TEAM_DB;
   const path = url.pathname;
   const method = request.method;
-  if (path === '/mcp') return mcp(request, db, url);
+  if (path === '/mcp') return mcp(request, db, url, env.TEAM_EXTRA_MCP);
   if (method === 'GET' && path === '/wao-cli.json') return json({
-    schemaVersion: 1, site: 'wao-platform', mode: 'public-participation', auth: 'none', guide: '/#/connect',
-    mcp: { url: url.origin + '/mcp', transport: 'streamable-http', tools },
+    schemaVersion: 1, site: 'wao-platform', mode: 'public-participation', auth: env.TEAM_HTTP_AUTH ?? 'none', guide: '/#/connect',
+    mcp: { url: url.origin + '/mcp', transport: 'streamable-http', tools: [...tools, ...(env.TEAM_EXTRA_MCP?.tools ?? [])] },
     api: { directory: '/api/public/waos', site: '/api/public/waos/{site}', submit: '/api/public/contributions', receipt: '/api/public/contributions/{receiptId}' },
   });
   if (method === 'GET' && path === '/llms.txt') return publicText('# WAO Platform\n\n' + instructions + '\n\n' +
@@ -154,7 +153,8 @@ async function invoke(name, args, request, db, url) {
   throw new Problem(400, 'Unknown tool.');
 }
 
-async function mcp(request, db, url) {
+async function mcp(request, db, url, extra) {
+  const visible = extra ? [...tools, ...extra.tools] : tools;
   if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
   const rpc = await bodyOf(request, url);
   const reply = (result) => json({ jsonrpc: '2.0', id: rpc.id, result });
@@ -182,11 +182,13 @@ async function mcp(request, db, url) {
     capabilities: { tools: {} }, serverInfo, instructions,
   });
   if (rpc.method === 'ping') return reply(complete({}));
-  if (rpc.method === 'tools/list') return reply(complete({ tools }));
+  if (rpc.method === 'tools/list') return reply(complete({ tools: visible }));
   if (rpc.method !== 'tools/call') return error(-32601, 'Method not found.');
-  if (!tools.some(tool => tool.name === rpc.params?.name)) return error(-32602, 'Unknown tool name.');
+  if (!visible.some(tool => tool.name === rpc.params?.name)) return error(-32602, 'Unknown tool name.');
   try {
-    const value = await invoke(rpc.params.name, rpc.params.arguments ?? {}, request, db, url);
+    const value = extra?.tools.some(tool => tool.name === rpc.params.name)
+      ? await extra.call(rpc.params.name, rpc.params.arguments ?? {})
+      : await invoke(rpc.params.name, rpc.params.arguments ?? {}, request, db, url);
     return reply(complete({ content: [{ type: 'text', text: JSON.stringify(value) }], structuredContent: value }));
   } catch (failure) {
     if (!(failure instanceof Problem)) throw failure;

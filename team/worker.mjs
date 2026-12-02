@@ -1,4 +1,3 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 import { sites } from './sites.mjs';
 import { Problem, ensure, json, hash, field, artifactUrl, bodyOf } from './http.mjs';
 import { publicParticipation, moderateContribution, managePublicWAO, isParticipationPath } from './participation.mjs';

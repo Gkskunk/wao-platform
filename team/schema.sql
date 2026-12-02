@@ -1,4 +1,3 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 CREATE TABLE IF NOT EXISTS team_members (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
