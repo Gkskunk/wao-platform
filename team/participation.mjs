@@ -9,14 +9,16 @@ const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{1
 const opportunities = {
   'wao-platform': 'Propose a WAO for a specific organization, or design a testable cross-site review workflow.',
   'evervolve-wao': 'Draft a source-backed explanation or reusable charter for a human-guided WAO.',
-  'telcoin-builder-wao': 'Propose a developer guide, synthetic test fixture, or integration checklist backed by official documentation.',
+  'telcoin-builder-wao': 'Draft a builder brief or an integration checklist backed by official documentation.',
   'hollywood-pathways': 'Suggest a correction to a public resource listing and include the provider’s public source. Use no client records.',
-  'arcs-la-wao': 'Suggest a chapter-history source or a Story Studio workflow using public facts or synthetic examples.',
+  'arcs-la-wao': 'Suggest a chapter-history source or a Story Studio workflow using published chapter records.',
   'cahoots-wao': 'Propose a consent-aware member workflow or verify a public program or event source.',
-  'gracious-motion': 'Send reproducible feedback on the public demo, with steps and expected behavior.',
+  'custom-agency-swarms': 'Check a handoff between two agency roles and identify the declared tool or role that supports it.',
+  'gracious-motion': 'Propose a verifiable club workflow and identify the records its owner would need to approve.',
+  'wao-connected-platform': 'Identify a source release with preserved Git history for the connected platform.',
 };
 
-async function directory(db, origin) {
+export async function directory(db, origin) {
   const base = sites.map(({ id, name, focus, status, url }) => ({
     id, name, focus, status, website: url ? new URL(url, origin).href : null,
     opportunity: opportunities[id],
