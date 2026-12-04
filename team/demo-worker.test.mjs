@@ -68,3 +68,34 @@ test('the project advertises native tools and scoped PHX compatibility',async()=
   const scoped=await (await worker.fetch(rpc('/agents/codex/mcp','tools/list'),env)).json();
   assert.deepEqual(scoped.result.tools.map(t=>t.name),['phx_projects','phx_agents']);
 });
+
+test('connector credentials expose only read-only MCP tools on the two profile paths',async()=>{
+  const token = crypto.randomUUID(), credential = 'Bearer '+token;
+  const cfg = {...env, CONNECTOR_HASH:await hash(token), TEAM_DB:{prepare:()=>({all:async()=>({results:[]})})}};
+  function request(path, method='tools/list', params={}, headers={}) {
+    const req=rpc(path,method,params);
+    req.headers.set('Authorization',credential);
+    for (const [key,value] of Object.entries(headers)) req.headers.set(key,value);
+    return req;
+  }
+  for (const route of ['/mcp','/agents/codex/mcp']) {
+    const listed=await worker.fetch(request(route),cfg);
+    assert.equal(listed.status,200);
+    const tools=(await listed.json()).result.tools;
+    assert.deepEqual(tools.map(t=>t.name),['phx_projects','phx_agents','team_room_waos']);
+    assert.ok(tools.every(t=>t.annotations.readOnlyHint));
+    const results=await worker.fetch(request(route,'tools/call',{name:'team_room_waos',arguments:{}}),cfg);
+    assert.ok((await results.json()).result.structuredContent.sites.length>0);
+    const forbidden=await worker.fetch(request(route,'tools/call',{name:'submit_contribution',arguments:{}}),cfg);
+    assert.ok((await forbidden.json()).error);
+    const invalid=await worker.fetch(request(route,'tools/call',{name:'team_room_waos',arguments:{private:true}}),cfg);
+    assert.equal((await invalid.json()).error.code,-32602);
+    assert.equal((await worker.fetch(request(route,'tools/list',{}, {Origin:'https://other.example'}),cfg)).status,403);
+    assert.equal((await worker.fetch(request(route),env)).status,401);
+    assert.equal((await worker.fetch(request(route),{...cfg,CONNECTOR_HASH:cfg.TEAM_DEMO_PASSWORD_SHA256})).status,401);
+  }
+  assert.equal((await worker.fetch(request('/agents/missing/mcp'),cfg)).status,404);
+  for(const page of ['/','/api/team/health','/api/public/contributions','/assets/app.js','/wao-cli.json']) {
+    assert.equal((await worker.fetch(request(page),cfg)).status,401);
+  }
+});
