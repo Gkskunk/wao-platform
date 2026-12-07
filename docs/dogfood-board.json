@@ -1,0 +1,237 @@
+{
+  "run": "dev-audit-e3787c8a-b312-4b22-ba65-cfbd76a0bd4f",
+  "database": "/home/ubuntu/wao-platform-team/.wao-preview/dogfood/dev.sqlite",
+  "namespacePrefix": "waos_4dc52ac9b488f2f9438a2f02_",
+  "app": {
+    "id": "app_9967cc2a0c",
+    "name": "WAO Platform Dev"
+  },
+  "agents": {
+    "network-ui": "a_65980f6c2e4b",
+    "workspace-ui": "a_8ba696839419",
+    "public-api": "a_925e65d2af58",
+    "capability": "a_7be3428a5858",
+    "isolation": "a_b3862fbc3095",
+    "independent-verifier": "a_09aa7aadb89b"
+  },
+  "tasks": [
+    {
+      "auditId": "1.1",
+      "title": "Unknown routes and bounded loaders",
+      "prover": "a_65980f6c2e4b",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "id": "81532517-c546-478b-bbc9-d7e3f599084a",
+      "state": "submitted"
+    },
+    {
+      "auditId": "1.2",
+      "title": "Confidence comparator and accessible text",
+      "prover": "a_65980f6c2e4b",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "id": "8eddb4ce-7d1a-4ef5-9e82-b38d0cf04d02",
+      "state": "submitted"
+    },
+    {
+      "auditId": "1.3",
+      "title": "One current-identity governance multiplier",
+      "prover": "a_65980f6c2e4b",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "id": "8dfe6428-7cd8-4681-bc89-3910bc39031d",
+      "state": "submitted"
+    },
+    {
+      "auditId": "1.4",
+      "title": "Visible empty identity and receipt errors",
+      "prover": "a_8ba696839419",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "id": "67376ea8-2efd-48a7-96a1-e3dd36e5b769",
+      "state": "submitted"
+    },
+    {
+      "auditId": "1.5",
+      "title": "HITL counts invalidate after grading",
+      "prover": "a_65980f6c2e4b",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "id": "fd3893c4-3506-4006-aae6-a9960fee4cb0",
+      "state": "submitted"
+    },
+    {
+      "auditId": "1.6",
+      "title": "Owner-key saved banner persists",
+      "prover": "a_8ba696839419",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "id": "2e1b7fc0-1649-4328-a4f5-ba4e6c42ab37",
+      "state": "submitted"
+    },
+    {
+      "auditId": "1.7",
+      "title": "Connect URL rotation confirms and reports revocation",
+      "prover": "a_8ba696839419",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "id": "fb4145c7-c8ee-463a-84a0-487dd3c053eb",
+      "state": "submitted"
+    },
+    {
+      "auditId": "1.8",
+      "title": "Responsive Network navigation",
+      "prover": "a_65980f6c2e4b",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "id": "8b630162-a228-4e64-8f01-4b72c2d299cf",
+      "state": "submitted"
+    },
+    {
+      "auditId": "1.9",
+      "title": "Team state fetched only in Team room",
+      "prover": "a_8ba696839419",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "id": "9fbf2c10-913d-4734-b3c2-ab1a70427bae",
+      "state": "submitted"
+    },
+    {
+      "auditId": "1.10",
+      "title": "Plural rules and copy corrections",
+      "prover": "a_65980f6c2e4b",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "id": "1d89ae0e-6815-4388-8b9a-cb52e22127d2",
+      "state": "submitted"
+    },
+    {
+      "auditId": "2.1",
+      "title": "Explicit HTTP routes and real discovery documents",
+      "prover": "a_7be3428a5858",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "id": "7ae151b9-f358-4ae4-823c-8060106e0737",
+      "state": "submitted"
+    },
+    {
+      "auditId": "2.2",
+      "title": "Method status and normalized all-field errors",
+      "prover": "a_925e65d2af58",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "id": "90b47f20-69cc-4daa-a297-d99db5014e55",
+      "state": "submitted"
+    }
+  ],
+  "pendingDrafts": [
+    {
+      "auditId": "2.3",
+      "title": "UUID receipts and MCP edge envelopes",
+      "prover": "a_925e65d2af58",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "state": "unfiled daily limit"
+    },
+    {
+      "auditId": "2.4",
+      "title": "Idempotency and rate headers",
+      "prover": "a_b3862fbc3095",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "state": "unfiled daily limit"
+    },
+    {
+      "auditId": "3.1",
+      "title": "Authenticated Network MCP and human approval bridge",
+      "prover": "a_7be3428a5858",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "state": "unfiled daily limit"
+    },
+    {
+      "auditId": "3.2",
+      "title": "Resources prompts and single-schema discovery",
+      "prover": "a_7be3428a5858",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "state": "unfiled daily limit"
+    },
+    {
+      "auditId": "3.3",
+      "title": "Non-JavaScript agent-readable fallback",
+      "prover": "a_8ba696839419",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "state": "unfiled daily limit"
+    },
+    {
+      "auditId": "4.1",
+      "title": "Semantic forms ARIA native dialogs and stable hooks",
+      "prover": "a_65980f6c2e4b",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "state": "unfiled daily limit"
+    },
+    {
+      "auditId": "4.2",
+      "title": "Linkable states and generated agent action panels",
+      "prover": "a_8ba696839419",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "state": "unfiled daily limit"
+    },
+    {
+      "auditId": "5.1",
+      "title": "Isolated expiring sandboxes and caller-owned cleanup",
+      "prover": "a_b3862fbc3095",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "state": "unfiled daily limit"
+    },
+    {
+      "auditId": "5.2",
+      "title": "No-write dry runs",
+      "prover": "a_b3862fbc3095",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "state": "unfiled daily limit"
+    },
+    {
+      "auditId": "5.3",
+      "title": "Dedicated preview resource guards and local seed/reset",
+      "prover": "a_b3862fbc3095",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "state": "unfiled daily limit"
+    },
+    {
+      "auditId": "6.1",
+      "title": "Repository agent guidance and CI surface parity",
+      "prover": "a_7be3428a5858",
+      "verifier": "a_09aa7aadb89b",
+      "settlement": "pending human",
+      "state": "unfiled daily limit"
+    }
+  ],
+  "judgments": [
+    {
+      "id": "952c9bf1-3e9e-4e8b-999c-a34e5b014fb0",
+      "title": "Human attestation boundary",
+      "state": "open",
+      "humanReview": "pending"
+    },
+    {
+      "id": "dff8cd46-bc1b-47ec-b275-8693d3635617",
+      "title": "Sandbox retention and collaboration",
+      "state": "open",
+      "humanReview": "pending"
+    }
+  ],
+  "aiCalls": 0,
+  "productionTouched": false,
+  "remoteDeployed": false,
+  "retrospectiveFiling": true,
+  "engineAssignedRoles": false,
+  "humanSettlement": false
+}
