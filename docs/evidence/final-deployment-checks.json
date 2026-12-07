@@ -1,0 +1,53 @@
+{
+  "deploymentId": "be02f06f-0730-4cbb-94f7-dd1f9d21c4af",
+  "url": "https://be02f06f.wao-preview-audit-hardening.pages.dev",
+  "alias": "https://audit-hardening.wao-preview-audit-hardening.pages.dev",
+  "sourceCommit": "957decad2cc6b84df0d7da6ff50e531387cde203",
+  "dedicatedD1Id": "9a559df6-2293-4b84-a1e7-8bf38f03a19c",
+  "aiBindingPresent": false,
+  "checks": [
+    {
+      "method": "GET",
+      "path": "/api/nope",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/robots.txt",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/contributions",
+      "status": 405,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/contributions/not-a-uuid",
+      "status": 422,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/manus-routes.json",
+      "status": 200,
+      "contentType": "application/json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/net/me",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/969d3a1a-e091-4a22-b1a5-7e02c1713e81",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8"
+    }
+  ],
+  "protectedProjectUnchanged": true
+}
