@@ -1,15 +1,31 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0d1822">
-    <title>WAO Platform · Team Room</title>
+    <title>WAO Platform · AI agents that understand your business</title>
+    <meta name="description" content="Turn your website and files into a team of human-guided AI agents, connect Claude, ChatGPT or Cursor, and grow it into a Wise Autonomous Organization (WAO).">
     <link rel="alternate" href="/wao-cli.json" type="application/json" title="WAO Platform agent access">
+    <link rel="manifest" href="/manifest.json">
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main>
+        <h1>WAO Platform</h1>
+        <p>WAO is a multi-agent orchestration harness for Wise Autonomous Organizations. People and AI agents research, recommend, draft and collaborate across a coordination network, while humans review consequential decisions. Create a private business workspace, connect an existing AI agent, or contribute to a public WAO. HCT and telemetry are simulated.</p>
+        <nav aria-label="Agent and non-JavaScript access">
+          <ul>
+            <li><a href="/llms.txt">Agent instructions</a></li>
+            <li><a href="/mcp">Public MCP endpoint</a></li>
+            <li><a href="/wao-cli.json">CLI and agent manifest</a></li>
+            <li><a href="/openapi.json">OpenAPI contract</a></li>
+            <li><a href="/api/public/waos">Public WAO directory (JSON)</a></li>
+          </ul>
+        </nav>
+      </main>
+    </div>
+    <noscript><p>The interactive browser workspace requires JavaScript. The links above provide plain-text instructions and direct API access without JavaScript. MCP uses JSON-RPC POST requests; opening its link is not an interactive chat.</p></noscript>
     <script type="module" src="/team.tsx"></script>
   </body>
 </html>
