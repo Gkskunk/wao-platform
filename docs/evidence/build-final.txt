@@ -1,0 +1,30 @@
+
+> prebuild
+> npm run contracts:generate
+
+
+> contracts:generate
+> node scripts/generate-contracts.mjs
+
+Generated: cli/wao.mjs, cli/contracts.json
+
+> build
+> vite build --config team/vite.config.mjs && esbuild team/worker.mjs --bundle --format=esm --platform=browser --outfile=dist/team/_worker.js && mkdir -p dist/team/cli && cp cli/wao.mjs dist/team/cli/wao.mjs
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 1582 modules transformed.
+rendering chunks...
+computing gzip size...
+../dist/team/index.html                              1.96 kB │ gzip:   0.94 kB
+../dist/team/assets/pdf.worker.min-yatZIOMy.mjs  1,375.84 kB
+../dist/team/assets/index-BnJzCwYR.css              27.73 kB │ gzip:   6.57 kB
+../dist/team/assets/pdf.worker.min-ocdtAcA3.js       0.07 kB │ gzip:   0.09 kB
+../dist/team/assets/mammoth.browser-CbYLLRxa.js    304.84 kB │ gzip:  93.07 kB
+../dist/team/assets/index-B3HKLrru.js              328.83 kB │ gzip: 101.16 kB
+../dist/team/assets/pdf-gh-BrLFn.js                334.78 kB │ gzip:  98.61 kB
+✓ built in 6.16s
+
+  dist/team/_worker.js  324.7kb
+
+⚡ Done in 12ms

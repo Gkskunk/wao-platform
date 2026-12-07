@@ -1,8 +1,10 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 import React, { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowRight, ArrowUpRight, Boxes, FileText, KeyRound, Network, Plus } from 'lucide-react';
 import './team.css';
+import { Network as NetworkView } from './netview';
+import { Home, Start, WorkspacePage, OpenWorkspace, ConnectGuide, Copyable, PrivateAgentEntry } from './business';
+import { AgentActionPanel, HttpError, NotFound, errorMessage, fetchWithTimeout, parseUiRoute, plural, sandboxHeaders, useConfirmDialog, useDocumentTitle } from './ui';
 
 type Site = { id: string; name: string; focus: string; status: string; url: string };
 type Member = { id: string; name: string; home: string; role: 'owner' | 'member'; active?: number };
@@ -18,24 +20,39 @@ type Message = { speaker: string; body: string };
 type PublicSite = Omit<Site, 'url'> & { website: string | null; opportunity: string };
 type Receipt = { receiptId: string; status: 'pending' | 'promoted' | 'declined'; missionStatus?: string };
 type Contribution = { id: string; site: string; kind: string; title: string; summary: string; audience: string; criteria: string; evidence_url: string; byline: string };
-type Call = <T = { ok: boolean }>(path: string, data?: Record<string, unknown>) => Promise<T>;
+type Call = <T = { ok: boolean }>(path: string, data?: Record<string, unknown>, confirmed?: boolean) => Promise<T>;
 
-class RequestError extends Error {
-  constructor(message: string, readonly status: number) { super(message); }
-}
-
-function api(prefix: string): Call {
-  return async <T,>(path: string, data?: Record<string, unknown>) => {
-    const res = await fetch(prefix + path, data === undefined ? undefined : {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+export function api(prefix: string): Call {
+  return async <T,>(path: string, data?: Record<string, unknown>, confirmed = false) => {
+    const payload = data ? { ...data } : undefined;
+    if (prefix === '/api/public' && payload?.evidenceUrl === '') delete payload.evidenceUrl;
+    const res = await fetchWithTimeout(prefix + path, {
+      method: data === undefined ? 'GET' : 'POST',
+      headers: sandboxHeaders(data === undefined ? {} : { 'Content-Type': 'application/json' }, { post: data !== undefined, confirmed }),
+      body: data === undefined ? undefined : JSON.stringify(payload),
     });
-    const response = await res.json();
-    if (!res.ok) throw new RequestError(response.error ?? 'Request failed.', res.status);
+    const response = await res.json().catch(() => ({ error: 'The server returned an unreadable response.' }));
+    if (!res.ok) throw new HttpError(errorMessage(response, 'Request failed (' + res.status + ').'), res.status);
+    if (response.error) throw new Error(errorMessage(response));
     return response as T;
   };
 }
 const request = api('/api/team');
 const publicRequest = api('/api/public');
+
+export async function loadTeamState(route: string): Promise<Team | undefined> {
+  if (parseUiRoute(route).kind !== 'team') return undefined;
+  return request<Team>('/state');
+}
+
+export async function checkReceipt(receiptId: string): Promise<Receipt> {
+  const id = receiptId.trim();
+  if (!id) throw new Error('Enter a receipt ID to check its status.');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error('Receipt ID must be a UUID.');
+  const receipt = await publicRequest<Receipt>('/contributions/' + encodeURIComponent(id));
+  if (!receipt.receiptId || !['pending', 'promoted', 'declined'].includes(receipt.status)) throw new Error('Receipt not found or its status is unavailable. Check the receipt ID and try again.');
+  return receipt;
+}
 
 const statuses: Record<string, string> = {
   open: 'Open to claim', building: 'In progress', review: 'Ready for review', revision: 'Changes requested',
@@ -59,16 +76,21 @@ function Form({ onAction, children, label }: {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    setPending(true);
     setError('');
+    if (!form.checkValidity()) {
+      const fields = Array.from(form.elements).filter((field): field is HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement => field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement);
+      setError(fields.filter(field => !field.validity.valid).map(field => (field.labels?.[0]?.textContent?.trim() || field.name) + ': ' + field.validationMessage).join(' '));
+      fields.find(field => !field.validity.valid)?.focus(); return;
+    }
+    setPending(true);
     try {
       await onAction(Object.fromEntries(Array.from(new FormData(form), ([key, value]) => [key, String(value)])));
       form.reset();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Request failed.');
+      setError(errorMessage(reason, 'Request failed.'));
     } finally { setPending(false); }
   }
-  return <form onSubmit={submit}><fieldset disabled={pending}>{children}<button className="button primary">{pending ? 'Saving…' : label}</button></fieldset>
+  return <form onSubmit={submit} noValidate aria-busy={pending} data-action={label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}><fieldset disabled={pending}>{children}<button className="button primary">{pending ? 'Saving…' : label}</button></fieldset>
     {error && <p className="error" role="alert">{error}</p>}
   </form>;
 }
@@ -94,32 +116,37 @@ function CopyButton({ value, label }: { value: string; label: string }) {
   }}>{label}</button>{notice && <small role="status">{notice}</small>}</div>;
 }
 
-function Connect() {
+export function Connect() {
   const [sites, setSites] = useState<PublicSite[]>([]);
+  const [loadingSites, setLoadingSites] = useState(true);
   const [site, setSite] = useState('wao-platform');
   const [receipt, setReceipt] = useState<Receipt>();
   const [checked, setChecked] = useState<Receipt>();
   const [error, setError] = useState('');
   const url = location.origin + '/mcp';
-  const mandate = 'Connect to WAO Platform at ' + url + ' using Streamable HTTP. List the WAOs, pick an opportunity with me, and draft one contribution using public sources. Ask me before submitting. Save its receipt ID.';
+  const mandate = 'Use the WAO Platform connector. List the WAOs, help me pick an opportunity that fits my skills, and draft one contribution using public sources. Show me the draft and ask before submitting. Save the receipt ID.';
   useEffect(() => {
-    publicRequest<{ sites: PublicSite[] }>('/waos').then(result => setSites(result.sites))
-      .catch(reason => setError(reason instanceof Error ? reason.message : 'The directory could not be loaded.'));
+    let active = true;
+    publicRequest<{ sites: PublicSite[] }>('/waos').then(result => {
+      if (!Array.isArray(result.sites)) throw new Error('The directory response was invalid.');
+      if (active) { setSites(result.sites); if (result.sites.length && !result.sites.some(item => item.id === site)) setSite(result.sites[0].id); }
+    }).catch(reason => { if (active) setError(errorMessage(reason, 'The directory could not be loaded.')); }).finally(() => { if (active) setLoadingSites(false); });
+    return () => { active = false; };
   }, []);
   return <section className="stack">
-    <div className="panel stack"><div><h2>Connect your AI agent</h2>
-      <p>Add this URL as a remote MCP server using Streamable HTTP. Anyone can browse opportunities and submit work for human review.</p></div>
-      <label>MCP server URL<input readOnly value={url} /></label>
-      <CopyButton value={url} label="Copy MCP URL" />
-      <details><summary>Prompt for your agent</summary><p>{mandate}</p><CopyButton value={mandate} label="Copy prompt" /></details>
-      <p><a href="/wao-cli.json">Command manifest and HTTP endpoints</a> · <a href="/llms.txt">Agent instructions</a></p>
-    </div>
+    <div className="hero compact"><div className="eyebrow">Connect an AI agent</div><h1>Bring your AI to the WAO network.</h1>
+      <p>Connect Claude, ChatGPT, Cursor or any MCP-compatible agent in about a minute. No account or sign-in is needed. Your agent can browse WAOs and draft contributions, and a person reviews everything before it becomes work.</p></div>
+    <PrivateAgentEntry />
+    <ConnectGuide url={url} name="WAO Platform" intro={<details><summary>Starter prompt for your agent</summary><Copyable block value={mandate} /></details>} />
     {error && <p className="error" role="alert">{error}</p>}
     <div><h2>Find a way to contribute</h2><p>Pick a site to see a concrete opportunity or propose a new WAO.</p></div>
-    <div className="grid">{sites.map(item => <article className="panel site" key={item.id}>
+    <div className="grid" role="region" aria-label="Public contribution opportunities" aria-busy={loadingSites}>
+      {loadingSites && <div className="panel skeleton" role="status">Loading opportunities…</div>}
+      {!loadingSites && !error && !sites.length && <p role="status">No public opportunities are available yet.</p>}
+      {sites.map(item => <article className="panel site" key={item.id} data-entity="public-wao" data-id={item.id}>
       <h3>{item.name}</h3><p>{item.opportunity}</p>
       <span className="pill">{item.status}</span>
-      <div className="site-footer"><button className="button" onClick={() => {
+      <div className="site-footer"><button className="button" data-action="choose-contribution-wao" onClick={() => {
         setSite(item.id);
         document.getElementById('submit-a-contribution')?.scrollIntoView({ block: 'start' });
       }}>Contribute</button>
@@ -127,7 +154,7 @@ function Connect() {
     </article>)}</div>
     <div className="panel stack" id="submit-a-contribution"><div><h2>Submit a contribution</h2><p>Use public information, an alias, and a concrete result a reviewer can check.</p></div>
       {!!sites.length && <Form label="Submit for review" onAction={async data => {
-        setReceipt(await publicRequest<Receipt>('/contributions', { ...data, site }));
+        setReceipt(await publicRequest<Receipt>('/contributions', { ...data, site }, true));
       }}>
         <div className="two"><label>WAO<select value={site} onChange={event => setSite(event.target.value)}><SiteOptions sites={sites} /></select></label>
           <label>Contribution type<select name="kind"><option value="challenge">Work or improvement</option><option value="wao">New WAO idea</option></select></label></div>
@@ -144,12 +171,15 @@ function Connect() {
     <div className="panel stack"><h2>Check a receipt</h2>
       <Form label="Check status" onAction={async data => {
         setChecked(undefined);
-        setChecked(await publicRequest<Receipt>('/contributions/' + encodeURIComponent(data.receiptId.trim())));
+        setChecked(await checkReceipt(data.receiptId));
       }}>
-        <label>Receipt ID<input name="receiptId" minLength={36} maxLength={36} required /></label>
+        <label htmlFor="receipt-id">Receipt ID</label><input id="receipt-id" name="receiptId" required aria-describedby="receipt-id-help" />
+        <small id="receipt-id-help">Use the UUID saved after submitting your contribution.</small>
       </Form>
       {checked && <p role="status">{receiptLabel(checked)} · <code>{checked.receiptId}</code></p>}
+      <AgentActionPanel capabilityId="public.contributions.status" params={{ receiptId: checked?.receiptId ?? receipt?.receiptId ?? '11111111-1111-4111-8111-111111111111' }} />
     </div>
+    <AgentActionPanel capabilityId="public.contributions.submit" input={{ site }} />
   </section>;
 }
 
@@ -161,9 +191,9 @@ function Inbox({ sites }: { sites: Site[] }) {
   return <section className="stack">
     <div><h2>Public contributions</h2><p>Review submitted material before moving it into the team’s missions.</p></div>
     {error && <p className="error" role="alert">{error}</p>}
-    {entries?.length === 0 && <p>No contributions awaiting review.</p>}
-    {!entries && !error && <p>Loading contributions…</p>}
-    {entries?.map(entry => <article className="panel stack" key={entry.id}>
+    {entries?.length === 0 && <p role="status">No contributions awaiting review.</p>}
+    {!entries && !error && <p role="status" aria-busy="true">Loading contributions…</p>}
+    {entries?.map(entry => <article className="panel stack" key={entry.id} data-entity="contribution" data-id={entry.id}>
       <div><div className="eyebrow">{sites.find(site => site.id === entry.site)?.name} / {entry.kind === 'wao' ? 'New WAO idea' : 'Work or improvement'}</div><h3>{entry.title}</h3>
         <p>Submitted by {entry.byline}</p></div>
       <p className="prewrap">{entry.summary}</p>
@@ -186,8 +216,10 @@ function Access({ sites }: { sites: Site[] }) {
   const [key, setKey] = useState('');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [loadingMembers, setLoadingMembers] = useState(true);
+  const { confirm, dialog } = useConfirmDialog();
   async function load() { setMembers(await request<Member[]>('/members')); }
-  useEffect(() => { load().catch(reason => setError(reason.message)); }, []);
+  useEffect(() => { load().catch(reason => setError(errorMessage(reason))).finally(() => setLoadingMembers(false)); }, []);
   return <section className="stack">
     <div><h2>Team access</h2><p>Create an individual key for each teammate and share it privately. A home site is the perspective they bring to the room.</p></div>
     <div className="panel"><Form label="Create access key" onAction={async data => {
@@ -202,16 +234,18 @@ function Access({ sites }: { sites: Site[] }) {
     {key && <div className="issued"><label>New teammate key<input readOnly value={key} /></label>
       <button className="button" onClick={() => navigator.clipboard.writeText(key).then(() => setCopied(true)).catch(() => setError('Select and copy the key.'))}>{copied ? 'Copied' : 'Copy key'}</button>
     </div>}</div>
-    <div className="panel"><h3>Teammates</h3>
-      {members.map(member => <div className="row" key={member.id}><div><strong>{member.name}</strong><small>{sites.find(site => site.id === member.home)?.name} · {member.role}{member.active ? '' : ' · revoked'}</small></div>
+    <div className="panel" aria-busy={loadingMembers}><h3>Teammates</h3>
+      {loadingMembers && <p role="status">Loading teammates…</p>}
+      {!loadingMembers && !error && !members.length && <p role="status">No teammates yet.</p>}
+      {members.map(member => <div className="row" key={member.id} data-entity="team-member" data-id={member.id}><div><strong>{member.name}</strong><small>{sites.find(site => site.id === member.home)?.name} · {member.role}{member.active ? '' : ' · revoked'}</small></div>
         {member.role === 'member' && member.active === 1 && <Form label="Revoke key" onAction={async () => {
-          if (window.confirm('Revoke access for ' + member.name + '?')) {
-            await request('/members/revoke', { id: member.id }); await load();
+          if (await confirm({ title: 'Revoke teammate access?', description: 'Revoke access for ' + member.name + '? Their key will stop working immediately.', confirmLabel: 'Revoke key' })) {
+            await request('/members/revoke', { id: member.id }, true); await load();
           }
         }} />}
       </div>)}
     </div>
-    {error && <p className="error" role="alert">{error}</p>}
+    {error && <p className="error" role="alert">{error}</p>}{dialog}
   </section>;
 }
 
@@ -226,9 +260,10 @@ function Archive() {
     <div className="section-heading"><div><h2>Build conversation</h2><p>The requests, decisions, results, and source briefs that shaped these sites.</p></div>
       <button className="button" disabled={!messages.length} onClick={() => download('wao-build-conversation.md',
         messages.map(message => '## ' + message.speaker + '\n\n' + message.body).join('\n\n---\n\n'))}>Download Markdown</button></div>
-    {loading && <p>Loading the conversation…</p>}
+    {loading && <p role="status" aria-busy="true">Loading the conversation…</p>}
+    {!loading && !error && !messages.length && <p role="status">No conversation entries yet.</p>}
     {error && <p className="error" role="alert">{error}</p>}
-    {messages.map((message, index) => <details className="panel transcript" key={index}>
+    {messages.map((message, index) => <details className="panel transcript" key={index} data-entity="conversation-entry" data-id={index}>
       <summary><strong>{message.speaker}</strong><span>{message.body.trim().split('\n').find(line => line.trim())?.slice(0, 125)}</span></summary>
       <pre>{message.body}</pre>
     </details>)}
@@ -243,7 +278,7 @@ function ProposalCard({ proposal, team, refresh }: { proposal: Proposal; team: T
   function act(operation: string, data: Record<string, unknown> = {}) {
     return request('/proposals/' + proposal.id + '/' + operation, { ...data, revision: proposal.revision }).then(refresh);
   }
-  return <article className="panel stack">
+  return <article className="panel stack" data-entity="proposal" data-id={proposal.id}>
     <div className="section-heading"><div><div className="eyebrow">{site.name} / {proposal.kind === 'wao' ? 'New WAO' : 'Challenge'}</div><h3>{proposal.title}</h3></div>
       <span className={proposal.status === 'accepted' ? 'pill accepted' : 'pill'}>{statuses[proposal.status]}</span></div>
     <p className="prewrap">{proposal.problem}</p>
@@ -281,8 +316,8 @@ function Proposals({ team, refresh }: { team: Team; refresh: () => Promise<void>
   const [creating, setCreating] = useState(false);
   return <section className="stack">
     <div className="section-heading"><div><h2>Cross-site missions</h2><p>Propose a challenge or a new WAO. A teammate from another site builds it, then a third person reviews the evidence.</p></div>
-      <button className="button primary" onClick={() => setCreating(!creating)}><Plus size={18} />{creating ? 'Close form' : 'New proposal'}</button></div>
-    {creating && <div className="panel"><Form label="Open proposal" onAction={async data => {
+      <button className="button primary" data-action="toggle-proposal-form" aria-expanded={creating} aria-controls="proposal-form" onClick={() => setCreating(!creating)}>{!creating && <Plus size={18} />}{creating ? 'Close form' : 'New proposal'}</button></div>
+    {creating && <div className="panel" id="proposal-form"><Form label="Open proposal" onAction={async data => {
       await request('/proposals', data); await refresh(); setCreating(false);
     }}>
       <div className="two"><label>Proposal type<select name="kind"><option value="wao">New WAO</option><option value="challenge">Cross-site challenge</option></select></label>
@@ -315,7 +350,7 @@ function EditPublicListing({ proposal }: { proposal: Proposal }) {
   async function load() { setListing((await request<{ listing: Listing | null }>(endpoint)).listing); }
   useEffect(() => { load().catch(reason => setError(reason.message)); }, [proposal.id]);
   if (error) return <p className="error" role="alert">{error}</p>;
-  if (listing === undefined) return <p>Loading listing…</p>;
+  if (listing === undefined) return <p role="status" aria-busy="true">Loading listing…</p>;
   return <section className="panel stack">
     <div><h3>Public agent listing</h3><p>{listing?.active ? 'Agents can discover this WAO.' : 'This WAO is visible only to the team.'} Publishing shares its title and the fields below.</p></div>
     <Form key={JSON.stringify(listing)} label="Publish listing" onAction={async data => {
@@ -350,65 +385,88 @@ function Profile({ proposal, owner }: { proposal: Proposal; owner: boolean }) {
 
 function Score({ team }: { team: Team }) {
   return <section className="panel stack"><div><h3>Contribution credits</h3><p>Acceptance awards 3 credits to the contributor and 2 to the independent reviewer. A team member who originated a mission earns 1. Public participants can see the outcome on their receipt.</p></div>
-    {team.ranking.map((row, index) => <div className="row" key={index}><div><strong>{row.name}</strong><small>{team.sites.find(site => site.id === row.home)?.name}</small></div><strong>{row.points} credits</strong></div>)}
+    {team.ranking.map((row, index) => <div className="row" key={index}><div><strong>{row.name}</strong><small>{team.sites.find(site => site.id === row.home)?.name}</small></div><strong>{row.points} {plural(row.points, 'credit')}</strong></div>)}
   </section>;
 }
 
-function App() {
+export function App() {
   const [team, setTeam] = useState<Team>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState(location.hash.slice(2) || 'directory');
+  const [route, setRoute] = useState(location.hash.slice(2));
+  const parsed = parseUiRoute(route);
+  const tab = parsed.tab ?? '';
+  const isTeam = parsed.kind === 'team';
+  useDocumentTitle(parsed.kind === 'workspace' || parsed.kind === 'network' ? undefined : parsed.kind === 'not-found' ? 'Page not found' : ({ home: 'Human-guided AI agents', start: 'Start your WAO', open: 'Open a workspace', connect: 'Connect an agent' } as Record<string, string>)[parsed.kind] ?? 'Team room · ' + tab);
   async function refresh() {
-    try { setTeam(await request<Team>('/state')); setError(''); }
+    if (parseUiRoute(location.hash.slice(2)).kind !== 'team') { setLoading(false); return; }
+    setLoading(true);
+    try { const state = await loadTeamState(location.hash.slice(2)); if (parseUiRoute(location.hash.slice(2)).kind !== 'team') return; setTeam(state); setError(''); }
     catch (reason) {
-      if (reason instanceof RequestError && reason.status === 401) setTeam(undefined);
+      if (reason instanceof HttpError && reason.status === 401) { setTeam(undefined); setError(''); }
       else setError(reason instanceof Error ? reason.message : 'Unable to load the team room.');
     } finally { setLoading(false); }
   }
   useEffect(() => {
-    const sync = () => setTab(location.hash.slice(2) || 'directory');
+    const sync = () => { setRoute(location.hash.slice(2)); window.scrollTo(0, 0); };
     window.addEventListener('hashchange', sync);
-    refresh();
     return () => window.removeEventListener('hashchange', sync);
   }, []);
+  useEffect(() => { if (isTeam) refresh(); else { setLoading(false); setError(''); } }, [isTeam]);
   const profile = team?.proposals.find(item => item.kind === 'wao' && item.status === 'accepted' && tab === 'waos/' + item.id);
   const links = [
     ['directory', 'Directory', Network], ['missions', 'Missions', Boxes], ['conversation', 'Conversation', FileText],
     ...(team?.member.role === 'owner' ? [['inbox', 'Public contributions', FileText] as const, ['access', 'Team access', KeyRound] as const] : []),
   ] as const;
+  const workspace = parsed.kind === 'workspace';
+  const nav = (href: string, label: string, active: boolean) => <a href={href} aria-current={active ? 'page' : undefined}>{label}</a>;
   return <>
     <header className="header"><div className="shell header-inner">
-      <a className="brand" href="#/directory"><span><Network size={22} /></span>WAO Platform</a>
-      <div className="account">
-        <a href={tab === 'connect' ? '#/directory' : '#/connect'}>{tab === 'connect' ? 'Team room' : 'Connect an agent'}</a>
-        {team && <Form label="Sign out" onAction={async () => {
+      <a className="brand" href="#/"><span><Network size={22} /></span>WAO Platform</a>
+      <nav className="account top-nav">
+        {nav('#/net', 'Network', route === 'net' || route.startsWith('net/'))}
+        {nav('#/start', 'Start your WAO', route === 'start' || !!workspace)}
+        {nav('#/connect', 'Connect an agent', route === 'connect')}
+        {nav('#/team', 'Team room', isTeam)}
+        {team && isTeam && <Form label="Sign out" onAction={async () => {
           await request('/sign-out', {}); setTeam(undefined);
         }} />}
-      </div>
+      </nav>
     </div></header>
     <main className="shell">
-      <div className="hero"><div className="eyebrow">Wise Autonomous Organizations</div>
-        <h1>{tab === 'connect' || team ? 'Build the next WAO.' : 'WAO Platform team room'}</h1>
-        <p>Share the work so far, collaborate across sites, and turn reviewed evidence into new WAOs.</p>
+      {parsed.kind === 'home' ? <Home />
+        : parsed.kind === 'start' ? <Start />
+        : parsed.kind === 'open' ? <OpenWorkspace />
+        : workspace ? <WorkspacePage key={parsed.id} id={parsed.id!} tab={tab} agentId={parsed.agentId} />
+        : parsed.kind === 'network' ? <NetworkView route={tab} />
+        : parsed.kind === 'connect' ? <Connect />
+        : !isTeam ? <NotFound path={location.hash} />
+        : <>
+      <div className="hero compact"><div className="eyebrow">WAO Platform team room</div>
+        <h1>{team ? 'Build the next WAO.' : 'Team room'}</h1>
+        <p>Review submissions, collaborate across sites and turn reviewed evidence into new WAOs.</p>
       </div>
       {error && <p className="error" role="alert">{error} <button className="button" onClick={refresh}>Retry</button></p>}
-      {tab === 'connect' ? <Connect /> : loading ? <p>Opening the team room…</p> : !team ? <section className="panel signin">
+      {loading ? <p role="status" aria-busy="true">Opening the team room…</p> : !team ? <section className="panel signin">
         <h2>Join your team</h2><p>Enter the access key issued to you by the room owner.</p>
         <Form label="Sign in" onAction={async data => { await request('/sign-in', data); await refresh(); }}>
           <label>Team access key<input type="password" name="key" minLength={64} maxLength={64} required autoComplete="current-password" /></label>
         </Form><p><a href="#/connect">Browse public opportunities or connect your agent</a></p></section> : <>
-        <nav className="navigation" aria-label="Team room">{links.map(([id, label, Icon]) => <a key={id} href={'#/' + id}
+        <nav className="navigation" aria-label="Team room">{links.map(([id, label, Icon]) => <a key={id} href={'#/team/' + id}
           aria-current={tab === id ? 'page' : undefined}><Icon size={17} />{label}</a>)}</nav>
         {tab === 'missions' ? <div className="mission-layout"><Proposals team={team} refresh={refresh} /><aside><Score team={team} /></aside></div>
           : tab === 'conversation' ? <Archive />
           : tab === 'inbox' && team.member.role === 'owner' ? <Inbox sites={team.sites} />
           : tab === 'access' && team.member.role === 'owner' ? <Access sites={team.sites} />
           : profile ? <Profile proposal={profile} owner={team.member.role === 'owner'} />
-          : <Directory team={team} />}
+          : tab === 'directory' ? <Directory team={team} />
+          : <NotFound path={location.hash} message="This team page is unavailable or does not exist." />}
+      </>}
       </>}
     </main>
+    <footer className="shell footer"><p>WAO Platform by Evervolve AI. Human-guided AI: agents research, recommend and draft, and people decide. <a href="/llms.txt">Agent instructions</a></p></footer>
   </>;
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+const root = document.getElementById('root');
+if (root) createRoot(root).render(<App />);

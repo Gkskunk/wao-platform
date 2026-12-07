@@ -1,0 +1,37 @@
+{
+  "base": "https://audit-hardening.wao-preview-audit-hardening.pages.dev",
+  "sandbox": "audit-668f8371-f0de-4426-85b1-14d38ae08885",
+  "mode": "read-only remote; no fixture AI and no browser mutations",
+  "results": [
+    {
+      "width": 360,
+      "route": "/net",
+      "passed": true,
+      "title": "Network Dashboard · WAO Platform",
+      "maintenanceVisible": false,
+      "violations": [],
+      "alerts": [
+        "Another request is using this sandbox. Retry with the same idempotency key.",
+        "Another request is using this sandbox. Retry with the same idempotency key. Retry"
+      ]
+    },
+    {
+      "width": 1280,
+      "route": "/net",
+      "passed": true,
+      "title": "Network Dashboard · WAO Platform",
+      "maintenanceVisible": false,
+      "violations": [],
+      "alerts": [
+        "Another request is using this sandbox. Retry with the same idempotency key.",
+        "Another request is using this sandbox. Retry with the same idempotency key. Retry"
+      ]
+    }
+  ],
+  "passed": 2,
+  "failed": 0,
+  "blockedWrites": [],
+  "liveAiCalls": 0,
+  "hctTransfers": 0,
+  "settlements": 0
+}

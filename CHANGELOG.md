@@ -1,0 +1,83 @@
+# Changelog
+
+## Unreleased — WAO unification PR 1: Dec 1 import manifest note
+
+This import (branch `unify/dec1-source-of-truth`) replaced the root `package.json` and `package-lock.json` with the December 1, 2026 Cloudflare manifest (`wao-platform-team`: vite/esbuild build of the team worker, contract generation, node/playwright test scripts). Main's root manifest was the Express/SQLite generation's (`rest-express`, with its `dev`/`start`/`db:push`/`check` scripts and dependency set); that manifest is no longer at the root.
+
+Main's Express/SQLite generation — its server/client source and its former root scripts (`dev`, `start`, `db:push`, `check`) — is therefore **archived source-only** in this repository. It is preserved in place and in git history, but it has no live root manifest and is not built, started, or deployed from this branch. Its disposition is an explicit Phase 1 decision, still to be made: either restore its manifest under a subpath (e.g. `legacy/express/`) so it can be run side-by-side, or retire it formally. Until that decision is recorded, treat the Express/SQLite tree as read-only reference source. See `docs/dec1-import-note.md`.
+
+Nothing in this import deploys anything or changes production. Production still runs the November 29 generation on `wao-platform-team`; the Dec 1 tree ran only on the isolated preview project `wao-preview-audit-hardening`. Production reconciliation is a separate, deliberate later step (PR 2).
+
+## Unreleased — December 2, 2026 private workspace agent conversations
+
+Connect links to this browser's saved private workspaces without adding a private lookup to the public directory. Owners can select individual workspace agents and set a browser-local default per workspace. Direct agent links preserve the selected agent after owner-key entry. Private chat continues to use the existing owner-authorized endpoint, and if a send fails the draft remains editable. Added opt-in, on-device-only dictation into an editable draft, explicit browser language-pack setup when needed, and optional playback using local voices. Typing or operating-system dictation remains available. Fixture tests cover selected-agent routing, stale defaults, explicit sends, speech cancellation, and no-AI errors; they do not prove live replies or physical audio. No new REST/MCP/CLI routes, provider binding, or Cloudflare deployment is included.
+
+## Isolated preview — December 1, 2026
+
+After Greg explicitly approved isolated preview only, provisioned the new Pages project and D1 database `wao-preview-audit-hardening`, initialized the six application schema/seed files, and deployed only its `audit-hardening` preview branch. Actual project metadata confirms the dedicated TEAM_DB binding and no AI binding. Protected `wao-platform-team` production/shared-preview bindings and canonical/latest deployment metadata are unchanged. No HCT transfer, settlement, live AI, DNS or GitHub action was performed.
+
+Remote deployment validation rejected the previously untested Pages `account_id` config field before upload. Removed it, added a generator assertion, and used Wrangler's supported `--cwd` config-directory selection with an explicit account environment. The four configuration regressions passed; retrying only the isolated preview deployment succeeded. Non-AI remote HTTP/sandbox/MCP checks passed 23/23. Final browser results and remaining acceptance boundaries are recorded separately in `docs/isolated-preview-result.md`.
+
+The remote read-only matrix initially passed 46/48 checks and exposed maintenance-status badge contrast at both dashboard widths. Replaced faded text with a full-opacity dashed badge and added two deterministic local Chromium/axe regressions, both passing. An initial targeted remote recheck was rejected on review: its error shell had no axe findings but did not render the badge. Inspection found a lease left active after the browser run ended. Added bounded `context.waitUntil` tracking through dispatch/final lease release and a permanent actual-worker regression; the affected worker/config suite passed 13/13 and the build passed. No lease was force-cleared and no preview records were deleted. The final strict remote outcome is recorded in the preview report rather than treating that error-shell recheck as acceptance.
+
+## Unreleased — December 1, 2026 audit hardening
+
+These changes are saved locally on `audit-hardening-2026-12-01`. They are deployed only to the explicitly approved isolated preview, not production, and have not been pushed to GitHub. `docs/audit-implementation-report.md` records the initial local test totals and gaps; the later preview report supersedes only the now-completed preview steps. The authoritative original audit is retained in `docs/audit-2026-12-01.txt`.
+
+### §0 — Preserve working contracts
+
+Kept the Cloudflare advanced-mode architecture, public discovery/manifest links, MCP 2025-06-18 initialize/tools/call/ping and annotations, zero-runtime-dependency CLI, piped JSON output, typed exits, human review gating, CSP/nosniff/referrer headers, React escaping, native dialog semantics and focus rings. Existing network and workspace lifecycle behavior remains. Preserving tests: `cli/test.mjs`, `tests/preserved-contracts.test.mjs`, `tests/public-api-d1.test.mjs`, `tests/isolation-flows.test.mjs`, and `tests/worker-integration.test.mjs`.
+
+### §1 — P0 functional defects
+
+Added exact shell/network/workspace route guards and a real NotFound view with recovery links and title. Shared loaders/fetches have deadlines, error/empty states, retry UI and stale-response protection; AI POSTs retain longer budgets so real generation is not cut off by short GET deadlines.
+
+Fixed confidence comparators and accessible below/meets-threshold text. Governance uses a single current-identity `/me` source and invalidates it after voting. Blank identity/key forms and invalid/unknown receipts show blocking errors. HITL responses immediately refetch counters. Owner-key dismissal persists per workspace, including stale metadata merges. Connect URL rotation asks for explicit confirmation, explains disconnection, and reports the new URL plus revocation success. Network navigation wraps at 360/600/768/1280px. Public pages no longer fetch Team state. Corrected plus/close copy, Marketplace punctuation and singular/plural labels with Intl.PluralRules.
+
+Proving regressions: `tests/network-ui-client.test.mjs`, `tests/network-ui-browser.test.mjs`, `tests/workspace-ui-core.test.mjs`, `tests/workspace-ui-browser.test.mjs`, and `tests/browser/audit.spec.mjs`.
+
+### §2 — HTTP and API correctness
+
+Explicit worker routing rejects unknown API paths with JSON 404 and missing documents/assets with real 404, rather than a 200 app shell. Added real robots, sitemap, web manifest, OpenAPI and agent document responders. Recognized method mismatches return 405 with Allow. Semantic validation returns 422, malformed JSON 400, invalid media type 415. All applicable field errors are aggregated in normalized REST/MCP/CLI envelopes. Non-UUID receipts are validation errors, not false missing-record reports.
+
+MCP batches return -32600; missing content type returns 415/-32600; malformed JSON returns -32700. Safety preflight preserves these protocol errors rather than masking them. Preserved `/mcp/` compatibility and merged CORS allowed/exposed lists, retaining protocol/session/Allow and new sandbox-owner/workspace controls. POST retry keys are atomically claimed, bound to the exact request and authentication/namespace, and replay saved outcomes with Idempotency-Replayed. Rate and retry headers are documented and emitted.
+
+Proving regressions: `tests/public-api-*.test.mjs`, `tests/isolation-safety.test.mjs`, `tests/capability-cli.test.mjs`, and `tests/worker-integration.test.mjs`.
+
+### §3 — Agent coverage and discovery
+
+Added the canonical capability registry, generated downloadable CLI contracts, OpenAPI 3.1, expanded manifest, self-describing Network API, llms-full, site AGENTS, registry-derived agent examples, resources and prompts. Authenticated `/mcp/net` dispatches registry tools through the same protected REST paths. Consequential calls prepare an exact payload; the owning human confirms; the original preparer commits with a short-lived identity/action/namespace-bound token. MCP does not expose human confirmation or forward human-confirmed headers.
+
+The static root and noscript content give non-JavaScript clients meaningful description and plain discovery links. Contract generation/check and deliberate drift regressions were added. CLI preserves prior commands while adding public/workspace/approval/sandbox coverage.
+
+Proving regressions: `tests/capability-{registry,mcp,cli,responses}.test.mjs`, public MCP resource/prompt tests, non-JS workspace browser tests, and the full-worker approval/lifecycle regression. **Not full parity yet:** MCP sandbox cleanup fails safely as explicitly unsupported, and workspace-MCP legacy aliases have incomplete dry-run mappings. The generator does not prove every live UI control works.
+
+Final verifier remediations: the approval browser screen now accepts a saved or pasted workspace owner key in memory, independent of the network identity. It authenticates approval details against the bound action, still requires explicit human confirmation, and permits only the original preparer to commit. The focused browser/axe test checks wrong-key failure, no automatic POST, exact owner headers, both confirmation dialogs, and preservation of the saved network key. The permanent full-worker agent-handoff test proves unrelated-human/agent confirmation rejection, owner token recovery, original-agent-only commit and exactly-once replay. Workspace UI POST validation now uses the same canonical registry before fetching, with a proving all-field/no-fetch regression.
+
+### §4 — Browser agents and accessibility
+
+Added semantic forms, programmatic labels, native in-page alert dialogs, focus cycling/Escape/restoration, state ARIA, lifecycle current-step semantics, record/action hooks, linkable record/sub-view state and route-specific titles. Added generated “Do this as an agent” panels. Fixed the concrete axe findings in onboarding picker contrast, public contribution grid naming and Agent Hub tablist required children. Kept the existing visual design rather than replacing the site.
+
+Proving regressions: the network/workspace Chromium suites and full route Playwright/axe matrix in `tests/browser/audit.spec.mjs`.
+
+### §5 — Cleanup and safe development
+
+After Greg's exact approval, backed up the affected production audit rows, executed the narrowly scoped cleanup, reversed only audit-related simulated balance/reputation effects, and verified all named IDs absent. Full D1 export was unavailable for FTS5; a private affected-row backup and exact restoration SQL were saved instead. Exact deletions are in `docs/audit-cleanup-result.md`.
+
+Added isolated seeded sandbox namespaces, owner secrets and inherited-key membership, leases, bounded contention waits, opportunistic 24-hour expiry, caller-owned confirmed cleanup, provenance demo flags, and schema/auth-only zero-write/no-AI dry runs. Added a local full-worker D1/FTS5+AI-fixture preview, local branch seed/reset, and a preview-config generator that refuses production and shared staging database IDs. Remote resources were not provisioned at the initial local handoff; the later specifically approved isolated preview is recorded above.
+
+Proving regressions: isolation tests, zero-total-changes dry-run checks, full-worker ownership/concurrent-read/cleanup tests, and executed local seed/reset/protected-ID guard checks. The later deployment proved one actual D1 namespace initialization within its current budget; all-plan budgets, cross-isolate races and long interrupted operations remain unverified.
+
+The independent verifier's whole-run membership deletion finding was fixed: cleanup separately requires the original run-owner fingerprint; mere member credentials cannot delete a shared run. Destructive workspace REST now enforces confirmation after owner authentication for all four registry-required actions. Authenticated MCP dry-runs use read-only authentication before lease/expiry maintenance; actual SQLite changes remain zero for creation, settlement alias, read preview, and invalid-key rejection. Independent F2/F5 results are in `docs/verifier-postfix-result.md`.
+
+Preview configuration now targets a NEW separate per-branch Pages project instead of changing the existing project's shared preview bindings, and excludes live AI by default. Four local configuration tests reject protected databases/project targets and verify explicit AI opt-in. The route inventory was synchronized to supported source patterns, adding `/open` and legacy Team routes and removing the nonexistent app-detail route. Private cleanup forensic JSON, credentials/databases, and the executed production-cleanup SQL are excluded from Git/source packaging.
+
+### §6 — Use WAO to build WAO
+
+Reserved disjoint builder file ownership, ran five specialized builders, and added an independent read-only verifier. Repository AGENTS documents architecture, routes, schema rules, commands, governance and definition of done. Added CI contract/CLI/diagnostic/browser checks with no deploy step.
+
+A persistent local “WAO Platform Dev” sandbox board contains 12 individual audit games, six named prover/verifier identities and two pending Wisdom Marketplace judgments. Eleven remaining game drafts are recorded but unfiled because the real daily task cap was respected. This is retrospective local filing: the builders did not execute through the Arena engine, roles are recommendations, and no human settlement is claimed. Evidence is in `docs/dogfood-board.json` and `scripts/dogfood-audit.mjs`.
+
+### §7 — Acceptance boundary
+
+Local fixture and mocked-browser evidence must not be presented as remote Cloudflare acceptance, a literal MCP Inspector session, live model verification, human judgment or production release. Full deployed-preview acceptance, strict bidirectional parity for cleanup, and complete live harness dogfooding remain open. See the implementation report for exact final checks and next approvals.

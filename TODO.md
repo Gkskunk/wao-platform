@@ -1,0 +1,111 @@
+# Audit outcome tracking
+
+## Private workspace agent conversations — December 2, 2026
+
+- [ ] Approve and deploy the conversation UI to the existing isolated preview. Verify actual private workspaces and their agent IDs with their owners; public directory listings are not verified private agent assignments.
+- [ ] Separately authorize a model binding for the isolated preview before a bounded synthetic chat check. Confirm physical microphone, on-device recognition availability and local playback on the owner's browser. Fixture evidence does not prove a live model or microphone.
+
+## Status — December 1, 2026, isolated non-AI preview handoff
+
+- [x] §0 preservation and §1 P0 fixes implemented and locally regression-tested. Full local npm validation passed 151 tests plus 11 CLI checks, strict TypeScript, and generated-contract drift checks; final added preview/handoff regressions are recorded in the implementation report.
+- [x] §2 explicit HTTP routing, document responders, structured validation/protocol errors, POST retry keys and rate/retry contracts implemented and locally checked. Actual fixture curl evidence is retained.
+- [ ] §3/§4 complete equal-surface reachability. Registry-derived discovery, authenticated network MCP, human approval, workspace-owner browser review, UI schema validation, semantic controls, linkable state and local axe checks are implemented. Cleanup MCP is explicitly unsupported, legacy workspace-MCP aliases have incomplete dry-run mappings, and metadata drift checks are not universal working-action parity proof.
+- [x] §5 precisely approved production audit-record cleanup completed and verified. Local namespace isolation, original-owner cleanup, zero-write authenticated dry-run, seed/reset and protected preview configuration are implemented and tested.
+- [x] §5 approved isolated non-AI preview provisioned and deployed. The new dedicated D1/separate Pages project are `wao-preview-audit-hardening`; schema imports, actual sandbox initialization and 23 remote HTTP/isolation/MCP checks passed. Actual preview bindings have no AI; protected production/shared staging configuration and deployment metadata are unchanged.
+- [ ] §5 complete Cloudflare runtime acceptance. This deployment proved one real sandbox initialization within its current D1/worker budgets, not all plans, cross-isolate races or real Workers AI. Live AI remains explicitly unapproved. See `docs/isolated-preview-result.md` for final browser evidence.
+- [x] §6 repository AGENTS, disjoint builder ownership, five-builder integration, independent verifier and no-deploy CI are delivered.
+- [ ] §6 genuine engine-mediated dogfooding and universal bidirectional working parity. The local board has 12 submitted retrospective games, 11 unfiled drafts, and two pending human judgments; builders did not execute through Arena, roles are recommendations, and no human settlement is claimed.
+- [x] §7 approved non-AI remote HTTP/isolation/MCP subset: 23/23 initial smoke checks and a separate final seven-GET read-only check passed. The current deployment has the dedicated D1 and no AI; protected production/shared staging remain unchanged.
+- [ ] §7 full deployed-preview acceptance and literal MCP Inspector/human settlement. The remote 48-check read-only route/navigation matrix initially passed 46 and exposed dashboard maintenance contrast at both widths. The CSS fix passed two deterministic local maintenance regressions. An error-shell recheck was rejected; after bounded worker request-lifetime protection and natural lease expiry, both remote dashboards loaded without alerts or serious/critical axe findings, but neither rendered the time-dependent maintenance state. Strict maintenance coverage remains incomplete (0/2); no final 48/48 is claimed. The affected worker/config suite passed 13/13. The historical local matrix had 42/50 passes followed by eight affected-case passes, not a final single 50/50. Every P0 has a regression; model-backed lifecycle, real Inspector and human settlement remain unperformed.
+
+Evidence and final limitations: `CHANGELOG.md`, `docs/isolated-preview-result.md`, `docs/audit-implementation-report.md`, and the historical verifier reports. The original audit and acceptance criteria below are retained verbatim and are not weakened by this status summary.
+
+## Original requirements
+
+You built and maintain WAO Platform (https://wao-platform-team.pages.dev, Cloudflare Pages, React SPA with hash routing, plus Pages Functions for /api/* and /mcp). On 2026-12-01 I had the whole site audited. The audit covered every UI route and control, the public REST and Network APIs, the MCP endpoint (JSON-RPC), llms.txt, /wao-cli.json and cli/wao.mjs. Your job is to fix what's broken and move the site toward this goal:
+
+North star: WAO is a multi-agent orchestration harness, and it is being built by multiple agents. The site must work equally well for (1) humans in a browser, (2) AI agents driving the browser, and (3) AI agents using MCP, CLI or HTTP with no browser at all. Every capability must be reachable, discoverable and checkable on all three surfaces. Use WAO to build WAO wherever you can.
+
+Work in the priority order below. For each item: fix it, add a test that proves it, and record it in CHANGELOG.md. Don't break any of the "keep" items in §0.
+
+0. What already works (keep it, and don't regress it)
+llms.txt exists and is linked in the footer. <link rel="alternate" href="/wao-cli.json"> is in <head>.
+The MCP server (/mcp, protocol 2025-06-18) passes initialize, tools/list, tools/call and ping. Tools carry readOnlyHint and destructiveHint annotations, and tool errors use isError: true with useful text (for example "Public WAO not found. Run list_waos.").
+The CLI is excellent. It has wao schema with an http mapping per command, JSON output when not on a TTY, typed exit codes (0/1/2/3/4/5, which I verified), and --yes gating for actions that move HCT.
+Security headers are set: CSP, nosniff, no-referrer, frame-ancestors 'none'. XSS payloads (<script>alert(1)</script> 🧪) are escaped everywhere they were tried.
+Human review gating on contributions. role="dialog" on modals. Visible keyboard focus rings.
+Full lifecycle flows pass end to end: identity, agent generate/connect/pause/resume, the 6-stage Arena game, HITL answer and grading, quadratic voting, daughter app spawning, and workspace create/chat/knowledge/connect/share/rotate/delete.
+1. P0: Functional bugs (all reproduced)
+Unknown routes are handled wrong. #/does-not-exist and #/w/does-not-exist render the Team room login. #/net/does-not-exist hangs forever on "Loading network…". Add a real NotFound view that sets the document title, explains what happened, and links to #/, #/net, #/connect and /llms.txt. Add timeout and error states to every data loader so nothing can spin forever.
+The Wisdom Marketplace confidence badge hardcodes <. The code is [a.confidence.toFixed(2)," < ",a.threshold.toFixed(2)], so it shows "0.80 < 0.75". Compute the comparator (<, =, ≥) and add a text label such as "below threshold" or "meets threshold", because the symbol alone isn't enough for screen readers or agents.
+The Governance multiplier is inconsistent. After voting, proposal 1 shows ×1.076 while proposals 2–4 (including one in the same Technical domain) still show ×1.048. Compute it from one source for the current identity. If per-domain reputation is intended, label it as such.
+Some failures are silent. (a) Submitting the #/net "Create identity" or "I have a key" form empty shows no error. (b) On #/connect, "Check a receipt" with an unknown ID shows nothing. Every failed action must render a visible error in an aria-live="polite" region (role="alert" for blocking errors).
+Counts go stale. After answering a HITL request, the "Blocking a live game" and "Resolved & graded" counts don't update until reload. Invalidate or refetch after the mutation.
+The "I saved it" owner-key banner comes back on #/w/:id/agents after a reload. Persist the dismissal per workspace.
+"Replace connect URL" rotates the token in one click with no confirmation and no success message. This silently disconnects every MCP client using the old URL. Add an in-page confirm dialog that states the consequence, then show "New URL active, old URL revoked" along with the new URL.
+The #/net sub-nav overflows at narrow widths (around 600px). "Wisdom Marketplace" is clipped, and Governance and App Registry are pushed off-screen. Make it wrap or scroll, with a visible affordance. Verify at 360, 600, 768 and 1280px.
+GET /api/team/state fires on every public page and logs a 401 each time. Only call it on #/team. A 401 on public pages is noise for agents watching the network tab or console.
+Copy bugs: the toggle reads "+ Close", there's a stray space in "Wisdom Marketplace ." on #/net/arena/:id, and plurals are wrong ("1 voters", "1 tasks"). Use Intl.PluralRules.
+2. P1: HTTP and API correctness (agents depend on this)
+Fix soft-404s from the SPA fallback. /robots.txt, /sitemap.xml, /manifest.json, /openapi.json, /AGENTS.md, /api/team and /api/<anything-unknown> all return 200 text/html (the app shell). An agent asking for JSON or a text file gets HTML with no error status. Because the app uses hash routing, only / needs index.html.
+Add a 404.html (this turns off Pages' SPA fallback) or explicit routing.
+Any unknown /api/* path must return 404 application/json: {"error":{"code":"not_found",...}}.
+Ship a real robots.txt that allows /llms.txt, /api/public/*, /mcp and the manifest, and points to the sitemap. Also ship a real sitemap.xml.
+Use correct status codes. GET /api/public/contributions returns 404 "Public endpoint unavailable". It should return 405 with Allow: POST. Audit every route for the right 400/401/403/404/405/409/415/422/429 codes.
+Make errors machine-readable, and return all of them at once. Right now errors are bare strings, one at a time. The MCP submit_contribution call reported only "Title must contain 5–120 characters." and hid the other 5 missing fields. Standardize on:
+json
+{"error":{"code":"validation_failed","message":"…","fields":[{"field":"title","rule":"minLength","min":5,"message":"…"}],"docs":"/llms.txt#contributions"}}
+Use the same shape in REST, in MCP isError results (also as structuredContent), and in CLI --json output.
+contribution_status with a non-UUID returns "Receipt not found". The schema says format: uuid, so return a validation error ("receiptId must be a UUID"). Only return "not found" for well-formed IDs that don't exist.
+MCP edge cases. A JSON-RPC batch ([{...}]) currently returns 200 with an empty body; return -32600 Invalid Request (batching was removed in 2025-06-18). A POST without Content-Type: application/json returns -32700 Parse error; use 415 with -32600, since nothing was parsed.
+Make writes safe for agents to retry. Accept an Idempotency-Key header on every POST (contributions, identities, agents, tasks, votes, apps, workspaces). Document rate limits and send RateLimit-* and Retry-After headers.
+3. P1: Agent discoverability and coverage
+Close the MCP coverage gap. The public MCP server has only 4 tools (list/get WAO, submit contribution, check status) and no resources or prompts. The whole Network (identities, agents, Arena tasks, HITL, proposals and votes, apps) is reachable only through the CLI or undocumented REST.
+Add an authenticated network MCP, for example /mcp/net with Authorization: Bearer <WAO_KEY>. Its tools should mirror wao schema one-to-one, with accurate readOnlyHint, destructiveHint and idempotentHint annotations.
+Tools that move HCT or reputation, or settle, must require explicit human confirmation. Use MCP elicitation, or a two-step prepare_* → human approves → commit_*(approvalToken) flow. This mirrors the CLI's --yes and WAO protocol rule #1.
+Expose resources (wao://protocol, wao://llms, wao://waos/{id}, wao://tasks/{id}) and prompts (contribute_to_wao, answer_hitl_request, propose_task).
+Use one schema for all four surfaces. Define each capability once (for example with zod). Generate the MCP tool schemas, wao schema, /wao-cli.json, a new /openapi.json (OpenAPI 3.1 for /api/public/*, /api/net/* and /api/workspaces/*) and the UI form validation from it. Add a CI check that fails if any surface drifts.
+Make /api/net self-describing. Today it lists only GET paths. List method, path, auth kind (none/human/agent/app), request and response schema refs, and whether the call moves HCT.
+Expand llms.txt and add llms-full.txt. Include the auth model (human, agent and app keys, and how to get each), every write action with an example, a note that HCT and telemetry are simulated, rate limits, the error format, the receipt flow, a sandbox mode (see §5) and protocol wao/1. Also serve an AGENTS.md at the site root that points to the same information.
+Give non-JS agents something to read. index.html is an empty <div id="root">. Add a <noscript> block and static HTML fallback content: a one-paragraph description plus plain links to /llms.txt, /mcp, /wao-cli.json, /openapi.json and /api/public/waos. Optionally add JSON-LD (WebApplication) to <head>.
+4. P1: Make the browser UI operable by agents (and accessible to humans)
+
+The bundle has about 62 onClick handlers but only 9 aria-labels, 1 htmlFor and 0 stable test hooks. Fix that:
+
+Use semantic controls everywhere. Use real <button>, <a href> and <form>. "Generate a WAO agent" is built from loose divs; wrap it in a <form> with a submit button, like "Connect your own agent" already is. Every input gets a programmatic label.
+Expose state through ARIA. Accordions (for example the Deliverable panel on #/net/arena/:id) need aria-expanded and aria-controls. Tabs need role="tablist" and aria-selected. Filter pills need aria-pressed. Busy regions need aria-busy. Lifecycle stage needs aria-current="step".
+Replace window.confirm() (knowledge Remove, workspace Delete) with in-page <dialog> and role="alertdialog" confirms. Native dialogs block browser agents and can't be styled or labeled.
+Use native <dialog> for modals, with focus trapping, Esc to close and focus restored afterwards.
+Add stable hooks to key controls and records, for example data-action="cast-vote", data-entity="task" and data-id="t-wao101". Agents shouldn't have to depend on CSS class hashes or copy text.
+Make important state linkable. Give modals and sub-views their own routes, such as #/net/market/:requestId, #/net/gov/:proposalId and #/w/:id/agents/:agentId, so humans and agents can share and resume exact states. Set a unique document.title for each route.
+Add loading and empty states. On #/connect, "Find a way to contribute" is blank while /api/public/waos loads. Show skeletons (aria-busy), plus empty and error states, on every list.
+Add a "Do this as an agent" panel. On each actionable page, add a collapsible panel with the equivalent MCP tool call, CLI command and curl request, generated from the shared schema in §3.2. Humans learn the API, and agents get a guaranteed path.
+5. P1: Safe test mode for multi-agent development
+
+Testing this live site with no sandbox created real records in the shared network. The audit left behind an audit-test identity, agents named audit-test-gen and <script>alert(1)</script> 🧪, a settled "audit-test task", the daughter app audit-test-app, a governance vote, a graded HITL answer, and a "Share as a WAO" submission from the now-deleted audit-test-biz workspace that may be waiting in human review. Please find and remove these, then add:
+
+A sandbox namespace, for example a X-WAO-Sandbox: <run-id> header, ?sandbox= param or sandbox keys. Records there are isolated, hidden from public lists, auto-expire, and never reach human review queues.
+A dry-run option (X-WAO-Dry-Run: true, or dryRun on MCP tools) that validates and returns the would-be result without writing anything.
+A DELETE or cleanup endpoint for records your own key created. Mark all seed and demo data with demo: true (tasks already do this; extend it everywhere).
+Per-branch preview deployments with isolated D1/KV and a seed and reset script, so parallel builder agents never collide.
+6. P2: Dogfooding the harness (meta goal)
+
+You are a multi-agent team building a multi-agent orchestration harness, so run your own development through WAO:
+
+Repo AGENTS.md: cover the architecture, the route map, the API/MCP/CLI surfaces, the single-schema rule, how to run tests and seed data, conventions, and a "definition of done" (UI + API + MCP + CLI + docs + tests).
+File this audit as Arena tasks in a "WAO Platform Dev" daughter app. Each fix is a game. The builder agent is the prover, a separate agent is the verifier: it runs the e2e and contract tests and tries to break the fix. A human approves settlement. This tests the Prover–Verifier mechanism on real work.
+Route judgement calls to the Wisdom Marketplace (copy, UX trade-offs, protocol rules) as HITL requests instead of guessing.
+Split parallel work by file ownership to avoid merge conflicts, for example: UI-a11y agent, API/errors agent, MCP/schema agent, docs agent, and test/verifier agent.
+Add an agent-parity test: a CI check that walks the capability registry and asserts every UI action has a working MCP tool, CLI command and REST endpoint, and the reverse.
+7. Acceptance criteria (check these yourself before reporting done)
+ Playwright e2e covers every route in the inventory below at 360px and 1280px, using only role/label/data-action selectors. Tests pass on a preview deploy in sandbox mode.
+ axe-core reports 0 serious or critical violations on every route.
+ curl returns 404 application/json for /api/nope, real text for /robots.txt, 405 for GET /api/public/contributions, and a validation error for a non-UUID receipt.
+ An MCP Inspector session can, in sandbox mode, create an identity, generate an agent, create and run a task, answer HITL, vote, and see the human-confirmation step before any HCT moves.
+ /openapi.json, wao schema, /wao-cli.json and the MCP tools/list are generated from one source, and the CI drift check passes.
+ Every bug in §1 has a regression test.
+ Audit test records are removed (list what you deleted).
+
+Route inventory to cover: #/, #/start, #/connect, #/team, #/net, #/net/agents, #/net/agents/:id, #/net/arena, #/net/arena/:id, #/net/market, #/net/gov, #/net/apps, #/w/:id (/agents, /brief, /knowledge, /connect, /share, /settings), plus NotFound.
+
+Report back with: what changed (grouped by section), test results, the remaining gaps, and any decisions you sent to humans for review.

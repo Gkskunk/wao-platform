@@ -1,4 +1,3 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 # WAO Platform team room
 
 The team room is a separate release target for the WAO Platform repository. It uses an advanced-mode Cloudflare Pages Function and the `TEAM_DB` D1 binding. The existing Express and SQLite platform has its own build and deployment.

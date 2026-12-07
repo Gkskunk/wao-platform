@@ -1,0 +1,965 @@
+
+> test
+> npm run contracts:check && npm run test:cli && npm run test:contracts && npm run typecheck
+
+
+> contracts:check
+> node scripts/generate-contracts.mjs --check
+
+Contracts match: cli/wao.mjs, cli/contracts.json
+
+> test:cli
+> node cli/test.mjs
+
+ok - parseArgs handles values, booleans, repeats and --no-
+ok - every command in the schema has a handler
+ok - unauthenticated whoami exits 3 with JSON error
+ok - identity create saves the key with 0600 permissions
+ok - saved key is sent on authenticated calls
+ok - tasks create refuses without --yes (human-guided gate) and sends nothing
+ok - tasks create with --yes posts the escrowed task
+ok - quadratic vote requires --yes and reports power
+ok - validation: missing required flag and bad enum exit 2
+ok - not found maps to exit 5; unknown command to exit 2
+ok - schema lists all commands and confirmation flags
+
+11 tests passed
+
+> test:contracts
+> node --test tests/*test.mjs
+
+TAP version 13
+# Subtest: CLI public commands use /api/public and preserve success exit JSON envelopes
+ok 1 - CLI public commands use /api/public and preserve success exit JSON envelopes
+  ---
+  duration_ms: 382.837586
+  type: 'test'
+  ...
+# Subtest: CLI workspace sources/chat/actions use owner API and JSON-valued flags
+ok 2 - CLI workspace sources/chat/actions use owner API and JSON-valued flags
+  ---
+  duration_ms: 527.977828
+  type: 'test'
+  ...
+# Subtest: CLI sandbox owner secret is stable across anonymous identity create and authenticated followup
+ok 3 - CLI sandbox owner secret is stable across anonymous identity create and authenticated followup
+  ---
+  duration_ms: 545.311356
+  type: 'test'
+  ...
+# Subtest: CLI dry-run avoids confirmation and secret/config side effects of legacy identity handler
+ok 4 - CLI dry-run avoids confirmation and secret/config side effects of legacy identity handler
+  ---
+  duration_ms: 352.215817
+  type: 'test'
+  ...
+# Subtest: CLI destructive workspace calls require --yes and forward explicit user attestation only after confirmation
+ok 5 - CLI destructive workspace calls require --yes and forward explicit user attestation only after confirmation
+  ---
+  duration_ms: 269.151582
+  type: 'test'
+  ...
+# Subtest: CLI normalized errors retain typed exits and aggregate validation without dispatch
+ok 6 - CLI normalized errors retain typed exits and aggregate validation without dispatch
+  ---
+  duration_ms: 264.993044
+  type: 'test'
+  ...
+# Subtest: CLI advance never settles a verified task before telling the user to approve
+ok 7 - CLI advance never settles a verified task before telling the user to approve
+  ---
+  duration_ms: 172.354122
+  type: 'test'
+  ...
+# Subtest: network MCP requires and authoritatively authenticates bearer keys through REST
+ok 8 - network MCP requires and authoritatively authenticates bearer keys through REST
+  ---
+  duration_ms: 81.148518
+  type: 'test'
+  ...
+# Subtest: tools/list is registry-derived, with no human confirmation tool
+ok 9 - tools/list is registry-derived, with no human confirmation tool
+  ---
+  duration_ms: 8.286431
+  type: 'test'
+  ...
+# Subtest: blocked HCT tool prepares exact payload, forwards safety context and never calls the mutation
+ok 10 - blocked HCT tool prepares exact payload, forwards safety context and never calls the mutation
+  ---
+  duration_ms: 7.474418
+  type: 'test'
+  ...
+# Subtest: HITL/reputation action is blocked with prepared confirmation URL
+ok 11 - HITL/reputation action is blocked with prepared confirmation URL
+  ---
+  duration_ms: 5.689233
+  type: 'test'
+  ...
+# Subtest: commit only forwards human-approved token to bound safety endpoint
+ok 12 - commit only forwards human-approved token to bound safety endpoint
+  ---
+  duration_ms: 10.591715
+  type: 'test'
+  ...
+# Subtest: dry-run consequential call validates through prepare with no approval or mutation
+ok 13 - dry-run consequential call validates through prepare with no approval or mutation
+  ---
+  duration_ms: 3.12021
+  type: 'test'
+  ...
+# Subtest: all validation failures are structured and do not dispatch an action
+ok 14 - all validation failures are structured and do not dispatch an action
+  ---
+  duration_ms: 5.259108
+  type: 'test'
+  ...
+# Subtest: REST errors normalize into useful isError structuredContent
+ok 15 - REST errors normalize into useful isError structuredContent
+  ---
+  duration_ms: 3.00238
+  type: 'test'
+  ...
+# Subtest: JSON-RPC batch, media type, parse, invalid method and notifications are correct
+ok 16 - JSON-RPC batch, media type, parse, invalid method and notifications are correct
+  ---
+  duration_ms: 5.934969
+  type: 'test'
+  ...
+# Subtest: resources and prompts are discoverable and read via protected REST dispatch
+ok 17 - resources and prompts are discoverable and read via protected REST dispatch
+  ---
+  duration_ms: 17.376415
+  type: 'test'
+  ...
+# Subtest: workspace owner connections authenticate through the matching workspace, not /me
+ok 18 - workspace owner connections authenticate through the matching workspace, not /me
+  ---
+  duration_ms: 3.175002
+  type: 'test'
+  ...
+# Subtest: task settlement alias checks verified status before preparing
+ok 19 - task settlement alias checks verified status before preparing
+  ---
+  duration_ms: 2.291722
+  type: 'test'
+  ...
+# Subtest: MCP sandbox cleanup reports the explicit parity gap without preparing, confirming or deleting
+ok 20 - MCP sandbox cleanup reports the explicit parity gap without preparing, confirming or deleting
+  ---
+  duration_ms: 1.874897
+  type: 'test'
+  ...
+# Subtest: dry-run headers apply to the write but never cause a dry-run GET authentication failure
+ok 21 - dry-run headers apply to the write but never cause a dry-run GET authentication failure
+  ---
+  duration_ms: 4.183694
+  type: 'test'
+  ...
+# Subtest: each registry action has an exact REST method/path, schemas, UI metadata and CLI/MCP parity
+ok 22 - each registry action has an exact REST method/path, schemas, UI metadata and CLI/MCP parity
+  ---
+  duration_ms: 10.317418
+  type: 'test'
+  ...
+# Subtest: all contribution errors are collected, including unknown fields and URI credentials
+ok 23 - all contribution errors are collected, including unknown fields and URI credentials
+  ---
+  duration_ms: 1.125652
+  type: 'test'
+  ...
+# Subtest: UUID, numeric bounds, nested arrays and conditional workspace/webhook inputs validate
+ok 24 - UUID, numeric bounds, nested arrays and conditional workspace/webhook inputs validate
+  ---
+  duration_ms: 1.492419
+  type: 'test'
+  ...
+# Subtest: every generated write example is schema-valid and shell variable interpolation works
+ok 25 - every generated write example is schema-valid and shell variable interpolation works
+  ---
+  duration_ms: 22.362604
+  type: 'test'
+  ...
+# Subtest: CLI registry is embedded and schema/tools retain accurate safety metadata
+ok 26 - CLI registry is embedded and schema/tools retain accurate safety metadata
+  ---
+  duration_ms: 24.905395
+  type: 'test'
+  ...
+# Subtest: OpenAPI 3.1, network descriptor, public tools and manifest derive from registry schemas
+ok 27 - OpenAPI 3.1, network descriptor, public tools and manifest derive from registry schemas
+  ---
+  duration_ms: 38.68122
+  type: 'test'
+  ...
+# Subtest: all discovery files have real content-types, HEAD and method errors rather than app shells
+ok 28 - all discovery files have real content-types, HEAD and method errors rather than app shells
+  ---
+  duration_ms: 151.501897
+  type: 'test'
+  ...
+# Subtest: agent guide documents every write, auth, sandbox, limits, errors and approval boundary
+ok 29 - agent guide documents every write, auth, sandbox, limits, errors and approval boundary
+  ---
+  duration_ms: 5.803855
+  type: 'test'
+  ...
+# Subtest: generation is reproducible and --check detects tampered embedded registry and discovery artifacts
+ok 30 - generation is reproducible and --check detects tampered embedded registry and discovery artifacts
+  ---
+  duration_ms: 298.715094
+  type: 'test'
+  ...
+# (node:65560) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual public directory/get/submit/status responses conform to canonical schemas in local D1
+ok 31 - actual public directory/get/submit/status responses conform to canonical schemas in local D1
+  ---
+  duration_ms: 97.727927
+  type: 'test'
+  ...
+# Subtest: actual network reads and non-AI writes conform to schemas, including keys and lifecycle envelopes
+ok 32 - actual network reads and non-AI writes conform to schemas, including keys and lifecycle envelopes
+  ---
+  duration_ms: 62.484601
+  type: 'test'
+  ...
+# Subtest: actual workspace create/note/generate/chat/rotate/propose/delete responses conform to schemas
+ok 33 - actual workspace create/note/generate/chat/rotate/propose/delete responses conform to schemas
+  ---
+  duration_ms: 40.448364
+  type: 'test'
+  ...
+# (node:65566) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: anonymous sandbox identity/workspace transitions to returned and inherited keys without an extra owner header
+ok 34 - anonymous sandbox identity/workspace transitions to returned and inherited keys without an extra owner header
+  ---
+  duration_ms: 182.495479
+  type: 'test'
+  ...
+# Game Master AI returned no JSON "Concrete locally simulated deliverable. This is an assumption, not a measurement.\\nCONFIDENCE: 0.85\\nOPEN QUESTION: none\\nMISSING DATA: none"
+# Game Master AI returned no JSON "Concrete locally simulated deliverable. This is an assumption, not a measurement.\\nCONFIDENCE: 0.85\\nOPEN QUESTION: none\\nMISSING DATA: none"
+# Game Master AI returned no JSON "Concrete locally simulated deliverable. This is an assumption, not a measurement.\\nCONFIDENCE: 0.85\\nOPEN QUESTION: none\\nMISSING DATA: none"
+# Game Master AI returned no JSON "Concrete locally simulated deliverable. This is an assumption, not a measurement.\\nCONFIDENCE: 0.85\\nOPEN QUESTION: none\\nMISSING DATA: none"
+# Subtest: six-stage Arena game, human gating, HITL grading and votes remain functional in an isolated namespace
+ok 35 - six-stage Arena game, human gating, HITL grading and votes remain functional in an isolated namespace
+  ---
+  duration_ms: 124.046622
+  type: 'test'
+  ...
+# Subtest: workspace create/knowledge/agents/chat/rotate/propose/delete works locally and proposal remains isolated
+ok 36 - workspace create/knowledge/agents/chat/rotate/propose/delete works locally and proposal remains isolated
+  ---
+  duration_ms: 61.495872
+  type: 'test'
+  ...
+# Subtest: network and workspace unknown paths/methods return JSON 404 or 405 Allow before body parsing/storage
+ok 37 - network and workspace unknown paths/methods return JSON 404 or 405 Allow before body parsing/storage
+  ---
+  duration_ms: 10.324458
+  type: 'test'
+  ...
+# Subtest: actual worker MCP transport rejects batch, malformed JSON, primitive and missing content-type without DB writes
+ok 38 - actual worker MCP transport rejects batch, malformed JSON, primitive and missing content-type without DB writes
+  ---
+  duration_ms: 10.824972
+  type: 'test'
+  ...
+# Subtest: public MCP submit_contribution dry-run retains JSON-RPC tool result shape and never writes
+ok 39 - public MCP submit_contribution dry-run retains JSON-RPC tool result shape and never writes
+  ---
+  duration_ms: 15.858758
+  type: 'test'
+  ...
+# Subtest: parallel dashboard GETs queue safely instead of returning sandbox_busy; seed is applied once
+ok 40 - parallel dashboard GETs queue safely instead of returning sandbox_busy; seed is applied once
+  ---
+  duration_ms: 112.880613
+  type: 'test'
+  ...
+# (node:65607) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: sandbox seed, identities, apps, tasks and review queues never enter production or another run
+ok 41 - sandbox seed, identities, apps, tasks and review queues never enter production or another run
+  ---
+  duration_ms: 172.523323
+  type: 'test'
+  ...
+# Subtest: query selection works, mismatched header/query is rejected and caller cannot enter somebody else’s sandbox
+ok 42 - query selection works, mismatched header/query is rejected and caller cannot enter somebody else’s sandbox
+  ---
+  duration_ms: 28.801114
+  type: 'test'
+  ...
+# Subtest: POST retry returns exactly the same body/status/headers; payload or path changes conflict
+ok 43 - POST retry returns exactly the same body/status/headers; payload or path changes conflict
+  ---
+  duration_ms: 37.874279
+  type: 'test'
+  ...
+# Subtest: concurrent same-key requests across shared DB execute once; auth and namespace bind the key
+ok 44 - concurrent same-key requests across shared DB execute once; auth and namespace bind the key
+  ---
+  duration_ms: 85.28496
+  type: 'test'
+  ...
+# Subtest: idempotency is bounded and pending uncertain mutations are not re-executed
+ok 45 - idempotency is bounded and pending uncertain mutations are not re-executed
+  ---
+  duration_ms: 1058.694504
+  type: 'test'
+  ...
+# Subtest: dry-run validates all errors and successful schema/auth, without writes, dispatch, AI or namespace initialization
+ok 46 - dry-run validates all errors and successful schema/auth, without writes, dispatch, AI or namespace initialization
+  ---
+  duration_ms: 30.136648
+  type: 'test'
+  ...
+# Subtest: rate headers and Retry-After accompany 429, preserving identity daily cap
+ok 47 - rate headers and Retry-After accompany 429, preserving identity daily cap
+  ---
+  duration_ms: 64.984884
+  type: 'test'
+  ...
+# Subtest: direct escrow, settlement/stake advance, votes and reputation-changing answers require explicit human attestation
+ok 48 - direct escrow, settlement/stake advance, votes and reputation-changing answers require explicit human attestation
+  ---
+  duration_ms: 33.819056
+  type: 'test'
+  ...
+# Subtest: prepared action is confirmed by human, committed once, bound to identity, namespace and exact input
+ok 49 - prepared action is confirmed by human, committed once, bound to identity, namespace and exact input
+  ---
+  duration_ms: 83.133362
+  type: 'test'
+  ...
+# Subtest: agent approval can only be confirmed by its owning human, not agent or unrelated human
+ok 50 - agent approval can only be confirmed by its owning human, not agent or unrelated human
+  ---
+  duration_ms: 68.692646
+  type: 'test'
+  ...
+# Subtest: cleanup deletes only the owner run; next access purges expired namespace without touching production seeds
+ok 51 - cleanup deletes only the owner run; next access purges expired namespace without touching production seeds
+  ---
+  duration_ms: 57.88433
+  type: 'test'
+  ...
+# Subtest: namespace SQL preserves quoted text and rewrites FTS/trigger identifiers; cross-namespace batches fail closed
+ok 52 - namespace SQL preserves quoted text and rewrites FTS/trigger identifiers; cross-namespace batches fail closed
+  ---
+  duration_ms: 5.794173
+  type: 'test'
+  ...
+# Subtest: unknown route is NotFound before any network loader runs
+ok 53 - unknown route is NotFound before any network loader runs
+  ---
+  duration_ms: 1664.20952
+  type: 'test'
+  ...
+# Subtest: blank identity/key forms show visible alerts, native dialog traps focus and restores it
+ok 54 - blank identity/key forms show visible alerts, native dialog traps focus and restores it
+  ---
+  duration_ms: 1064.466433
+  type: 'test'
+  ...
+# Subtest: HITL route displays correct confidence and refreshes counters immediately after answering
+ok 55 - HITL route displays correct confidence and refreshes counters immediately after answering
+  ---
+  duration_ms: 937.581702
+  type: 'test'
+  ...
+# Subtest: governance refetches one current identity multiplier for every proposal after a vote
+ok 56 - governance refetches one current identity multiplier for every proposal after a vote
+  ---
+  duration_ms: 935.977532
+  type: 'test'
+  ...
+# Subtest: all network navigation destinations remain visible at 360px
+ok 57 - all network navigation destinations remain visible at 360px
+  ---
+  duration_ms: 650.645611
+  type: 'test'
+  ...
+# Subtest: all network navigation destinations remain visible at 600px
+ok 58 - all network navigation destinations remain visible at 600px
+  ---
+  duration_ms: 609.48819
+  type: 'test'
+  ...
+# Subtest: all network navigation destinations remain visible at 768px
+ok 59 - all network navigation destinations remain visible at 768px
+  ---
+  duration_ms: 609.034763
+  type: 'test'
+  ...
+# Subtest: all network navigation destinations remain visible at 1280px
+ok 60 - all network navigation destinations remain visible at 1280px
+  ---
+  duration_ms: 685.851227
+  type: 'test'
+  ...
+# Subtest: Arena shows empty and failed-list states rather than infinite loading
+ok 61 - Arena shows empty and failed-list states rather than infinite loading
+  ---
+  duration_ms: 1120.371662
+  type: 'test'
+  ...
+# Subtest: unknown market/gov/detail IDs recover with real NotFound titles
+ok 62 - unknown market/gov/detail IDs recover with real NotFound titles
+  ---
+  duration_ms: 808.747137
+  type: 'test'
+  ...
+# Subtest: approval review never auto-confirms; explicit human confirmation precedes exactly one commit
+ok 63 - approval review never auto-confirms; explicit human confirmation precedes exactly one commit
+  ---
+  duration_ms: 808.785771
+  type: 'test'
+  ...
+# Subtest: hash-only approval sandbox is retained after navigation and on every fetch
+ok 64 - hash-only approval sandbox is retained after navigation and on every fetch
+  ---
+  duration_ms: 711.877033
+  type: 'test'
+  ...
+# Subtest: Agent Hub tablist has only valid tab children and programmatic labels
+ok 65 - Agent Hub tablist has only valid tab children and programmatic labels
+  ---
+  duration_ms: 879.489743
+  type: 'test'
+  ...
+# Subtest: workspace-owner approval UI uses an explicit in-memory key without replacing network identity or auto-approving
+ok 66 - workspace-owner approval UI uses an explicit in-memory key without replacing network identity or auto-approving
+  ---
+  duration_ms: 1584.330066
+  type: 'test'
+  ...
+# Subtest: unknown network routes reject before loading; detail routes are exact
+ok 67 - unknown network routes reject before loading; detail routes are exact
+  ---
+  duration_ms: 186.170946
+  type: 'test'
+  ...
+# Subtest: confidence uses all three comparators with explanatory text
+ok 68 - confidence uses all three comparators with explanatory text
+  ---
+  duration_ms: 1.865125
+  type: 'test'
+  ...
+# Subtest: blank/whitespace identity and key submissions have explicit errors
+ok 69 - blank/whitespace identity and key submissions have explicit errors
+  ---
+  duration_ms: 0.537035
+  type: 'test'
+  ...
+# Subtest: reads preserve sandbox and identity, with no approval attestation
+ok 70 - reads preserve sandbox and identity, with no approval attestation
+  ---
+  duration_ms: 57.426628
+  type: 'test'
+  ...
+# Subtest: approved writes attest human approval, refresh state, and use fresh logical keys
+ok 71 - approved writes attest human approval, refresh state, and use fresh logical keys
+  ---
+  duration_ms: 7.084211
+  type: 'test'
+  ...
+# Subtest: shared registry prevents malformed payload HTTP writes with all validation fields
+ok 72 - shared registry prevents malformed payload HTTP writes with all validation fields
+  ---
+  duration_ms: 1.237772
+  type: 'test'
+  ...
+# Subtest: structured API errors preserve human-readable messages and fields
+ok 73 - structured API errors preserve human-readable messages and fields
+  ---
+  duration_ms: 3.922582
+  type: 'test'
+  ...
+# Subtest: stalled response and stalled JSON body both have bounded errors
+ok 74 - stalled response and stalled JSON body both have bounded errors
+  ---
+  duration_ms: 32.818848
+  type: 'test'
+  ...
+# Subtest: identity-key import uses bounded sandbox-aware client with supplied key
+ok 75 - identity-key import uses bounded sandbox-aware client with supplied key
+  ---
+  duration_ms: 2.303627
+  type: 'test'
+  ...
+# Subtest: GET is bounded at 15s while live AI POST actions get a 120s budget
+ok 76 - GET is bounded at 15s while live AI POST actions get a 120s budget
+  ---
+  duration_ms: 3.952136
+  type: 'test'
+  ...
+# (node:65654) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: existing schema seeds independently into local SQLite with FTS5
+ok 77 - existing schema seeds independently into local SQLite with FTS5
+  ---
+  duration_ms: 8.968371
+  type: 'test'
+  ...
+# Subtest: security headers and manifest discovery are retained in source
+ok 78 - security headers and manifest discovery are retained in source
+  ---
+  duration_ms: 0.664349
+  type: 'test'
+  ...
+# Subtest: UI does not introduce unsafe HTML rendering
+ok 79 - UI does not introduce unsafe HTML rendering
+  ---
+  duration_ms: 2.832703
+  type: 'test'
+  ...
+# (node:65681) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: real local D1 preserves pending receipt, deduplication and human-only promotion trigger
+ok 80 - real local D1 preserves pending receipt, deduplication and human-only promotion trigger
+  ---
+  duration_ms: 97.706644
+  type: 'test'
+  ...
+# Subtest: real local D1 rejects a sixth unique daily contribution but permits an exact retry
+ok 81 - real local D1 rejects a sixth unique daily contribution but permits an exact retry
+  ---
+  duration_ms: 25.446549
+  type: 'test'
+  ...
+# Subtest: Problem supports old constructors and normalized optional details
+ok 82 - Problem supports old constructors and normalized optional details
+  ---
+  duration_ms: 63.996901
+  type: 'test'
+  ...
+# Subtest: json normalizes legacy REST strings without discarding root metadata or status
+ok 83 - json normalizes legacy REST strings without discarding root metadata or status
+  ---
+  duration_ms: 3.433522
+  type: 'test'
+  ...
+# Subtest: method and rate errors preserve Allow, Retry-After, and CORS exposure
+ok 84 - method and rate errors preserve Allow, Retry-After, and CORS exposure
+  ---
+  duration_ms: 2.882835
+  type: 'test'
+  ...
+# Subtest: unexpected exceptions do not leak internals
+ok 85 - unexpected exceptions do not leak internals
+  ---
+  duration_ms: 2.25983
+  type: 'test'
+  ...
+# Subtest: field validators include machine-readable rules and reject wrong optional types
+ok 86 - field validators include machine-readable rules and reject wrong optional types
+  ---
+  duration_ms: 0.709172
+  type: 'test'
+  ...
+# Subtest: bodyOf distinguishes content type, malformed JSON, oversized input and object validation
+ok 87 - bodyOf distinguishes content type, malformed JSON, oversized input and object validation
+  ---
+  duration_ms: 13.11164
+  type: 'test'
+  ...
+# Subtest: cookie-authenticated requests retain same-origin write protection
+ok 88 - cookie-authenticated requests retain same-origin write protection
+  ---
+  duration_ms: 3.655718
+  type: 'test'
+  ...
+# Subtest: initialize, tools/list, tools/call and ping retain MCP 2025-06-18 behavior and annotations
+ok 89 - initialize, tools/list, tools/call and ping retain MCP 2025-06-18 behavior and annotations
+  ---
+  duration_ms: 83.334906
+  type: 'test'
+  ...
+# Subtest: non-empty and empty JSON-RPC batches are rejected without executing any tool
+ok 90 - non-empty and empty JSON-RPC batches are rejected without executing any tool
+  ---
+  duration_ms: 4.622532
+  type: 'test'
+  ...
+# Subtest: missing/non-JSON Content-Type is HTTP 415/-32600; malformed JSON is HTTP 400/-32700
+ok 91 - missing/non-JSON Content-Type is HTTP 415/-32600; malformed JSON is HTTP 400/-32700
+  ---
+  duration_ms: 5.541684
+  type: 'test'
+  ...
+# Subtest: valid JSON with an invalid RPC envelope is invalid request, not parse error or empty response
+ok 92 - valid JSON with an invalid RPC envelope is invalid request, not parse error or empty response
+  ---
+  duration_ms: 5.001409
+  type: 'test'
+  ...
+# Subtest: notifications and client responses return a bodyless 202
+ok 93 - notifications and client responses return a bodyless 202
+  ---
+  duration_ms: 2.433634
+  type: 'test'
+  ...
+# Subtest: tool failures return isError with exactly the same normalized text and structuredContent
+ok 94 - tool failures return isError with exactly the same normalized text and structuredContent
+  ---
+  duration_ms: 3.804596
+  type: 'test'
+  ...
+# Subtest: unexpected tool failures are normalized without leaking internals
+ok 95 - unexpected tool failures are normalized without leaking internals
+  ---
+  duration_ms: 1.475977
+  type: 'test'
+  ...
+# Subtest: resources and prompts list, read and get dispatch to supplied handlers
+ok 96 - resources and prompts list, read and get dispatch to supplied handlers
+  ---
+  duration_ms: 6.942758
+  type: 'test'
+  ...
+# Subtest: legacy workspace callers need not supply resources/prompts
+ok 97 - legacy workspace callers need not supply resources/prompts
+  ---
+  duration_ms: 1.971289
+  type: 'test'
+  ...
+# Subtest: GET guidance remains available, SSE and unsupported HTTP methods return explicit 405
+ok 98 - GET guidance remains available, SSE and unsupported HTTP methods return explicit 405
+  ---
+  duration_ms: 2.961717
+  type: 'test'
+  ...
+# Subtest: modern discovery/version metadata and header checks remain intact
+ok 99 - modern discovery/version metadata and header checks remain intact
+  ---
+  duration_ms: 1.411888
+  type: 'test'
+  ...
+# Subtest: MCP preflight returns transport errors before middleware without consuming the original request
+ok 100 - MCP preflight returns transport errors before middleware without consuming the original request
+  ---
+  duration_ms: 13.361159
+  type: 'test'
+  ...
+# Subtest: explicit null or array tool arguments are invalid params, not an empty call
+ok 101 - explicit null or array tool arguments are invalid params, not an empty call
+  ---
+  duration_ms: 1.578701
+  type: 'test'
+  ...
+# Subtest: public tools derive every constraint and required field from the shared capability schema
+ok 102 - public tools derive every constraint and required field from the shared capability schema
+  ---
+  duration_ms: 3.40583
+  type: 'test'
+  ...
+# Subtest: GET contributions is 405 with Allow POST and no storage access
+ok 103 - GET contributions is 405 with Allow POST and no storage access
+  ---
+  duration_ms: 64.363142
+  type: 'test'
+  ...
+# Subtest: all recognized public route method failures are 405; unknown/nested paths are JSON 404
+ok 104 - all recognized public route method failures are 405; unknown/nested paths are JSON 404
+  ---
+  duration_ms: 8.436908
+  type: 'test'
+  ...
+# Subtest: REST aggregates all seven missing contribution fields before any database access
+ok 105 - REST aggregates all seven missing contribution fields before any database access
+  ---
+  duration_ms: 4.998259
+  type: 'test'
+  ...
+# Subtest: REST and MCP return identical aggregate errors for invalid contribution fields
+ok 106 - REST and MCP return identical aggregate errors for invalid contribution fields
+  ---
+  duration_ms: 4.807987
+  type: 'test'
+  ...
+# Subtest: trimmed whitespace errors aggregate and optional evidence URL is schema validated
+ok 107 - trimmed whitespace errors aggregate and optional evidence URL is schema validated
+  ---
+  duration_ms: 1.516443
+  type: 'test'
+  ...
+# Subtest: invalid receipt IDs return validation, valid unknown UUIDs return not found, before writes
+ok 108 - invalid receipt IDs return validation, valid unknown UUIDs return not found, before writes
+  ---
+  duration_ms: 3.029604
+  type: 'test'
+  ...
+# Subtest: public submissions are pending human review, retry returns same receipt, status exposes no private fields
+ok 109 - public submissions are pending human review, retry returns same receipt, status exposes no private fields
+  ---
+  duration_ms: 27.949292
+  type: 'test'
+  ...
+# Subtest: MCP successful submission returns the receipt in both content and structuredContent
+ok 110 - MCP successful submission returns the receipt in both content and structuredContent
+  ---
+  duration_ms: 3.239936
+  type: 'test'
+  ...
+# Subtest: contribution rate limit is 429 with Retry-After and RateLimit headers
+ok 111 - contribution rate limit is 429 with Retry-After and RateLimit headers
+  ---
+  duration_ms: 3.50003
+  type: 'test'
+  ...
+# Subtest: public JSON input status distinctions and storage/site failures are explicit
+ok 112 - public JSON input status distinctions and storage/site failures are explicit
+  ---
+  duration_ms: 4.539893
+  type: 'test'
+  ...
+# Subtest: public manifest export preserves existing discovery fields and advertises functioning resources/prompts
+ok 113 - public manifest export preserves existing discovery fields and advertises functioning resources/prompts
+  ---
+  duration_ms: 56.213306
+  type: 'test'
+  ...
+# Subtest: public resources list/read/template and prompt list/get work with real public handlers
+ok 114 - public resources list/read/template and prompt list/get work with real public handlers
+  ---
+  duration_ms: 36.576635
+  type: 'test'
+  ...
+# Subtest: review routes distinguish methods, invalid/missing receipts, reviewed conflicts and successful human review
+ok 115 - review routes distinguish methods, invalid/missing receipts, reviewed conflicts and successful human review
+  ---
+  duration_ms: 3.740154
+  type: 'test'
+  ...
+# Subtest: public WAO management validates method/UUID and retains real publish/hide behavior
+ok 116 - public WAO management validates method/UUID and retains real publish/hide behavior
+  ---
+  duration_ms: 3.039589
+  type: 'test'
+  ...
+# Subtest: exported submission helper stays compatible with workspace callers
+ok 117 - exported submission helper stays compatible with workspace callers
+  ---
+  duration_ms: 5.577901
+  type: 'test'
+  ...
+# Subtest: valid JSON arrays, null and primitives are 422 validation failures rather than parse errors
+ok 118 - valid JSON arrays, null and primitives are 422 validation failures rather than parse errors
+  ---
+  duration_ms: 2.354522
+  type: 'test'
+  ...
+# (node:65756) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: full worker returns real discovery documents, JSON 404s, method errors and all receipt validation fields
+ok 119 - full worker returns real discovery documents, JSON 404s, method errors and all receipt validation fields
+  ---
+  duration_ms: 188.602045
+  type: 'test'
+  ...
+# Subtest: public MCP rejects batches and missing content type through the actual safety-protected worker
+ok 120 - public MCP rejects batches and missing content type through the actual safety-protected worker
+  ---
+  duration_ms: 51.353604
+  type: 'test'
+  ...
+# Subtest: idempotency replays identity creation once and detects changed payloads; dry-run performs zero writes
+ok 121 - idempotency replays identity creation once and detects changed payloads; dry-run performs zero writes
+  ---
+  duration_ms: 64.553561
+  type: 'test'
+  ...
+# Subtest: sandbox identities and workspace owner credentials survive authentication but stay invisible to production and other runs
+ok 122 - sandbox identities and workspace owner credentials survive authentication but stay invisible to production and other runs
+  ---
+  duration_ms: 134.180176
+  type: 'test'
+  ...
+# Subtest: authenticated MCP completes a sandbox game with a visible approval gate, HITL grading, voting and app creation
+ok 123 - authenticated MCP completes a sandbox game with a visible approval gate, HITL grading, voting and app creation
+  ---
+  duration_ms: 296.259783
+  type: 'test'
+  ...
+# Subtest: all four destructive workspace REST actions require owner authentication and explicit confirmation before domain writes
+ok 124 - all four destructive workspace REST actions require owner authentication and explicit confirmation before domain writes
+  ---
+  duration_ms: 99.726185
+  type: 'test'
+  ...
+# Subtest: authenticated MCP write dry-run includes authentication without even lease or expiry maintenance writes
+ok 125 - authenticated MCP write dry-run includes authentication without even lease or expiry maintenance writes
+  ---
+  duration_ms: 67.562259
+  type: 'test'
+  ...
+# Subtest: unknown routes and nested workspace paths show real NotFound with correct title at 360px
+ok 126 - unknown routes and nested workspace paths show real NotFound with correct title at 360px
+  ---
+  duration_ms: 1396.287735
+  type: 'test'
+  ...
+# Subtest: unknown routes and nested workspace paths show real NotFound with correct title at 600px
+ok 127 - unknown routes and nested workspace paths show real NotFound with correct title at 600px
+  ---
+  duration_ms: 787.332223
+  type: 'test'
+  ...
+# Subtest: unknown routes and nested workspace paths show real NotFound with correct title at 768px
+ok 128 - unknown routes and nested workspace paths show real NotFound with correct title at 768px
+  ---
+  duration_ms: 863.102604
+  type: 'test'
+  ...
+# Subtest: unknown routes and nested workspace paths show real NotFound with correct title at 1280px
+ok 129 - unknown routes and nested workspace paths show real NotFound with correct title at 1280px
+  ---
+  duration_ms: 854.937885
+  type: 'test'
+  ...
+# Subtest: public routes never load team state, and receipt empty/unknown IDs show visible alert errors
+ok 130 - public routes never load team state, and receipt empty/unknown IDs show visible alert errors
+  ---
+  duration_ms: 943.945548
+  type: 'test'
+  ...
+# Subtest: owner-key dismissal persists after reload and linkable agents have correct selection and missing states
+ok 131 - owner-key dismissal persists after reload and linkable agents have correct selection and missing states
+  ---
+  duration_ms: 1162.592945
+  type: 'test'
+  ...
+# Subtest: connect URL rotation uses a native dialog, cancel/Escape do not mutate, and confirmation shows the new URL
+ok 132 - connect URL rotation uses a native dialog, cancel/Escape do not mutate, and confirmation shows the new URL
+  ---
+  duration_ms: 932.671966
+  type: 'test'
+  ...
+# Subtest: knowledge removal and workspace deletion require native confirmations and use approved request headers
+ok 133 - knowledge removal and workspace deletion require native confirmations and use approved request headers
+  ---
+  duration_ms: 1165.745373
+  type: 'test'
+  ...
+# Subtest: public opportunities have accessible loading, empty and failed list states
+ok 134 - public opportunities have accessible loading, empty and failed list states
+  ---
+  duration_ms: 1952.654211
+  type: 'test'
+  ...
+# Subtest: saved but deleted workspaces render NotFound rather than a perpetual loader or login
+ok 135 - saved but deleted workspaces render NotFound rather than a perpetual loader or login
+  ---
+  duration_ms: 644.259476
+  type: 'test'
+  ...
+# Subtest: all owned public/workspace routes and native confirmation have no serious/critical axe violations at 360px
+ok 136 - all owned public/workspace routes and native confirmation have no serious/critical axe violations at 360px
+  ---
+  duration_ms: 10509.285401
+  type: 'test'
+  ...
+# Subtest: all owned public/workspace routes and native confirmation have no serious/critical axe violations at 1280px
+ok 137 - all owned public/workspace routes and native confirmation have no serious/critical axe violations at 1280px
+  ---
+  duration_ms: 10319.526299
+  type: 'test'
+  ...
+# Subtest: team key revocation uses a native dialog and no mutation occurs on cancellation
+ok 138 - team key revocation uses a native dialog and no mutation occurs on cancellation
+  ---
+  duration_ms: 807.327778
+  type: 'test'
+  ...
+# Subtest: JavaScript-disabled browser can read the root description, noscript notice and direct agent links
+ok 139 - JavaScript-disabled browser can read the root description, noscript notice and direct agent links
+  ---
+  duration_ms: 286.313172
+  type: 'test'
+  ...
+# Subtest: exact route matching rejects unknown roots, malformed workspace IDs and unknown nested paths
+ok 140 - exact route matching rejects unknown roots, malformed workspace IDs and unknown nested paths
+  ---
+  duration_ms: 215.638716
+  type: 'test'
+  ...
+# Subtest: only team route family fetches /api/team/state, never public or unknown routes
+ok 141 - only team route family fetches /api/team/state, never public or unknown routes
+  ---
+  duration_ms: 57.494532
+  type: 'test'
+  ...
+# Subtest: receipt empty and malformed IDs fail visibly actionable validation before fetch
+ok 142 - receipt empty and malformed IDs fail visibly actionable validation before fetch
+  ---
+  duration_ms: 0.980279
+  type: 'test'
+  ...
+# Subtest: unknown receipt and structured field errors are surfaced, including soft error responses
+ok 143 - unknown receipt and structured field errors are surfaced, including soft error responses
+  ---
+  duration_ms: 11.293192
+  type: 'test'
+  ...
+# Subtest: workspace POSTs have per-call idempotency, sandbox and only explicit approved attestation
+ok 144 - workspace POSTs have per-call idempotency, sandbox and only explicit approved attestation
+  ---
+  duration_ms: 6.493089
+  type: 'test'
+  ...
+# Subtest: timeout bounds an unresponsive fetch and a stalled JSON body
+ok 145 - timeout bounds an unresponsive fetch and a stalled JSON body
+  ---
+  duration_ms: 20.682187
+  type: 'test'
+  ...
+# Subtest: owner-key dismissal stays per-workspace and survives stale reload metadata
+ok 146 - owner-key dismissal stays per-workspace and survives stale reload metadata
+  ---
+  duration_ms: 0.922869
+  type: 'test'
+  ...
+# Subtest: NotFound recovery links, plural rules and registry-generated examples render accessibly
+ok 147 - NotFound recovery links, plural rules and registry-generated examples render accessibly
+  ---
+  duration_ms: 12.142832
+  type: 'test'
+  ...
+# Subtest: static root fallback keeps manifest, alternate, noscript and direct non-JS agent links
+ok 148 - static root fallback keeps manifest, alternate, noscript and direct non-JS agent links
+  ---
+  duration_ms: 5.505927
+  type: 'test'
+  ...
+# Subtest: sandbox owner persists across anonymous/authenticated calls and is isolated by sandbox, never by bearer key
+ok 149 - sandbox owner persists across anonymous/authenticated calls and is isolated by sandbox, never by bearer key
+  ---
+  duration_ms: 1.610455
+  type: 'test'
+  ...
+# Subtest: UI payloads omit blank optional URLs and normalize scheme-less workspace addresses before safety validation
+ok 150 - UI payloads omit blank optional URLs and normalize scheme-less workspace addresses before safety validation
+  ---
+  duration_ms: 3.968817
+  type: 'test'
+  ...
+# Subtest: workspace UI submissions use the shared registry and aggregate errors before fetching
+ok 151 - workspace UI submissions use the shared registry and aggregate errors before fetching
+  ---
+  duration_ms: 0.821424
+  type: 'test'
+  ...
+1..151
+# tests 151
+# suites 0
+# pass 151
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35417.584716
+
+> typecheck
+> tsc --noEmit --strict --jsx react-jsx --moduleResolution bundler --module esnext --target es2022 --skipLibCheck --lib es2023,dom,dom.iterable team/team.tsx team/env.d.ts
