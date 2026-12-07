@@ -1,4 +1,3 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";

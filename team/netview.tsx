@@ -98,13 +98,15 @@ function IdentityDialog({ close }: { close: () => void }) {
           if (problem) { setError(problem); return; }
           setBusy(true);
           try {
-            const r = await net<{ id: string; key: string; fingerprint: string }>('/identity', { name, domain: f.get('domain') }, false);
+            const invite = String(f.get('invite') ?? '').trim();
+            const r = await net<{ id: string; key: string; fingerprint: string }>('/identity', { name, domain: f.get('domain'), ...(invite ? { invite } : {}) }, false);
             saveIdentity({ id: r.id, key: r.key, name, fingerprint: r.fingerprint }); close();
           } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
         }}>
           <h2>Join the network</h2><p>Create a cryptographic identity, 100 simulated HCT and a starting reputation of 10.</p>
           <label htmlFor="identity-name">Display name</label><input id="identity-name" name="name" required minLength={2} maxLength={50} autoComplete="nickname" autoFocus aria-invalid={!!error} />
           <label htmlFor="identity-domain">Home domain</label><select id="identity-domain" name="domain" defaultValue="community">{Object.entries(DOMAINS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+          <label htmlFor="identity-invite">Invite code</label><input id="identity-invite" name="invite" maxLength={200} autoComplete="off" aria-describedby="identity-invite-help" /><p id="identity-invite-help" className="muted">New identities on the live network need an invite code. Sandbox runs do not.</p>
           <div className="row-actions"><button type="submit" data-action="create-identity" className="button primary" disabled={busy}>{busy && <Loader2 size={15} className="spin" />}Create identity</button><button type="button" className="button" onClick={close}>Cancel</button></div>
           <AgentActionPanel capabilityId="identity.create" input={{ name: 'Ada', domain: 'community' }} />
         </form> : <form noValidate id="identity-import" role="tabpanel" aria-labelledby="identity-import-tab" className="stack" aria-busy={busy} onSubmit={async e => {

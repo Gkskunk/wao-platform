@@ -1,4 +1,3 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";

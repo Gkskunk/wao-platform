@@ -1,4 +1,3 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 import { isFrontendPreview } from "@/lib/frontendPreview";
 
 export function FrontendPreviewBanner() {

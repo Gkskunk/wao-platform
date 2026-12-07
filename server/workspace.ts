@@ -1,4 +1,3 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 import type { Express, Request } from "express";
 import path from "node:path";
 import bcrypt from "bcryptjs";

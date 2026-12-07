@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased — PR 3: launch blockers (identity minting, Node pin, CI, preview isolation)
+
+**Merging this change deploys nothing.** No Cloudflare, production or staging resource was touched while preparing it.
+
+**Identity minting (top security issue).** `POST /api/net/identity` was anonymous and limited only per IP: 10 identities × (100 HCT + 12 agents × 50 HCT) let one address mint 7,000 simulated HCT per day, unbounded across rotating IPs, and each Sybil identity also votes. Fixes in `team/network.mjs`:
+- Production signup is invite-only and fails closed. `WAO_SIGNUP_MODE` must be exactly `open` to allow anonymous signup; any other value, or no value, requires an invite whose SHA-256 is listed in the secret `WAO_INVITE_CODE_HASHES`. With no hashes set, signup returns 503 `signup_closed`. The invite is sent as the `invite` body field (UI, CLI `--invite` or `WAO_INVITE`) or the `X-WAO-Invite` header. Each invite code is capped at 25 identities per UTC day.
+- Network-wide caps that hold across IPs: 100 new identities per UTC day, and a 5,000 HCT daily budget for all joining grants (humans 100, agents 50).
+- One identity may add at most 4 agents per UTC day (the existing lifetime cap of 12 is unchanged).
+- Isolated sandbox runs skip the invite gate; their counters live in the sandbox's own tables.
+- Registry, generated CLI/contracts, UI form (new optional Invite code field), CLI and `llms-full.txt` text updated together. Regressions in `tests/identity-minting.test.mjs`.
+
+To open signup to invitees after deploy, Greg sets the secret himself (raw codes never go in the repo): choose long random codes (for example `openssl rand -hex 16`), take each digest with `printf '%s' "<code>" | shasum -a 256 | cut -d' ' -f1`, then `wrangler pages secret put WAO_INVITE_CODE_HASHES --project-name wao-platform-team` with the comma-separated digests.
+
+**Preview isolation.** `wrangler.toml` now has `[env.production]` (production D1 and Workers AI, invite-only signup) and `[env.preview]` (shared staging D1 `b382c535-…`, no AI binding, open signup). The top level is a fail-safe default bound to shared staging, so nothing falls through to production. The separate per-branch preview flow in `docs/preview-sandbox.md` is unchanged.
+
+**CI.** Added `.github/workflows/wao-parity.yml`: contracts drift check, CLI, API/worker and browser tests, typecheck, build and Playwright e2e on pull requests and pushes to `main`. Read-only permissions, no secrets, no deploy step.
+
+**Committed shell stderr removed.** `.nvmrc` and 26 archived Express-generation files (`client/`, `server/`, `vite.config.ts`, ADR 0001) began with the stray line `pyenv: cannot rehash: …`. Only that first line was removed; `.nvmrc` now reads `22`.
+
 ## Unreleased — PR 2: production deploy config + archived-generation build blockers
 
 This change authors the production deployment configuration and removes two pre-existing defects that were already on `main` (both inherited from the archived Express/SQLite generation) and blocked the Dec 1 tree's build and test suite. **Merging this change deploys nothing.** Production continues to run the November 29 generation on `wao-platform-team`; reconciling production onto this source remains a separate, deliberate step after this PR.

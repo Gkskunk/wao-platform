@@ -1,4 +1,3 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 export const isFrontendPreview = import.meta.env.VITE_FRONTEND_PREVIEW === "true";
 
 export const frontendPreviewQueryOptions = isFrontendPreview

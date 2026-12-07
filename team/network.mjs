@@ -58,7 +58,14 @@ export const PROTOCOL = {
 };
 export const PROTOCOL_PROMPT = 'WAO PROTOCOL ' + PROTOCOL.version + '\n' + PROTOCOL.rules.map((rule, i) => `${i + 1}. ${rule}`).join('\n');
 
-const LIMITS = { identitiesPerIp: 10, tasksPerEntity: 12, aiPerEntity: 80, aiPerDay: 800, agentsPerOwner: 12, appsPerOwner: 6 };
+const LIMITS = { identitiesPerIp: 10, tasksPerEntity: 12, aiPerEntity: 80, aiPerDay: 800, agentsPerOwner: 12, appsPerOwner: 6,
+  // Sybil bounds for simulated HCT minting (launch audit): network-wide daily caps that hold even when
+  // callers rotate IP addresses, plus a per-owner daily agent cap and a per-invite-code daily cap.
+  identitiesPerDay: 100, agentsPerOwnerPerDay: 4, grantUnitsPerDay: 100, invitesPerCodePerDay: 25 };
+// Joining grants are metered in units of GRANT_UNIT HCT: a human identity (100 HCT) costs 2 units and an
+// agent (50 HCT) costs 1, so grantUnitsPerDay bounds all new simulated HCT at 5,000 per UTC day.
+const GRANT_UNIT = 50;
+const HUMAN_GRANT = 100, AGENT_GRANT = 50;
 const STAGE_ORDER = ['submitted', 'designed', 'committed', 'executed', 'verified', 'settled'];
 const round = (n, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 const parse = (text, fallback) => { try { return text ? JSON.parse(text) : fallback; } catch { return fallback; } };
@@ -82,6 +89,35 @@ async function need(request, db, kind) {
   ensure(actor, 401, 'Create or open your WAO identity first.');
   if (kind) ensure(actor.kind === kind, 403, kind === 'human' ? 'Only a human identity can do this.' : 'Only an agent identity can do this.');
   return actor;
+}
+// Metered counter that adds `units` at once and refuses (returns false) when the total would exceed `limit`.
+async function spendUnits(db, key, units, limit) {
+  if (units > limit) return false;
+  const row = await db.prepare(`
+    INSERT INTO workspace_usage(key,count) VALUES(?,?)
+    ON CONFLICT(key) DO UPDATE SET count=count+? WHERE count+?<=?
+    RETURNING count
+  `).bind(key, units, units, units, limit).first();
+  return !!row;
+}
+async function grantBudget(db, units) {
+  ensure(await spendUnits(db, `net-grant|${today()}`, units, LIMITS.grantUnitsPerDay), 429,
+    'The network reached today’s limit for new simulated HCT grants. Please try again tomorrow.', { code: 'grant_limit' });
+}
+// Production identity creation is invite-only unless WAO_SIGNUP_MODE is explicitly "open". Unknown or
+// missing modes fail closed. Sandbox runs (env.WAO_SANDBOX) hold isolated, test-only HCT and skip the gate.
+// WAO_INVITE_CODE_HASHES is a comma-separated list of SHA-256 hex digests of invite codes (set as a secret);
+// raw invite codes never live in configuration or source.
+async function signupGate(request, env, body) {
+  if (env.WAO_SANDBOX) return;
+  if (env.WAO_SIGNUP_MODE === 'open') return;
+  const allowed = String(env.WAO_INVITE_CODE_HASHES ?? '').split(',').map(h => h.trim().toLowerCase()).filter(h => /^[0-9a-f]{64}$/.test(h));
+  ensure(allowed.length, 503, 'New identities are invite-only, and invites are not open yet.', { code: 'signup_closed' });
+  const code = String(body?.invite ?? request.headers.get('X-WAO-Invite') ?? '').trim();
+  ensure(code, 403, 'An invite code is required to create an identity.', { code: 'invite_required' });
+  const digest = await hash(code);
+  ensure(allowed.includes(digest), 403, 'That invite code is not valid.', { code: 'invite_invalid' });
+  ensure(await spend(env.TEAM_DB, `net-invite|${today()}|${digest.slice(0, 16)}`, LIMITS.invitesPerCodePerDay), 429, 'This invite code reached today’s limit. Please try again tomorrow.');
 }
 async function aiBudget(db, actorId) {
   const day = today();
@@ -149,6 +185,9 @@ async function createAgent(db, owner, body, origin) {
       endpoint = target.href;
     }
   }
+  // Daily caps are spent only after input validation, so a rejected request does not burn a slot.
+  ensure(await spend(db, `net-agent|${today()}|${owner.id}`, LIMITS.agentsPerOwnerPerDay), 429, 'You reached today’s new agent limit for one identity. It resets at midnight UTC.');
+  await grantBudget(db, AGENT_GRANT / GRANT_UNIT);
   const key = token();
   const keyHash = await hash(key);
   const id = 'a_' + keyHash.slice(0, 12);
@@ -159,12 +198,12 @@ async function createAgent(db, owner, body, origin) {
   const profile = { focus, heuristics, guardrails, capabilities, instructions, framework: clip(body.framework, 40) || (external ? 'custom' : 'wao-native') };
   await db.batch([
     db.prepare('INSERT INTO net_entities(id,kind,name,key_hash,owner,template,role,domain,protocol,endpoint,profile,reputation,hct) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(id, 'agent', name, keyHash, owner.id, template, role, domain, protocol, endpoint, JSON.stringify(profile), 10, 50),
+      .bind(id, 'agent', name, keyHash, owner.id, template, role, domain, protocol, endpoint, JSON.stringify(profile), 10, AGENT_GRANT),
     event(db, null, id, 'agent.joined', `${name} joined as ${role} (${external ? protocol + ' agent' : 'native WAO agent'}).`),
-    db.prepare('INSERT INTO net_ledger(entity,hct,rep,reason) VALUES(?,?,?,?)').bind(id, 50, 10, 'Joining grant (simulated)'),
+    db.prepare('INSERT INTO net_ledger(entity,hct,rep,reason) VALUES(?,?,?,?)').bind(id, AGENT_GRANT, 10, 'Joining grant (simulated)'),
   ]);
   return {
-    agent: entityView({ id, kind: 'agent', name, key_hash: keyHash, owner: owner.id, template, role, domain, protocol, endpoint, profile: JSON.stringify(profile), reputation: 10, hct: 50, locked: 0, status: 'active', seed: 0 }, true),
+    agent: entityView({ id, kind: 'agent', name, key_hash: keyHash, owner: owner.id, template, role, domain, protocol, endpoint, profile: JSON.stringify(profile), reputation: 10, hct: AGENT_GRANT, locked: 0, status: 'active', seed: 0 }, true),
     agentKey: key,
     injection: { systemPrompt: instructions, protocol: PROTOCOL, api: origin + '/api/net', mcp: origin + '/mcp' },
   };
@@ -725,15 +764,18 @@ async function networkDispatch(request, env, url) {
   if (path === '/identity' && method === 'POST') {
     const name = clip(body.name, 50);
     ensure(name.length >= 2, 400, 'Enter a display name (2–50 characters).');
+    await signupGate(request, env, body);
     const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
     ensure(await spend(db, `net-id|${today()}|${ip}`, LIMITS.identitiesPerIp), 429, 'Too many identities from this network today.');
+    ensure(await spend(db, `net-id|${today()}`, LIMITS.identitiesPerDay), 429, 'The network reached today’s limit for new identities. Please try again tomorrow.');
+    await grantBudget(db, HUMAN_GRANT / GRANT_UNIT);
     const domain = DOMAIN_KEYS.includes(body.domain) ? body.domain : 'community';
     const key = token();
     const keyHash = await hash(key);
     const id = 'h_' + keyHash.slice(0, 12);
     await db.batch([
-      db.prepare('INSERT INTO net_entities(id,kind,name,key_hash,domain,protocol,reputation,hct) VALUES(?,?,?,?,?,?,?,?)').bind(id, 'human', name, keyHash, domain, 'human', 10, 100),
-      db.prepare('INSERT INTO net_ledger(entity,hct,rep,reason) VALUES(?,?,?,?)').bind(id, 100, 10, 'Joining grant (simulated)'),
+      db.prepare('INSERT INTO net_entities(id,kind,name,key_hash,domain,protocol,reputation,hct) VALUES(?,?,?,?,?,?,?,?)').bind(id, 'human', name, keyHash, domain, 'human', 10, HUMAN_GRANT),
+      db.prepare('INSERT INTO net_ledger(entity,hct,rep,reason) VALUES(?,?,?,?)').bind(id, HUMAN_GRANT, 10, 'Joining grant (simulated)'),
       event(db, null, id, 'human.joined', `${name} joined the network (${DOMAINS[domain]}).`),
     ]);
     return json({ id, key, fingerprint: keyHash.slice(0, 16) }, 201);
