@@ -10,16 +10,42 @@
 # The `wrangler.toml` line was removed from .gitignore in the same change
 # (PR 2) so this config is tracked.
 #
-# WARNING: the bindings below are PRODUCTION. Do not use this file for
-# preview or branch deploys — there is no preview override, so a deploy made
-# with this file binds the production database. The preview flow uses its own
+# Environments (launch blocker fix): Pages applies [env.production] to production
+# deployments and [env.preview] to every preview/branch deployment of this project.
+# The top level is the fail-safe default for local `wrangler pages dev` and anything
+# not covered by an override, so it binds shared STAGING, never production.
+# Bindings and vars are non-inheritable in Pages: each environment below restates all
+# of them. The isolated per-branch preview flow is unchanged and still uses its own
 # generated config on a separate project (see docs/preview-sandbox.md).
+#
+# Identity signup: production is invite-only. WAO_INVITE_CODE_HASHES (SHA-256 hex of
+# each invite code, comma-separated) must be set as an encrypted Pages secret, never
+# in this file. Until it is set, production signup returns 503 signup_closed.
 
 name = "wao-platform-team"
 compatibility_date = "2026-12-01"
 pages_build_output_dir = "dist/team"
 
-# Production D1 database. The code reads it exclusively as env.TEAM_DB.
+# Fail-safe default (local dev): shared staging D1, no Workers AI, open signup.
+# Shared staging is b382c535-76d7-4fc5-92ae-4ff1896a366d (docs/preview-sandbox.md).
+[[d1_databases]]
+binding = "TEAM_DB"
+database_id = "b382c535-76d7-4fc5-92ae-4ff1896a366d"
+
+[vars]
+WAO_SIGNUP_MODE = "open"
+
+# Preview deployments of wao-platform-team: shared staging D1, never production.
+# Workers AI is deliberately omitted so previews cannot spend on live models;
+# model-backed generation and chat do not run on preview deployments.
+[[env.preview.d1_databases]]
+binding = "TEAM_DB"
+database_id = "b382c535-76d7-4fc5-92ae-4ff1896a366d"
+
+[env.preview.vars]
+WAO_SIGNUP_MODE = "open"
+
+# Production. The code reads the database exclusively as env.TEAM_DB.
 # database_id is the production database identified in docs/preview-sandbox.md
 # ("Do not reuse production 67c8120a-…") and protected in
 # scripts/preview-resources.mjs. It is NOT the isolated preview database
@@ -27,11 +53,13 @@ pages_build_output_dir = "dist/team"
 # shared staging (b382c535-76d7-4fc5-92ae-4ff1896a366d).
 # database_name is intentionally omitted: the production database's name is not
 # recorded anywhere in the tree; the ID is authoritative for the Pages binding.
-[[d1_databases]]
+[[env.production.d1_databases]]
 binding = "TEAM_DB"
 database_id = "67c8120a-c60b-4acd-9d85-25914debdd3e"
 
 # Workers AI. Production generation/chat uses env.AI (team/workspaces.mjs).
-# The isolated preview deliberately omitted this binding; production includes it.
-[ai]
+[env.production.ai]
 binding = "AI"
+
+[env.production.vars]
+WAO_SIGNUP_MODE = "invite"

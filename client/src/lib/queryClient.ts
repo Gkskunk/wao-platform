@@ -1,4 +1,3 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 import { requireBackend, frontendPreviewQueryOptions } from "./frontendPreview";
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 

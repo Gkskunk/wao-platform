@@ -1,4 +1,3 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 # ADR 0001 — Local workflow extension
 
 Status: implemented locally; production rollout not authorized.

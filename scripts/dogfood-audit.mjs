@@ -11,7 +11,7 @@ const dir=resolve('.wao-preview/dogfood');const path=resolve(dir,'dev.sqlite');
 await mkdir(dir,{recursive:true});
 try {await access(path);if(!process.argv.includes('--reset')||!process.argv.includes('--yes'))throw new Error('Existing local dogfood board. Use --reset --yes to replace ONLY '+path);await rm(path);}catch(e){if(e.code!=='ENOENT')throw e;}
 const db=createD1(path);await seedD1(db);const ai=createFixtureAI();
-const env={TEAM_DB:db,AI:ai,ASSETS:{fetch:async()=>new Response('local fixture')}};
+const env={TEAM_DB:db,AI:ai,WAO_SIGNUP_MODE:'open',ASSETS:{fetch:async()=>new Response('local fixture')}};
 const run='dev-audit-'+crypto.randomUUID();const owner=crypto.randomUUID()+crypto.randomUUID();
 const origin='https://local-fixture.wao.invalid';
 async function call(route,method='GET',body,key) {

@@ -9,7 +9,7 @@ const root = resolve(new URL('../dist/team/', import.meta.url).pathname);
 const db = createD1();
 await seedD1(db);
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.txt':'text/plain; charset=utf-8','.xml':'application/xml','.svg':'image/svg+xml'};
-const env = { TEAM_DB: db, AI: createFixtureAI(), WAO_LOCAL_FIXTURE: true, ASSETS: {async fetch(request) {
+const env = { TEAM_DB: db, AI: createFixtureAI(), WAO_LOCAL_FIXTURE: true, WAO_SIGNUP_MODE: 'open', ASSETS: {async fetch(request) {
   const url = new URL(request.url);
   let path = resolve(root, '.' + url.pathname);
   if (!path.startsWith(root + '/') && path !== root) return new Response('Not found', {status:404});

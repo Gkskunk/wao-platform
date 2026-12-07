@@ -1,5 +1,13 @@
 # Audit outcome tracking
 
+## Launch blockers — December 7, 2026 (PR 3, not deployed)
+
+- [x] Identity minting is invite-only in production with network-wide identity and HCT grant caps (local tests pass).
+- [ ] Greg: choose invite codes and set the `WAO_INVITE_CODE_HASHES` Pages secret before deploy, or production signup stays closed (503).
+- [ ] Greg: confirm shared staging `b382c535-…` is the intended database for `wao-platform-team` preview deployments, and that previews should run without Workers AI.
+- [ ] First CI run of `wao-parity.yml` on GitHub (browser tests have not run in this environment: no Chromium).
+- [ ] Wrangler has not parsed the new `[env.*]` blocks yet; confirm the effective production and preview bindings in the Cloudflare dashboard right after the next deliberate deploy.
+
 ## Private workspace agent conversations — December 2, 2026
 
 - [ ] Approve and deploy the conversation UI to the existing isolated preview. Verify actual private workspaces and their agent IDs with their owners; public directory listings are not verified private agent assignments.

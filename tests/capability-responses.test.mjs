@@ -9,7 +9,7 @@ import { matchCapability, validateInput } from '../team/capabilities.mjs';
 
 async function fixture(t) {
   const db = createD1(); await seedD1(db); t.after(() => db.close());
-  const env = { TEAM_DB: db, AI: createFixtureAI() };
+  const env = { TEAM_DB: db, AI: createFixtureAI(), WAO_SIGNUP_MODE: 'open' };
   async function call(method, path, body, key) {
     const request = new Request('https://local.contract.test' + path, { method, headers: { 'Content-Type': 'application/json', 'X-WAO-Human-Confirmed': 'true', ...(key ? { Authorization: 'Bearer ' + key } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     const url = new URL(request.url), cap = matchCapability(method, path); assert.ok(cap, path);
