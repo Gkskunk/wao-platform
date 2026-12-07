@@ -1,0 +1,198 @@
+{
+  "success": true,
+  "base": "https://audit-hardening.wao-preview-audit-hardening.pages.dev",
+  "sandbox": "audit-668f8371-f0de-4426-85b1-14d38ae08885",
+  "humanId": "h_cb2814469750",
+  "workspaceId": "969d3a1a-e091-4a22-b1a5-7e02c1713e81",
+  "checks": [
+    {
+      "method": "GET",
+      "path": "/api/nope",
+      "status": 404,
+      "expected": 404,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 3.183
+    },
+    {
+      "method": "GET",
+      "path": "/api/team",
+      "status": 404,
+      "expected": 404,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 3.419
+    },
+    {
+      "method": "GET",
+      "path": "/robots.txt",
+      "status": 200,
+      "expected": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "seconds": 2.512
+    },
+    {
+      "method": "GET",
+      "path": "/sitemap.xml",
+      "status": 200,
+      "expected": 200,
+      "contentType": "application/xml; charset=utf-8",
+      "seconds": 2.543
+    },
+    {
+      "method": "GET",
+      "path": "/manifest.json",
+      "status": 200,
+      "expected": 200,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 2.413
+    },
+    {
+      "method": "GET",
+      "path": "/openapi.json",
+      "status": 200,
+      "expected": 200,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 3.278
+    },
+    {
+      "method": "GET",
+      "path": "/AGENTS.md",
+      "status": 200,
+      "expected": 200,
+      "contentType": "text/markdown; charset=utf-8",
+      "seconds": 5.195
+    },
+    {
+      "method": "GET",
+      "path": "/llms-full.txt",
+      "status": 200,
+      "expected": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "seconds": 1.506
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/contributions",
+      "status": 405,
+      "expected": 405,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 4.914
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/contributions/not-a-uuid",
+      "status": 422,
+      "expected": 422,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 4.876
+    },
+    {
+      "method": "GET",
+      "path": "/manus-routes.json",
+      "status": 200,
+      "expected": 200,
+      "contentType": "application/json",
+      "seconds": 1.765
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "status": 200,
+      "expected": 200,
+      "contentType": "text/html; charset=utf-8",
+      "seconds": 2.884
+    },
+    {
+      "method": "GET",
+      "path": "/api/net/entities",
+      "status": 200,
+      "expected": 200,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 6.295
+    },
+    {
+      "method": "POST",
+      "path": "/api/net/identity",
+      "status": 201,
+      "expected": 201,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 7.838
+    },
+    {
+      "method": "POST",
+      "path": "/api/net/identity",
+      "status": 201,
+      "expected": 201,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 2.844
+    },
+    {
+      "method": "GET",
+      "path": "/api/net/me",
+      "status": 200,
+      "expected": 200,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 5.245
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces",
+      "status": 201,
+      "expected": 201,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 5.698
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/969d3a1a-e091-4a22-b1a5-7e02c1713e81",
+      "status": 200,
+      "expected": 200,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 4.081
+    },
+    {
+      "method": "GET",
+      "path": "/api/net/entities",
+      "status": 200,
+      "expected": 200,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 5.211
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/969d3a1a-e091-4a22-b1a5-7e02c1713e81",
+      "status": 404,
+      "expected": 404,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 5.268
+    },
+    {
+      "method": "POST",
+      "path": "/mcp/net",
+      "status": 200,
+      "expected": 200,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 5.495
+    },
+    {
+      "method": "POST",
+      "path": "/mcp/net",
+      "status": 200,
+      "expected": 200,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 3.497
+    },
+    {
+      "method": "POST",
+      "path": "/mcp/net",
+      "status": 200,
+      "expected": 200,
+      "contentType": "application/json; charset=utf-8",
+      "seconds": 2.867
+    }
+  ],
+  "liveAiCalls": 0,
+  "hctTransfers": 0,
+  "settlements": 0,
+  "productionCalls": 0,
+  "syntheticRecordsRetainedUntilExpiry": true
+}
