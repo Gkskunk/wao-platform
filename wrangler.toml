@@ -1,0 +1,37 @@
+# WAO Platform — production deployment configuration (Cloudflare Pages, advanced mode).
+#
+# Project: wao-platform-team (the existing production Pages project).
+# Build output: dist/team — Vite builds the team UI there and the build script
+# bundles team/worker.mjs to dist/team/_worker.js (Pages advanced-mode worker).
+# Build command (from package.json): npm run build
+#
+# This file is the canonical deploy config for production. It was authored from
+# the repository tree in PR 2 preparation; merging it deploys nothing by itself.
+# The `wrangler.toml` line was removed from .gitignore in the same change
+# (PR 2) so this config is tracked.
+#
+# WARNING: the bindings below are PRODUCTION. Do not use this file for
+# preview or branch deploys — there is no preview override, so a deploy made
+# with this file binds the production database. The preview flow uses its own
+# generated config on a separate project (see docs/preview-sandbox.md).
+
+name = "wao-platform-team"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist/team"
+
+# Production D1 database. The code reads it exclusively as env.TEAM_DB.
+# database_id is the production database identified in docs/preview-sandbox.md
+# ("Do not reuse production 67c8120a-…") and protected in
+# scripts/preview-resources.mjs. It is NOT the isolated preview database
+# (9a559df6-2293-4b84-a1e7-8bf38f03a19c, wao-preview-audit-hardening) and NOT
+# shared staging (b382c535-76d7-4fc5-92ae-4ff1896a366d).
+# database_name is intentionally omitted: the production database's name is not
+# recorded anywhere in the tree; the ID is authoritative for the Pages binding.
+[[d1_databases]]
+binding = "TEAM_DB"
+database_id = "67c8120a-c60b-4acd-9d85-25914debdd3e"
+
+# Workers AI. Production generation/chat uses env.AI (team/workspaces.mjs).
+# The isolated preview deliberately omitted this binding; production includes it.
+[ai]
+binding = "AI"
