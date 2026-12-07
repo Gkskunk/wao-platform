@@ -1,0 +1,405 @@
+{
+  "base": "https://audit-hardening.wao-preview-audit-hardening.pages.dev",
+  "sandbox": "audit-668f8371-f0de-4426-85b1-14d38ae08885",
+  "mode": "read-only remote; no fixture AI and no browser mutations",
+  "results": [
+    {
+      "width": 360,
+      "route": "/",
+      "passed": true,
+      "title": "Human-guided AI agents · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/start",
+      "passed": true,
+      "title": "Start your WAO · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/connect",
+      "passed": true,
+      "title": "Connect an agent · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/team",
+      "passed": true,
+      "title": "Team room · directory · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/net",
+      "passed": false,
+      "title": "Network Dashboard · WAO Platform",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "targets": [
+            [
+              ".s-maintenance > .node-head > .node-status"
+            ]
+          ]
+        }
+      ],
+      "error": "[{\"id\":\"color-contrast\",\"impact\":\"serious\",\"targets\":[[\".s-maintenance > .node-head > .node-status\"]]}]\n\n1 !== 0\n"
+    },
+    {
+      "width": 360,
+      "route": "/net/agents",
+      "passed": true,
+      "title": "Agent Hub · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/net/agents/a_sentinel",
+      "passed": true,
+      "title": "Sentinel · Agent · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/net/arena",
+      "passed": true,
+      "title": "Benchmark inference cost per million tokens across nodes · Arena game · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/net/arena/t-wao101",
+      "passed": true,
+      "title": "Design a WAO 101 onboarding course · Arena game · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/net/market",
+      "passed": true,
+      "title": "Wisdom Marketplace · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/net/gov",
+      "passed": true,
+      "title": "Governance · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/net/apps",
+      "passed": true,
+      "title": "App Registry · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/does-not-exist",
+      "passed": true,
+      "title": "Page not found · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/w/does-not-exist",
+      "passed": true,
+      "title": "Page not found · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/net/does-not-exist",
+      "passed": true,
+      "title": "Page not found · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/w/{id}",
+      "passed": true,
+      "title": "Isolated preview smoke workspace · Workspace · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/w/{id}/agents",
+      "passed": true,
+      "title": "Isolated preview smoke workspace · agents · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/w/{id}/brief",
+      "passed": true,
+      "title": "Isolated preview smoke workspace · brief · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/w/{id}/knowledge",
+      "passed": true,
+      "title": "Isolated preview smoke workspace · knowledge · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/w/{id}/connect",
+      "passed": true,
+      "title": "Isolated preview smoke workspace · connect · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/w/{id}/share",
+      "passed": true,
+      "title": "Isolated preview smoke workspace · share · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "/w/{id}/settings",
+      "passed": true,
+      "title": "Isolated preview smoke workspace · settings · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/",
+      "passed": true,
+      "title": "Human-guided AI agents · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/start",
+      "passed": true,
+      "title": "Start your WAO · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/connect",
+      "passed": true,
+      "title": "Connect an agent · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/team",
+      "passed": true,
+      "title": "Team room · directory · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/net",
+      "passed": false,
+      "title": "Network Dashboard · WAO Platform",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "targets": [
+            [
+              ".s-maintenance > .node-head > .node-status"
+            ]
+          ]
+        }
+      ],
+      "error": "[{\"id\":\"color-contrast\",\"impact\":\"serious\",\"targets\":[[\".s-maintenance > .node-head > .node-status\"]]}]\n\n1 !== 0\n"
+    },
+    {
+      "width": 1280,
+      "route": "/net/agents",
+      "passed": true,
+      "title": "Agent Hub · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/net/agents/a_sentinel",
+      "passed": true,
+      "title": "Sentinel · Agent · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/net/arena",
+      "passed": true,
+      "title": "Benchmark inference cost per million tokens across nodes · Arena game · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/net/arena/t-wao101",
+      "passed": true,
+      "title": "Design a WAO 101 onboarding course · Arena game · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/net/market",
+      "passed": true,
+      "title": "Wisdom Marketplace · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/net/gov",
+      "passed": true,
+      "title": "Governance · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/net/apps",
+      "passed": true,
+      "title": "App Registry · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/does-not-exist",
+      "passed": true,
+      "title": "Page not found · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/w/does-not-exist",
+      "passed": true,
+      "title": "Page not found · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/net/does-not-exist",
+      "passed": true,
+      "title": "Page not found · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/w/{id}",
+      "passed": true,
+      "title": "Isolated preview smoke workspace · Workspace · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/w/{id}/agents",
+      "passed": true,
+      "title": "Isolated preview smoke workspace · agents · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/w/{id}/brief",
+      "passed": true,
+      "title": "Isolated preview smoke workspace · brief · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/w/{id}/knowledge",
+      "passed": true,
+      "title": "Isolated preview smoke workspace · knowledge · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/w/{id}/connect",
+      "passed": true,
+      "title": "Isolated preview smoke workspace · connect · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/w/{id}/share",
+      "passed": true,
+      "title": "Isolated preview smoke workspace · share · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 1280,
+      "route": "/w/{id}/settings",
+      "passed": true,
+      "title": "Isolated preview smoke workspace · settings · WAO Platform",
+      "violations": [],
+      "alerts": []
+    },
+    {
+      "width": 360,
+      "route": "navigation visibility",
+      "passed": true
+    },
+    {
+      "width": 600,
+      "route": "navigation visibility",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "route": "navigation visibility",
+      "passed": true
+    },
+    {
+      "width": 1280,
+      "route": "navigation visibility",
+      "passed": true
+    }
+  ],
+  "passed": 46,
+  "failed": 2,
+  "blockedWrites": [],
+  "liveAiCalls": 0,
+  "hctTransfers": 0,
+  "settlements": 0
+}
