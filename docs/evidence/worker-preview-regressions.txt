@@ -1,0 +1,90 @@
+TAP version 13
+# Subtest: preview configuration uses a separate per-branch Pages project and no live AI by default
+ok 1 - preview configuration uses a separate per-branch Pages project and no live AI by default
+  ---
+  duration_ms: 67.159069
+  type: 'test'
+  ...
+# Subtest: preview generator rejects production and shared staging D1 IDs without creating output
+ok 2 - preview generator rejects production and shared staging D1 IDs without creating output
+  ---
+  duration_ms: 107.692803
+  type: 'test'
+  ...
+# Subtest: preview generator rejects the production Pages project rather than changing its shared preview bindings
+ok 3 - preview generator rejects the production Pages project rather than changing its shared preview bindings
+  ---
+  duration_ms: 53.572777
+  type: 'test'
+  ...
+# Subtest: live AI binding is an explicit configuration opt-in, never a call or implied spending approval
+ok 4 - live AI binding is an explicit configuration opt-in, never a call or implied spending approval
+  ---
+  duration_ms: 63.103716
+  type: 'test'
+  ...
+# (node:74440) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: full worker returns real discovery documents, JSON 404s, method errors and all receipt validation fields
+ok 5 - full worker returns real discovery documents, JSON 404s, method errors and all receipt validation fields
+  ---
+  duration_ms: 171.648678
+  type: 'test'
+  ...
+# Subtest: public MCP rejects batches and missing content type through the actual safety-protected worker
+ok 6 - public MCP rejects batches and missing content type through the actual safety-protected worker
+  ---
+  duration_ms: 40.929645
+  type: 'test'
+  ...
+# Subtest: idempotency replays identity creation once and detects changed payloads; dry-run performs zero writes
+ok 7 - idempotency replays identity creation once and detects changed payloads; dry-run performs zero writes
+  ---
+  duration_ms: 44.270771
+  type: 'test'
+  ...
+# Subtest: sandbox identities and workspace owner credentials survive authentication but stay invisible to production and other runs
+ok 8 - sandbox identities and workspace owner credentials survive authentication but stay invisible to production and other runs
+  ---
+  duration_ms: 121.546237
+  type: 'test'
+  ...
+# Subtest: authenticated MCP completes a sandbox game with a visible approval gate, HITL grading, voting and app creation
+ok 9 - authenticated MCP completes a sandbox game with a visible approval gate, HITL grading, voting and app creation
+  ---
+  duration_ms: 227.628775
+  type: 'test'
+  ...
+# Subtest: all four destructive workspace REST actions require owner authentication and explicit confirmation before domain writes
+ok 10 - all four destructive workspace REST actions require owner authentication and explicit confirmation before domain writes
+  ---
+  duration_ms: 57.234501
+  type: 'test'
+  ...
+# Subtest: authenticated MCP write dry-run includes authentication without even lease or expiry maintenance writes
+ok 11 - authenticated MCP write dry-run includes authentication without even lease or expiry maintenance writes
+  ---
+  duration_ms: 31.429171
+  type: 'test'
+  ...
+# Subtest: agent-prepared action permits only the owning human to confirm and only the original agent to commit and replay
+ok 12 - agent-prepared action permits only the owning human to confirm and only the original agent to commit and replay
+  ---
+  duration_ms: 72.466864
+  type: 'test'
+  ...
+# Subtest: Cloudflare request lifetime tracks sandbox dispatch through lease release even before the caller awaits its response
+ok 13 - Cloudflare request lifetime tracks sandbox dispatch through lease release even before the caller awaits its response
+  ---
+  duration_ms: 29.568845
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 947.014347
