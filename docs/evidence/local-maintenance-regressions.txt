@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: maintenance node text remains readable with no serious/critical axe findings at 360px
+ok 1 - maintenance node text remains readable with no serious/critical axe findings at 360px
+  ---
+  duration_ms: 1905.945074
+  type: 'test'
+  ...
+# Subtest: maintenance node text remains readable with no serious/critical axe findings at 1280px
+ok 2 - maintenance node text remains readable with no serious/critical axe findings at 1280px
+  ---
+  duration_ms: 1013.702483
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3756.412574
