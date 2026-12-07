@@ -1,4 +1,3 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 export const sites = [
   { id: 'wao-platform', name: 'WAO Platform', focus: 'Governance, shared work and independent review', status: 'Hosted team room', url: '/' },
   { id: 'evervolve-wao', name: 'Evervolve WAO', focus: 'WAO concepts, architecture and human-guided AI', status: 'Public overview', url: 'https://evervolve-wao.pages.dev/' },

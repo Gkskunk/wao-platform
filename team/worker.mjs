@@ -1,6 +1,11 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
+import { CAPABILITIES, matchCapability } from './capabilities.mjs';
+import { discoveryResponse } from './discovery.mjs';
+import { networkMcp } from './network-mcp.mjs';
+import { withSafety } from './safety.mjs';
+import { isNetworkPath, networkApi } from './network.mjs';
 import { sites } from './sites.mjs';
-import { Problem, ensure, json, hash, field, artifactUrl, bodyOf } from './http.mjs';
+import { ensure, json, hash, field, artifactUrl, bodyOf, corsHeaders, problemResponse } from './http.mjs';
+import { workspaceApi, workspaceMcp, isWorkspaceMcpPath } from './workspaces.mjs';
 import { publicParticipation, moderateContribution, managePublicWAO, isParticipationPath } from './participation.mjs';
 
 const cookieName = '__Host-wao-team';
@@ -192,23 +197,83 @@ function revisionOf(body) {
   return body.revision;
 }
 
+// Explicit routes prevent the Pages asset SPA fallback from masking API/document 404s.
+const teamMethods = {
+  '/health': ['GET'], '/state': ['GET'], '/archive': ['GET'],
+  '/sign-in': ['POST'], '/sign-out': ['POST'], '/members': ['GET','POST'],
+  '/members/revoke': ['POST'], '/proposals': ['POST'], '/contributions': ['GET'],
+};
+function machineError(code, message, status, headers = {}) {
+  return json({ error: { code, message, docs: '/llms.txt' } }, status, headers);
+}
+async function dispatch(request, env) {
+  const url = new URL(request.url), path = url.pathname;
+  const discovery = await discoveryResponse(request, url);
+  if (discovery) return discovery;
+  if (path === '/mcp/net') return networkMcp(request, env, url, dispatch);
+  if (path === '/mcp' || path === '/mcp/' || isWorkspaceMcpPath(path)) {
+    return withSafety(request, env, url, (scoped, scopedEnv, scopedUrl) => isWorkspaceMcpPath(path) ? workspaceMcp(scoped, scopedEnv, scopedUrl) : publicParticipation(scoped, scopedEnv, scopedUrl));
+  }
+  if (path.startsWith('/.well-known/') || ['/register','/authorize','/token','/sse'].includes(path)) {
+    return machineError('not_found','This public MCP server does not use OAuth. Connect at '+url.origin+'/mcp; authenticated network tools use /mcp/net with a Bearer key.',404);
+  }
+  if (path.startsWith('/api/')) return withSafety(request, env, url, async (scoped, scopedEnv, scopedUrl) => {
+    const p = scopedUrl.pathname;
+    if (p === '/api/team') return machineError('not_found','Unknown API endpoint.',404);
+    if (p.startsWith('/api/team/')) {
+      const end = p.slice('/api/team'.length);
+      let methods = teamMethods[end];
+      if (/^\/proposals\/[0-9a-f-]{36}\/(claim|release|submit|review|withdraw)$/.test(end)) methods=['POST'];
+      if (/^\/contributions\/[0-9a-f-]{36}$/.test(end)) methods=['POST'];
+      if (/^\/public-waos\/[0-9a-f-]{36}$/.test(end)) methods=['GET','POST'];
+      if (!methods) return machineError('not_found','Unknown team API endpoint.',404);
+      if (!methods.includes(scoped.method)) return machineError('method_not_allowed','Use '+methods.join(' or ')+'.',405,{Allow:methods.join(', ')});
+      return route(scoped, scopedEnv, scopedUrl);
+    }
+    if (isNetworkPath(p)) return networkApi(scoped, scopedEnv, scopedUrl);
+    if (p === '/api/workspaces' || p.startsWith('/api/workspaces/')) return workspaceApi(scoped, scopedEnv, scopedUrl);
+    if (p.startsWith('/api/public/')) return publicParticipation(scoped, scopedEnv, scopedUrl);
+    return machineError('not_found','Unknown API endpoint. Read /openapi.json or /llms.txt.',404);
+  });
+  if (path === '/cli/wao.mjs' || path === '/cli/wao') {
+    if (!['GET','HEAD'].includes(request.method)) return machineError('method_not_allowed','Use GET.',405,{Allow:'GET, HEAD'});
+    const asset = await env.ASSETS.fetch(new Request(new URL('/cli/wao.mjs',url),request));
+    if (!asset.ok) return asset;
+    const source = (await asset.text()).replace("const DEFAULT_BASE = 'https://wao-platform-team.pages.dev';",`const DEFAULT_BASE = '${url.origin}';`);
+    return new Response(request.method==='HEAD'?null:source,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'public, max-age=300','Content-Disposition':'inline; filename="wao.mjs"'}});
+  }
+  if (!['GET','HEAD'].includes(request.method)) return machineError('method_not_allowed','Use GET or HEAD for assets.',405,{Allow:'GET, HEAD'});
+  const asset = await env.ASSETS.fetch(request);
+  if (path !== '/' && path !== '/index.html' && (asset.headers.get('Content-Type')??'').includes('text/html')) {
+    return new Response('<!doctype html><html lang="en"><title>Not found — WAO Platform</title><h1>Page not found</h1><p>The WAO uses hash routes. Open <a href="/#/">Home</a> or <a href="/llms.txt">agent instructions</a>.</p></html>',{status:404,headers:{'Content-Type':'text/html; charset=utf-8'}});
+  }
+  return asset;
+}
 export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    if (!url.pathname.startsWith('/api/team/') && !isParticipationPath(url.pathname)) {
-      const asset = await env.ASSETS.fetch(request);
-      const response = new Response(asset.body, asset);
-      response.headers.set('Content-Security-Policy', "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
-      response.headers.set('X-Content-Type-Options', 'nosniff');
-      response.headers.set('Referrer-Policy', 'no-referrer');
-      return response;
+  async fetch(request, env, context) {
+    const path=new URL(request.url).pathname;
+    let response;
+    if (request.method==='OPTIONS' && (path.startsWith('/api/') || path.startsWith('/mcp') || path.startsWith('/.well-known/'))) response=new Response(null,{status:204});
+    else {
+      const operation=dispatch(request,env);
+      // Preserve ordinary request completion and its finally/lease release when
+      // a browser navigates away. Cloudflare's bounded waitUntil is not durable
+      // execution; the existing exclusive lease still protects interrupted work.
+      if (context?.waitUntil) context.waitUntil(operation.then(()=>undefined,()=>undefined));
+      try { response=await operation; } catch(error) { response=problemResponse(error); }
     }
-    try {
-      return await (isParticipationPath(url.pathname) ? publicParticipation(request, env, url) : route(request, env, url));
-    } catch (error) {
-      if (error instanceof Problem) return json({ error: error.message }, error.status);
-      console.error('Team operation failed', error.constructor?.name ?? 'Error');
-      return json({ error: 'Team operation failed.' }, 500);
+    response = new Response(response.body,response);
+    response.headers.set('Content-Security-Policy',"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; worker-src 'self' blob:");
+    response.headers.set('X-Content-Type-Options','nosniff');
+    response.headers.set('Referrer-Policy','no-referrer');
+    if (path.startsWith('/api/') || path.startsWith('/mcp') || path.startsWith('/.well-known/')) {
+      for(const [key,value] of Object.entries(corsHeaders)) response.headers.set(key,value);
+      response.headers.set('Access-Control-Allow-Headers',[...new Set([...corsHeaders['Access-Control-Allow-Headers'].split(',').map(v=>v.trim()),'X-WAO-Sandbox-Owner','X-WAO-Workspace','X-WAO-Agent'])].join(', '));
+      response.headers.set('Access-Control-Allow-Methods','GET, POST, DELETE, OPTIONS');
+      response.headers.set('Access-Control-Expose-Headers',[...new Set([...corsHeaders['Access-Control-Expose-Headers'].split(',').map(v=>v.trim()),'RateLimit-Policy','X-WAO-Sandbox-Expires-In'])].join(', '));
+      response.headers.set('Cache-Control','no-store');
     }
+    return response;
   },
 };
+export { dispatch };

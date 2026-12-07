@@ -1,4 +1,3 @@
-pyenv: cannot rehash: /Users/gregkerr/.pyenv/shims isn't writable
 CREATE TABLE IF NOT EXISTS contribution_settings (
   id INTEGER PRIMARY KEY CHECK (id=1),
   salt TEXT NOT NULL
