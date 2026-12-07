@@ -1,0 +1,11 @@
+{
+  "project": "wao-platform-team",
+  "deploymentConfigurationUnchanged": true,
+  "deploymentConfigurationSha256": "8beee2fe00feac03cfc990662a486df96d68dad2bc7601ad846daa44f169ede1",
+  "canonicalDeploymentUnchanged": true,
+  "canonicalDeploymentId": "8bb443b5-14bd-4296-9562-4e7d6dc5e361",
+  "latestDeploymentUnchanged": true,
+  "previewProject": "wao-preview-audit-hardening",
+  "previewD1Id": "9a559df6-2293-4b84-a1e7-8bf38f03a19c",
+  "previewAiBindingPresent": false
+}
