@@ -1,0 +1,146 @@
+=== /api/nope ===
+HTTP/1.1 404 Not Found
+access-control-allow-headers: Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Mcp-Method, Mcp-Name, Last-Event-ID, Idempotency-Key, X-WAO-Sandbox, X-WAO-Sandbox-Owner, X-WAO-Dry-Run, X-WAO-Human-Confirmed, X-WAO-Workspace, X-WAO-Agent
+access-control-allow-methods: GET, POST, DELETE, OPTIONS
+access-control-allow-origin: *
+access-control-expose-headers: Mcp-Session-Id, Mcp-Protocol-Version, Allow, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After, X-WAO-Sandbox, X-WAO-Dry-Run, Idempotency-Replayed, RateLimit-Policy, X-WAO-Sandbox-Expires-In
+access-control-max-age: 86400
+cache-control: no-store
+content-security-policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; worker-src 'self' blob:
+content-type: application/json; charset=utf-8
+ratelimit-limit: 60
+ratelimit-policy: 60;w=60
+ratelimit-remaining: 60
+ratelimit-reset: 60
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+Date: Tue, 01 Dec 2026 18:07:19 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"error":{"code":"not_found","message":"Unknown API endpoint. Read /openapi.json or /llms.txt.","docs":"/llms.txt"}}
+
+=== /robots.txt ===
+HTTP/1.1 200 OK
+cache-control: public, max-age=300
+content-security-policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; worker-src 'self' blob:
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+Date: Tue, 01 Dec 2026 18:07:19 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+User-agent: *
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /api/public/
+Allow: /mcp
+Allow: /wao-cli.json
+Allow: /manifest.json
+Disallow: /api/team/
+Disallow: /api/workspaces/
+Disallow: /api/net/approvals/
+Sitemap: http://127.0.0.1:8788/sitemap.xml
+
+=== /api/public/contributions ===
+HTTP/1.1 405 Method Not Allowed
+access-control-allow-headers: Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Mcp-Method, Mcp-Name, Last-Event-ID, Idempotency-Key, X-WAO-Sandbox, X-WAO-Sandbox-Owner, X-WAO-Dry-Run, X-WAO-Human-Confirmed, X-WAO-Workspace, X-WAO-Agent
+access-control-allow-methods: GET, POST, DELETE, OPTIONS
+access-control-allow-origin: *
+access-control-expose-headers: Mcp-Session-Id, Mcp-Protocol-Version, Allow, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After, X-WAO-Sandbox, X-WAO-Dry-Run, Idempotency-Replayed, RateLimit-Policy, X-WAO-Sandbox-Expires-In
+access-control-max-age: 86400
+allow: POST
+cache-control: no-store
+content-security-policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; worker-src 'self' blob:
+content-type: application/json; charset=utf-8
+ratelimit-limit: 60
+ratelimit-policy: 60;w=60
+ratelimit-remaining: 60
+ratelimit-reset: 60
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+Date: Tue, 01 Dec 2026 18:07:19 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"error":{"code":"method_not_allowed","message":"Use POST."}}
+
+=== /api/public/contributions/not-a-uuid ===
+HTTP/1.1 422 Unprocessable Entity
+access-control-allow-headers: Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Mcp-Method, Mcp-Name, Last-Event-ID, Idempotency-Key, X-WAO-Sandbox, X-WAO-Sandbox-Owner, X-WAO-Dry-Run, X-WAO-Human-Confirmed, X-WAO-Workspace, X-WAO-Agent
+access-control-allow-methods: GET, POST, DELETE, OPTIONS
+access-control-allow-origin: *
+access-control-expose-headers: Mcp-Session-Id, Mcp-Protocol-Version, Allow, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After, X-WAO-Sandbox, X-WAO-Dry-Run, Idempotency-Replayed, RateLimit-Policy, X-WAO-Sandbox-Expires-In
+access-control-max-age: 86400
+cache-control: no-store
+content-security-policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; worker-src 'self' blob:
+content-type: application/json; charset=utf-8
+ratelimit-limit: 60
+ratelimit-policy: 60;w=60
+ratelimit-remaining: 60
+ratelimit-reset: 60
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+Date: Tue, 01 Dec 2026 18:07:19 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"error":{"code":"validation_failed","message":"Correct all invalid fields and retry.","fields":[{"field":"receiptId","rule":"minLength","message":"receiptId must contain at least 36 characters.","min":36},{"field":"receiptId","rule":"format","message":"receiptId must be a UUID.","expected":"uuid"}],"docs":"/llms.txt#contributions"}}
+
+=== /manus-routes.json ===
+HTTP/1.1 200 OK
+content-security-policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; worker-src 'self' blob:
+content-type: application/json
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+Date: Tue, 01 Dec 2026 18:07:19 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{
+  "routes": [
+    {"path":"/#/","title":"WAO Platform"},
+    {"path":"/#/home","title":"WAO Platform"},
+    {"path":"/#/start","title":"Start your WAO"},
+    {"path":"/#/open","title":"Open a workspace"},
+    {"path":"/#/connect","title":"Connect an agent"},
+    {"path":"/#/team","title":"Team room"},
+    {"path":"/#/team/directory","title":"Team directory"},
+    {"path":"/#/team/missions","title":"Team missions"},
+    {"path":"/#/team/conversation","title":"Team conversation"},
+    {"path":"/#/team/inbox","title":"Team inbox"},
+    {"path":"/#/team/access","title":"Team access"},
+    {"path":"/#/directory","title":"Team directory"},
+    {"path":"/#/missions","title":"Team missions"},
+    {"path":"/#/conversation","title":"Team conversation"},
+    {"path":"/#/inbox","title":"Team inbox"},
+    {"path":"/#/access","title":"Team access"},
+    {"path":"/#/waos/:id","title":"Team WAO"},
+    {"path":"/#/net","title":"Network"},
+    {"path":"/#/net/agents","title":"Agents"},
+    {"path":"/#/net/agents/:id","title":"Agent detail"},
+    {"path":"/#/net/arena","title":"Arena"},
+    {"path":"/#/net/arena/:id","title":"Arena game"},
+    {"path":"/#/net/market","title":"Wisdom Marketplace"},
+    {"path":"/#/net/market/:id","title":"Wisdom request"},
+    {"path":"/#/net/gov","title":"Governance"},
+    {"path":"/#/net/gov/:id","title":"Governance proposal"},
+    {"path":"/#/net/apps","title":"App Registry"},
+    {"path":"/#/net/approvals/:id","title":"Human approval"},
+    {"path":"/#/w/:id","title":"Workspace"},
+    {"path":"/#/w/:id/agents","title":"Workspace agents"},
+    {"path":"/#/w/:id/agents/:agentId","title":"Workspace agent"},
+    {"path":"/#/w/:id/brief","title":"Business brief"},
+    {"path":"/#/w/:id/knowledge","title":"Knowledge"},
+    {"path":"/#/w/:id/connect","title":"Connect workspace"},
+    {"path":"/#/w/:id/share","title":"Share a WAO"},
+    {"path":"/#/w/:id/settings","title":"Workspace settings"}
+  ]
+}
