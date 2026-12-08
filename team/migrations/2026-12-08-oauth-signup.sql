@@ -32,9 +32,9 @@ CREATE TABLE IF NOT EXISTS net_oauth_logins (
   verifier TEXT NOT NULL,
   nonce TEXT NOT NULL,
   name TEXT NOT NULL DEFAULT '',
-  domain TEXT NOT NULL DEFAULT '',
   entity TEXT,
-  created INTEGER NOT NULL DEFAULT 0,
+  subject TEXT,
+  email_hash TEXT,
   expires_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS net_oauth_logins_expiry ON net_oauth_logins(expires_at);

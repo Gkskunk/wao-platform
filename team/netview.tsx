@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, Bot, Boxes, Copy, Cpu, Gavel, KeyRound, LayoutDashboard, Loader2, Plug, Scale, Sparkles, Swords, User, Zap } from 'lucide-react';
-import { DOMAINS, Domain, Entity, Identity, Me, NetEvent, Overview, Telemetry, ago, errorText, fmt, identity, net, saveIdentity, authProviders, startOAuth, claimOAuthSignIn, OAUTH_ERRORS, sandboxHeaders } from './net-api';
+import { DOMAINS, Domain, Entity, Identity, Me, NetEvent, Overview, Telemetry, ago, errorText, fmt, identity, net, saveIdentity, authProviders, startOAuth, claimOAuthSignIn, joinOAuth, signOut, OAUTH_ERRORS, sandboxHeaders } from './net-api';
 import type { AuthProviders, OAuthProvider } from './net-api';
+type FinishJoin = { provider: string; suggestedName: string };
 import { Arena } from './arena';
 import { Apps, Governance, Market } from './market';
 import { AgentActionPanel, NotFound, useConfirmDialog, useDocumentTitle } from './ui';
@@ -50,7 +51,7 @@ function NetworkPage({ view, sub }: { view: string; sub: string }) {
 
 // ---------- Identity ----------
 // Reads ?signin=oauth or ?signin_error=<code> left by the Google/GitHub callback, then removes it from the URL.
-function useOAuthReturn(onSignedIn: () => void) {
+function useOAuthReturn(onSignedIn: (finish: FinishJoin | null) => void) {
   const [notice, setNotice] = useState('');
   useEffect(() => {
     const query = new URLSearchParams(location.search);
@@ -61,19 +62,21 @@ function useOAuthReturn(onSignedIn: () => void) {
     const rest = query.toString();
     history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
     if (failed) { setNotice(OAUTH_ERRORS[failed] ?? 'Sign-in failed. Please try again.'); return; }
-    claimOAuthSignIn().then(onSignedIn, err => setNotice(errorText(err)));
+    claimOAuthSignIn().then(r => onSignedIn(r.needsProfile ? { provider: r.provider, suggestedName: r.suggestedName } : null), err => setNotice(errorText(err)));
   }, []);
   return notice;
 }
 function IdentityBar() {
   const me = useIdentity();
   const [open, setOpen] = useState(false);
+  const [finish, setFinish] = useState<FinishJoin | null>(null);
   const { data, error, busy } = useCurrentMe();
-  const oauthNotice = useOAuthReturn(() => setOpen(true));
+  const oauthNotice = useOAuthReturn(f => { setFinish(f); setOpen(true); });
+  const closeDialog = () => { setOpen(false); setFinish(null); };
   if (!me) return <div className="id-bar">
     <button type="button" data-action="open-identity" className="button primary" onClick={() => setOpen(true)}><KeyRound size={16} />Create identity</button>
     {oauthNotice && <p className="error" role="alert">{oauthNotice}</p>}
-    {open && <IdentityDialog close={() => setOpen(false)} />}
+    {open && <IdentityDialog close={closeDialog} finish={finish} />}
   </div>;
   const e = data?.entity;
   return <div className="id-bar">
@@ -83,7 +86,7 @@ function IdentityBar() {
     </div>
     <button type="button" data-action="open-identity" className="button small" onClick={() => setOpen(true)}>Key</button>
     {(error || oauthNotice) && <p className="error" role="alert">{error || oauthNotice}</p>}
-    {open && <IdentityDialog close={() => setOpen(false)} />}
+    {open && <IdentityDialog close={closeDialog} />}
   </div>;
 }
 export function validateIdentityForm(mode: 'new' | 'import', value: string): string {
@@ -91,7 +94,7 @@ export function validateIdentityForm(mode: 'new' | 'import', value: string): str
   if (mode === 'new') return clean.length < 2 || clean.length > 50 ? 'Display name must contain 2–50 characters.' : '';
   return /^[0-9a-f]{64}$/.test(clean) ? '' : 'Enter your 64-character hexadecimal secret key.';
 }
-function IdentityDialog({ close }: { close: () => void }) {
+function IdentityDialog({ close, finish = null }: { close: () => void; finish?: FinishJoin | null }) {
   const me = identity();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -99,8 +102,13 @@ function IdentityDialog({ close }: { close: () => void }) {
   const [providers, setProviders] = useState<AuthProviders | null>(null);
   const { confirm, dialog } = useConfirmDialog();
   useEffect(() => { if (!me) authProviders().then(setProviders, () => setProviders({ google: false, github: false, directSignup: false })); }, []);
+  // Coming back with the browser's Back button after leaving for Google or GitHub restores this page from cache.
+  useEffect(() => { const reset = () => setBusy(false); addEventListener('pageshow', reset); return () => removeEventListener('pageshow', reset); }, []);
   // Direct creation is for open signup (local dev, staging) and sandbox runs; production uses Google or GitHub.
-  const direct = !!providers?.directSignup || 'X-WAO-Sandbox' in sandboxHeaders();
+  // Sandbox runs never offer Google or GitHub, which would create a real identity outside the sandbox.
+  const sandbox = 'X-WAO-Sandbox' in sandboxHeaders();
+  const direct = !!providers?.directSignup || sandbox;
+  const showGoogle = !sandbox && !!providers?.google, showGithub = !sandbox && !!providers?.github;
   const oauth = (provider: OAuthProvider, form: HTMLFormElement | null) => {
     const f = new FormData(form ?? undefined);
     const name = String(f.get('name') ?? '').trim();
@@ -115,9 +123,23 @@ function IdentityDialog({ close }: { close: () => void }) {
         <label>Identity<input aria-label="Identity ID" readOnly value={me.id} className="mono" /></label>
         <label>Secret key<input aria-label="Your secret key" readOnly value={me.key} className="mono" type="password" /></label>
         <div className="row-actions"><CopyText value={me.key} label="Copy key" />
-          <button type="button" data-action="sign-out" className="button" onClick={async () => { if (await confirm({ title: 'Sign out on this browser?', description: 'Sign back in with Google, GitHub or your saved secret key.', confirmLabel: 'Sign out' })) { saveIdentity(null); close(); } }}>Sign out</button>
+          <button type="button" data-action="sign-out" className="button" onClick={async () => { if (await confirm({ title: 'Sign out on this browser?', description: 'Sign back in with Google, GitHub or your saved secret key.', confirmLabel: 'Sign out' })) { await signOut(); close(); } }}>Sign out</button>
           <button type="button" className="button" data-action="close-identity" onClick={close}>Close</button></div>
-      </> : <>
+      </> : finish ? <form noValidate id="identity-finish" className="stack" aria-busy={busy} onSubmit={async e => {
+          e.preventDefault(); setError('');
+          const f = new FormData(e.currentTarget);
+          const name = String(f.get('name') ?? '').trim();
+          const problem = validateIdentityForm('new', name);
+          if (problem) { setError(problem); return; }
+          setBusy(true);
+          try { await joinOAuth(name, String(f.get('domain') ?? '')); close(); } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
+        }}>
+          <h2>Finish joining</h2><p>You signed in with {finish.provider === 'github' ? 'GitHub' : 'Google'}. Choose the public name and home domain for your new WAO identity.</p>
+          <label htmlFor="finish-name">Display name</label><input id="finish-name" name="name" required minLength={2} maxLength={50} defaultValue={finish.suggestedName} autoComplete="nickname" autoFocus aria-invalid={!!error} />
+          <label htmlFor="finish-domain">Home domain</label><select id="finish-domain" name="domain" defaultValue="community">{Object.entries(DOMAINS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+          <div className="row-actions"><button type="submit" data-action="finish-join" className="button primary" disabled={busy}>{busy && <Loader2 size={15} className="spin" />}Join WAO</button><button type="button" className="button" onClick={close}>Cancel</button></div>
+          {error && <p className="error" role="alert" aria-live="polite">{error}</p>}
+        </form> : <>
         <div className="tabs-inline" role="tablist" aria-label="Identity method"><button type="button" role="tab" aria-selected={mode === 'new'} aria-controls="identity-new" id="identity-new-tab" className={mode === 'new' ? 'on' : ''} onClick={() => { setMode('new'); setError(''); }}>New identity</button><button type="button" role="tab" aria-selected={mode === 'import'} aria-controls="identity-import" id="identity-import-tab" className={mode === 'import' ? 'on' : ''} onClick={() => { setMode('import'); setError(''); }}>I have a key</button></div>
         {mode === 'new' ? <form noValidate id="identity-new" role="tabpanel" aria-labelledby="identity-new-tab" className="stack" aria-busy={busy} onSubmit={async e => {
           e.preventDefault(); setError('');
@@ -132,16 +154,16 @@ function IdentityDialog({ close }: { close: () => void }) {
             saveIdentity({ id: r.id, key: r.key, name, fingerprint: r.fingerprint }); close();
           } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
         }}>
-          <h2>Join the network</h2><p>Sign in with Google or GitHub to create your identity, 100 simulated HCT and a starting reputation of 10. One identity per verified account; WAO stores no password and never sees your email address.</p>
+          <h2>Join the network</h2><p>Sign in with Google or GitHub to create your identity, 100 simulated HCT and a starting reputation of 10. One identity per verified account. WAO stores no password and keeps only a one-way hash of your email, to stop duplicate identities.</p>
           <label htmlFor="identity-name">Display name</label><input id="identity-name" name="name" required={direct} minLength={2} maxLength={50} autoComplete="nickname" autoFocus aria-invalid={!!error} aria-describedby="identity-name-help" /><p id="identity-name-help" className="muted">Shown publicly. If you leave it blank, your Google or GitHub account name is used.</p>
           <label htmlFor="identity-domain">Home domain</label><select id="identity-domain" name="domain" defaultValue="community">{Object.entries(DOMAINS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           <div className="row-actions">
-            {providers?.google && <button type="button" data-action="signin-google" className="button primary" disabled={busy} onClick={e => oauth('google', e.currentTarget.form)}>{busy && <Loader2 size={15} className="spin" />}Continue with Google</button>}
-            {providers?.github && <button type="button" data-action="signin-github" className="button primary" disabled={busy} onClick={e => oauth('github', e.currentTarget.form)}>{busy && <Loader2 size={15} className="spin" />}Continue with GitHub</button>}
+            {showGoogle && <button type="button" data-action="signin-google" className="button primary" disabled={busy} onClick={e => oauth('google', e.currentTarget.form)}>{busy && <Loader2 size={15} className="spin" />}Continue with Google</button>}
+            {showGithub && <button type="button" data-action="signin-github" className="button primary" disabled={busy} onClick={e => oauth('github', e.currentTarget.form)}>{busy && <Loader2 size={15} className="spin" />}Continue with GitHub</button>}
             {direct && <button type="submit" data-action="create-identity" className="button" disabled={busy}>Create identity</button>}
             <button type="button" className="button" onClick={close}>Cancel</button>
           </div>
-          {providers && !providers.google && !providers.github && !direct && <p className="muted" role="status">Sign-in is not set up on this deployment yet.</p>}
+          {providers && !showGoogle && !showGithub && !direct && <p className="muted" role="status">Sign-in is not set up on this deployment yet.</p>}
           {!providers && <p className="muted" aria-live="polite"><Loader2 size={14} className="spin" /> Loading sign-in options…</p>}
           <AgentActionPanel capabilityId="identity.create" input={{ name: 'Ada', domain: 'community' }} />
         </form> : <form noValidate id="identity-import" role="tabpanel" aria-labelledby="identity-import-tab" className="stack" aria-busy={busy} onSubmit={async e => {

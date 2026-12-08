@@ -65,13 +65,12 @@ export async function authProviders(): Promise<AuthProviders> {
   if (!res.ok) return { google: false, github: false, directSignup: false };
   return res.json() as Promise<AuthProviders>;
 }
-// Leaves the app for the provider; the server redirects back to /?signin=oauth#/net when done.
+const OAUTH_PROFILE = 'wao-oauth-profile';
+// Leaves the app for the provider; the server redirects back to /?signin=oauth#/net when done. The chosen
+// name and domain stay in this tab's sessionStorage (never in the URL) and are used if a new identity is made.
 export function startOAuth(provider: OAuthProvider, name: string, domain: string) {
-  const query = new URLSearchParams();
-  if (name.trim()) query.set('name', name.trim());
-  if (domain) query.set('domain', domain);
-  const search = query.toString();
-  location.assign(`/auth/${provider}/start${search ? '?' + search : ''}`);
+  try { sessionStorage.setItem(OAUTH_PROFILE, JSON.stringify({ name: name.trim(), domain })); } catch { /* private mode: the page asks after sign-in */ }
+  location.assign(`/auth/${provider}/start`);
 }
 export const OAUTH_ERRORS: Record<string, string> = {
   denied: 'Sign-in was cancelled.',
@@ -80,18 +79,43 @@ export const OAUTH_ERRORS: Record<string, string> = {
   unverified_email: 'Your Google or GitHub account needs a verified email address.',
   limit: 'The network reached today’s limit for new identities. Please try again tomorrow.',
   provider_unavailable: 'That sign-in option is not set up yet.',
+  email_in_use_google: 'That email already belongs to a WAO identity made with Google. Sign in with Google instead.',
+  email_in_use_github: 'That email already belongs to a WAO identity made with GitHub. Sign in with GitHub instead.',
 };
-let oauthClaim: Promise<Identity & { created: boolean; provider: string }> | null = null;
+export type OAuthClaim = (Identity & { created: boolean; provider: string; needsProfile?: false }) | { needsProfile: true; provider: string; suggestedName: string };
+async function postSession(body: unknown) {
+  const res = await fetchWithTimeout('/auth/session', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 15000);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new NetError(res.status, responseError(data, res.status));
+  if (!data.needsProfile) {
+    try { sessionStorage.removeItem(OAUTH_PROFILE); } catch { /* ignore */ }
+    saveIdentity({ id: data.id, key: data.key, name: data.name, fingerprint: data.fingerprint });
+  }
+  return data as OAuthClaim;
+}
+let oauthClaim: Promise<OAuthClaim> | null = null;
 // Claims the completed sign-in once (single-use, same-origin, HttpOnly cookie) and stores the issued key.
+// A new person who chose a name in this tab before leaving joins straight away; otherwise the page asks.
 export function claimOAuthSignIn() {
   oauthClaim ??= (async () => {
-    const res = await fetchWithTimeout('/auth/session', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' }, 15000);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new NetError(res.status, responseError(data, res.status));
-    saveIdentity({ id: data.id, key: data.key, name: data.name, fingerprint: data.fingerprint });
-    return data;
+    const first = await postSession({});
+    if (!first.needsProfile) return first;
+    let saved: { name?: string; domain?: string } | null = null;
+    try { saved = JSON.parse(sessionStorage.getItem(OAUTH_PROFILE) || 'null'); } catch { saved = null; }
+    return saved ? postSession({ join: true, name: saved.name || first.suggestedName, domain: saved.domain }) : first;
   })();
+  oauthClaim.catch(() => { oauthClaim = null; });
   return oauthClaim;
+}
+// Finishes a first sign-in when the page had to ask for the public name and domain.
+export function joinOAuth(name: string, domain: string) {
+  return postSession({ join: true, name: name.trim(), domain });
+}
+// Signs out on this browser: revokes the browser key the server issued at sign-in, then forgets it locally.
+export async function signOut() {
+  const me = identity();
+  if (me) await fetchWithTimeout('/auth/sign-out', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${me.key}` }, body: '{}' }, 10000).catch(() => null);
+  saveIdentity(null);
 }
 export class NetError extends Error { constructor(public status: number, message: string) { super(message); } }
 export type NetOptions = { humanConfirmed?: boolean; key?: string; idempotencyKey?: string; timeoutMs?: number };

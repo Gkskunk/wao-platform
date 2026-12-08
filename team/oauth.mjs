@@ -1,6 +1,6 @@
 import { Problem, ensure, json, hash, bodyOf } from './http.mjs';
 import { spend, token, clip, today } from './workspaces.mjs';
-import { oauthIdentity, issueIdentityKey, DOMAINS } from './network.mjs';
+import { findOAuthIdentity, createOAuthIdentity, issueIdentityKey, revokeIdentityKey, emailHash } from './network.mjs';
 
 // Google and GitHub sign-in for WAO network identities (OAuth 2.0 authorization code flow with state,
 // PKCE S256 and, for Google, an OpenID nonce). A verified provider account maps to exactly one human
@@ -9,8 +9,15 @@ import { oauthIdentity, issueIdentityKey, DOMAINS } from './network.mjs';
 // Routes (browser only; agents and the CLI keep using bearer keys):
 //   GET  /auth/providers              which providers are configured, and whether anonymous signup is open
 //   GET  /auth/:provider/start        sets the __Host-wao-oauth cookie and redirects to the provider
-//   GET  /auth/:provider/callback     verifies state, exchanges the code, finds or creates the identity
-//   POST /auth/session                same-origin, single use: returns the identity and a new bearer key
+//   GET  /auth/:provider/callback     verifies state, exchanges the code, records the verified account
+//   POST /auth/session                same-origin, single use: returns the identity and a new bearer key.
+//                                     For a new person it first answers { needsProfile }; { join: true, name,
+//                                     domain } then creates the identity (nothing is created at the callback).
+//   POST /auth/sign-out               same-origin, bearer key: revokes that issued browser key
+//
+// A Google and a GitHub account with the same verified email are never linked silently: the second one is
+// refused with email_in_use_<provider>, so control of an email at one provider can't take over an identity
+// made with the other.
 //
 // The cookie holds only a random handle; the server stores its SHA-256 with the state, PKCE verifier
 // and nonce in net_oauth_logins for 10 minutes. Client secrets come from Pages secrets and never reach
@@ -40,7 +47,7 @@ export const OAUTH_PROVIDERS = {
   },
 };
 
-export const isAuthPath = path => path === '/auth/providers' || path === '/auth/session' || /^\/auth\/[a-z]+\/(start|callback)$/.test(path);
+export const isAuthPath = path => path === '/auth/providers' || path === '/auth/session' || path === '/auth/sign-out' || /^\/auth\/[a-z]+\/(start|callback)$/.test(path);
 
 export function enabledProviders(env) {
   return Object.fromEntries(Object.entries(OAUTH_PROVIDERS).map(([id, p]) => [id, !!(p.clientId(env) && p.clientSecret(env))]));
@@ -66,12 +73,19 @@ function redirect(location, cookie) {
 // Errors go back to the network page as a short code, never as provider text.
 const failure = code => redirect(`/?signin_error=${encodeURIComponent(code)}${RETURN_PATH}`, clearCookie());
 
-async function loginRow(db, request) {
+async function cookieHash(request) {
   const handle = readCookie(request);
-  if (!/^[A-Za-z0-9_-]{43}$/.test(handle)) return null;
-  const cookieHash = await hash(handle);
-  const row = await db.prepare('SELECT * FROM net_oauth_logins WHERE cookie_hash=?').bind(cookieHash).first();
-  return row ? { ...row, cookieHash } : null;
+  return /^[A-Za-z0-9_-]{43}$/.test(handle) ? hash(handle) : null;
+}
+async function loginRow(db, request) {
+  const key = await cookieHash(request);
+  const row = key && await db.prepare('SELECT * FROM net_oauth_logins WHERE cookie_hash=?').bind(key).first();
+  return row ? { ...row, cookieHash: key } : null;
+}
+// Atomic single-use claim: only the request whose DELETE returns the row may act on it.
+async function claimRow(db, request, extraWhere = '') {
+  const key = await cookieHash(request);
+  return key ? db.prepare(`DELETE FROM net_oauth_logins WHERE cookie_hash=? ${extraWhere} RETURNING *`).bind(key).first() : null;
 }
 
 function decodeJwtPayload(jwt) {
@@ -140,17 +154,50 @@ export async function authApi(request, env, url, fetchImpl = fetch) {
   }
   ensure(db, 503, 'The network database is not configured.');
 
+  if (path === '/auth/sign-out') {
+    ensure(request.method === 'POST', 405, 'Use POST.', { headers: { Allow: 'POST' } });
+    await bodyOf(request, url, { max: 200 });
+    const key = request.headers.get('Authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
+    return json({ revoked: await revokeIdentityKey(db, key) });
+  }
+
   if (path === '/auth/session') {
     ensure(request.method === 'POST', 405, 'Use POST.', { headers: { Allow: 'POST' } });
-    await bodyOf(request, url, { max: 200 }); // same-origin and cross-site write checks
+    const body = await bodyOf(request, url, { max: 1000 }); // same-origin and cross-site write checks
+    const gone = { code: 'no_signin', headers: { 'Set-Cookie': clearCookie() } };
     const row = await loginRow(db, request);
-    ensure(row && row.entity && Number(row.expires_at) > Date.now(), 401, 'No completed sign-in on this browser. Sign in with Google or GitHub again.', { code: 'no_signin', headers: { 'Set-Cookie': clearCookie() } });
-    const used = await db.prepare('DELETE FROM net_oauth_logins WHERE cookie_hash=? AND entity IS NOT NULL').bind(row.cookieHash).run();
-    ensure(used.meta.changes === 1, 401, 'This sign-in was already used.', { code: 'no_signin', headers: { 'Set-Cookie': clearCookie() } });
-    const entity = await db.prepare("SELECT * FROM net_entities WHERE id=? AND kind='human'").bind(row.entity).first();
-    ensure(entity, 404, 'Identity not found.', { headers: { 'Set-Cookie': clearCookie() } });
-    const key = await issueIdentityKey(db, entity.id, `${OAUTH_PROVIDERS[row.provider]?.label ?? 'OAuth'} sign-in`);
-    return json({ id: entity.id, key, name: entity.name, fingerprint: entity.key_hash ? entity.key_hash.slice(0, 16) : '', provider: row.provider, created: !!row.created }, 200, { 'Set-Cookie': clearCookie() });
+    ensure(row && !row.state && Number(row.expires_at) > Date.now(), 401, 'No completed sign-in on this browser. Sign in with Google or GitHub again.', gone);
+    const label = OAUTH_PROVIDERS[row.provider]?.label ?? 'OAuth';
+    let entity, created = false;
+    if (row.entity) {
+      ensure(await claimRow(db, request, 'AND entity IS NOT NULL AND expires_at>' + Date.now()), 401, 'This sign-in was already used.', gone);
+      entity = await db.prepare("SELECT * FROM net_entities WHERE id=? AND kind='human'").bind(row.entity).first();
+    } else {
+      // A new person picks a public name and domain before an identity exists.
+      if (body?.join !== true) return json({ needsProfile: true, provider: row.provider, suggestedName: row.name || '' }, 200, { 'Cache-Control': 'no-store' });
+      const claimed = await claimRow(db, request, 'AND entity IS NULL AND expires_at>' + Date.now());
+      ensure(claimed?.subject && claimed.email_hash, 401, 'This sign-in was already used.', gone);
+      const account = { provider: claimed.provider, subject: claimed.subject, emailHash: claimed.email_hash, name: claimed.name };
+      const found = await findOAuthIdentity(db, account);
+      ensure(!found.conflict, 409, `That email already belongs to a WAO identity made with ${OAUTH_PROVIDERS[found.conflict]?.label}. Sign in with ${OAUTH_PROVIDERS[found.conflict]?.label} instead.`, { code: `email_in_use_${found.conflict}`, headers: { 'Set-Cookie': clearCookie() } });
+      entity = found.entity;
+      if (!entity) {
+        try {
+          entity = await createOAuthIdentity(request, db, account, { name: body.name, domain: body.domain });
+          created = true;
+        } catch (error) {
+          // A second tab may have created the identity for this account a moment earlier.
+          entity = (await findOAuthIdentity(db, account).catch(() => ({}))).entity;
+          if (!entity) {
+            if (error instanceof Problem) error.headers = { ...error.headers, 'Set-Cookie': clearCookie() };
+            throw error;
+          }
+        }
+      }
+    }
+    ensure(entity, 404, 'Identity not found.', gone);
+    const key = await issueIdentityKey(db, entity.id, `${label} sign-in`);
+    return json({ id: entity.id, key, name: entity.name, fingerprint: entity.key_hash ? entity.key_hash.slice(0, 16) : '', provider: row.provider, created }, 200, { 'Set-Cookie': clearCookie(), 'Cache-Control': 'no-store' });
   }
 
   const match = path.match(/^\/auth\/([a-z]+)\/(start|callback)$/);
@@ -166,12 +213,10 @@ export async function authApi(request, env, url, fetchImpl = fetch) {
     if (!await spend(db, `net-oauth|${today()}|${ip}`, STARTS_PER_IP_PER_DAY)) return failure('limit');
     const handle = randomString();
     const state = randomString(), verifier = randomString(48), nonce = randomString();
-    const name = clip(url.searchParams.get('name'), 50);
-    const domain = Object.hasOwn(DOMAINS, url.searchParams.get('domain') ?? '') ? url.searchParams.get('domain') : '';
     await db.batch([
       db.prepare('DELETE FROM net_oauth_logins WHERE expires_at<=?').bind(Date.now()),
-      db.prepare('INSERT INTO net_oauth_logins(cookie_hash,provider,state,verifier,nonce,name,domain,expires_at) VALUES(?,?,?,?,?,?,?,?)')
-        .bind(await hash(handle), provider, state, verifier, nonce, name, domain, Date.now() + LOGIN_TTL_MS),
+      db.prepare('INSERT INTO net_oauth_logins(cookie_hash,provider,state,verifier,nonce,expires_at) VALUES(?,?,?,?,?,?)')
+        .bind(await hash(handle), provider, state, verifier, nonce, Date.now() + LOGIN_TTL_MS),
     ]);
     const target = new URL(p.authorize);
     target.search = new URLSearchParams({
@@ -182,26 +227,28 @@ export async function authApi(request, env, url, fetchImpl = fetch) {
     return redirect(target.href, setCookie(handle, LOGIN_TTL_MS / 1000));
   }
 
-  // Callback: the row is single use whatever happens next.
-  const row = await loginRow(db, request);
-  if (row) await db.prepare('DELETE FROM net_oauth_logins WHERE cookie_hash=?').bind(row.cookieHash).run();
-  if (!row || row.entity || Number(row.expires_at) <= Date.now()) return failure('expired');
+  // Callback: the row is single use whatever happens next, claimed atomically.
+  const row = await claimRow(db, request);
+  if (!row || !row.state || Number(row.expires_at) <= Date.now()) return failure('expired');
   if (row.provider !== provider || !url.searchParams.get('state') || url.searchParams.get('state') !== row.state) return failure('state_mismatch');
   if (url.searchParams.get('error')) return failure('denied');
   const code = url.searchParams.get('code');
   if (!code) return failure('denied');
-  let account, result;
+  let account, found;
   try {
     const tokens = await exchange(provider, env, url, code, row.verifier, fetchImpl);
     account = provider === 'google' ? await googleAccount(env, tokens, row) : await githubAccount(tokens, fetchImpl);
-    result = await oauthIdentity(request, db, account, { name: row.name, domain: row.domain });
+    account.emailHash = await emailHash(account.email);
+    found = await findOAuthIdentity(db, account);
   } catch (error) {
     if (error instanceof Problem) return failure(error.status === 429 ? 'limit' : error.code === 'unverified_email' ? 'unverified_email' : 'failed');
     return failure('failed');
   }
-  // Hand the completed sign-in to the page under a fresh cookie handle; POST /auth/session claims it once.
+  if (found.conflict) return failure(`email_in_use_${found.conflict}`);
+  // Hand the verified sign-in to the page under a fresh cookie handle; POST /auth/session claims it once.
+  // Only the account's subject, email hash and display name are kept, never the email or provider tokens.
   const handle = randomString();
-  await db.prepare('INSERT INTO net_oauth_logins(cookie_hash,provider,state,verifier,nonce,entity,created,expires_at) VALUES(?,?,?,?,?,?,?,?)')
-    .bind(await hash(handle), provider, '', '', '', result.entity.id, result.created ? 1 : 0, Date.now() + LOGIN_TTL_MS).run();
+  await db.prepare('INSERT INTO net_oauth_logins(cookie_hash,provider,state,verifier,nonce,name,entity,subject,email_hash,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+    .bind(await hash(handle), provider, '', '', '', clip(account.name, 50), found.entity?.id ?? null, account.subject, account.emailHash, Date.now() + LOGIN_TTL_MS).run();
   return redirect(`/?signin=oauth${RETURN_PATH}`, setCookie(handle, LOGIN_TTL_MS / 1000));
 }

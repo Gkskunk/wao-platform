@@ -39,9 +39,10 @@ async function setup(t, extra = {}) {
   // Same error handling as the worker's top-level fetch.
   const auth = async (path, options) => { const r = request(path, options); try { return await authApi(r, env, new URL(r.url), fakeFetch); } catch (error) { return problemResponse(error); } };
   const cookieOf = response => (response.headers.get('Set-Cookie') ?? '').split(';')[0];
-  // Runs start -> callback -> session claim, as the browser would.
-  async function signIn(name, { query = '', tamper } = {}) {
-    const start = await auth(`/auth/${name}/start${query}`);
+  const sessionPost = (cookie, body = {}, origin = ORIGIN) => auth('/auth/session', { method: 'POST', cookie, headers: { 'Content-Type': 'application/json', Origin: origin, 'Sec-Fetch-Site': 'same-origin' }, body: JSON.stringify(body) });
+  // Runs start -> callback -> session claim (-> join with a profile for a new person), as the browser would.
+  async function signIn(name, { profile = {}, tamper } = {}) {
+    const start = await auth(`/auth/${name}/start`);
     assert.equal(start.status, 302);
     const target = new URL(start.headers.get('Location'));
     const params = Object.fromEntries(target.searchParams);
@@ -51,17 +52,22 @@ async function setup(t, extra = {}) {
     const callback = await auth(`/auth/${name}/callback?code=abc&state=${encodeURIComponent(state)}`, { cookie: cookieOf(start) });
     const location = callback.headers.get('Location');
     if (location !== '/?signin=oauth#/net') return { start, params, callback, location };
-    const session = await auth('/auth/session', { method: 'POST', cookie: cookieOf(callback), headers: { 'Content-Type': 'application/json', Origin: ORIGIN, 'Sec-Fetch-Site': 'same-origin' }, body: '{}' });
-    return { start, params, callback, location, session, sessionCookie: cookieOf(callback), data: await session.json() };
+    const sessionCookie = cookieOf(callback);
+    let session = await sessionPost(sessionCookie);
+    let data = await session.json();
+    const first = data;
+    if (data.needsProfile && profile) { session = await sessionPost(sessionCookie, { join: true, ...profile }); data = await session.json(); }
+    return { start, params, callback, location, session, sessionCookie, first, data };
   }
-  const net = async (path, { key, body } = {}) => {
-    const r = await worker.fetch(new Request(ORIGIN + path, { method: body === undefined ? 'GET' : 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.9', ...(key ? { Authorization: 'Bearer ' + key } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }), env);
+  const net = async (path, { key, body, headers = {} } = {}) => {
+    const r = await worker.fetch(new Request(ORIGIN + path, { method: body === undefined ? 'GET' : 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.9', ...(key ? { Authorization: 'Bearer ' + key } : {}), ...headers }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }), env);
     return { status: r.status, data: await r.json() };
   };
   const counter = (key, count) => db.sqlite.prepare('INSERT INTO workspace_usage(key,count) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET count=excluded.count').run(key, count);
   const google = (sub, email, extraClaims = {}) => { provider.google = { iss: 'https://accounts.google.com', aud: 'google-client', exp: Math.floor(Date.now() / 1000) + 600, sub, email, email_verified: true, name: 'Greg Google', ...extraClaims }; };
   const github = (id, emails, login = 'octo') => { provider.github = { user: { id, login, name: null }, emails }; };
-  return { env, db, auth, signIn, net, counter, google, github, provider, cookieOf };
+  const humans = () => db.sqlite.prepare("SELECT COUNT(*) n FROM net_entities WHERE kind='human'").get().n;
+  return { env, db, auth, signIn, sessionPost, net, counter, google, github, provider, cookieOf, humans };
 }
 
 test('providers endpoint reports configured providers and keeps anonymous signup closed in oauth mode', async t => {
@@ -72,7 +78,7 @@ test('providers endpoint reports configured providers and keeps anonymous signup
 
 test('start sets a host-only HttpOnly cookie and redirects with state, PKCE S256 and the exact callback URL', async t => {
   const { auth } = await setup(t);
-  const r = await auth('/auth/google/start?name=Greg&domain=technical');
+  const r = await auth('/auth/google/start');
   assert.equal(r.status, 302);
   const cookie = r.headers.get('Set-Cookie');
   assert.match(cookie, /^__Host-wao-oauth=[A-Za-z0-9_-]{43}; Path=\/; Max-Age=600; Secure; HttpOnly; SameSite=Lax$/);
@@ -90,9 +96,10 @@ test('start sets a host-only HttpOnly cookie and redirects with state, PKCE S256
 });
 
 test('Google sign-in creates one identity per verified account, issues a working key once, and reuses it on return', async t => {
-  const { signIn, net, google, provider, auth } = await setup(t);
+  const { signIn, net, google, provider, sessionPost } = await setup(t);
   google('g-123', 'greg@example.com');
-  const first = await signIn('google', { query: '?name=Greg%20Kerr&domain=technical' });
+  const first = await signIn('google', { profile: { name: 'Greg Kerr', domain: 'technical' } });
+  assert.deepEqual(first.first, { needsProfile: true, provider: 'google', suggestedName: 'Greg Google' });
   assert.equal(first.session.status, 200, JSON.stringify(first.data));
   assert.match(first.session.headers.get('Set-Cookie'), /^__Host-wao-oauth=; Path=\/; Max-Age=0/);
   assert.equal(first.data.created, true); assert.equal(first.data.name, 'Greg Kerr'); assert.match(first.data.key, /^[0-9a-f]{64}$/);
@@ -101,8 +108,8 @@ test('Google sign-in creates one identity per verified account, issues a working
   const me = await net('/api/net/me', { key: first.data.key });
   assert.equal(me.status, 200); assert.equal(me.data.entity.id, first.data.id); assert.equal(me.data.entity.domain, 'technical'); assert.equal(me.data.entity.hct, 100);
   // The handoff is single use.
-  const replay = await auth('/auth/session', { method: 'POST', cookie: first.sessionCookie, headers: { 'Content-Type': 'application/json', Origin: ORIGIN }, body: '{}' });
-  assert.equal(replay.status, 401);
+  assert.equal((await sessionPost(first.sessionCookie)).status, 401);
+  assert.equal((await sessionPost(first.sessionCookie, { join: true, name: 'Replay' })).status, 401);
   // Same Google account again: same identity, new key, both keys valid, no second joining grant.
   google('g-123', 'greg@example.com');
   const again = await signIn('google');
@@ -115,21 +122,95 @@ test('Google sign-in creates one identity per verified account, issues a working
   assert.equal(agent.status, 201, JSON.stringify(agent.data));
 });
 
-test('a GitHub account with the same verified email links to the existing identity', async t => {
-  const { signIn, google, github } = await setup(t);
+test('a second provider account with the same verified email is refused, never linked silently', async t => {
+  const { signIn, google, github, humans } = await setup(t);
   google('g-1', 'Greg@Example.com');
   const viaGoogle = await signIn('google');
+  assert.equal(viaGoogle.data.created, true);
+  const before = humans();
   github(42, [{ email: 'other@example.com', verified: false, primary: true }, { email: 'greg@example.com', verified: true, primary: false }]);
-  const viaGithub = await signIn('github');
-  assert.equal(viaGithub.data.id, viaGoogle.data.id); assert.equal(viaGithub.data.created, false);
+  assert.equal((await signIn('github')).location, '/?signin_error=email_in_use_google#/net');
+  assert.equal(humans(), before);
   github(77, [{ email: 'new@example.com', verified: true, primary: true }], 'newperson');
   const fresh = await signIn('github');
   assert.equal(fresh.data.created, true); assert.equal(fresh.data.name, 'newperson'); assert.notEqual(fresh.data.id, viaGoogle.data.id);
+  // The GitHub-made identity's email is now taken for Google too.
+  google('g-other', 'new@example.com');
+  assert.equal((await signIn('google')).location, '/?signin_error=email_in_use_github#/net');
+});
+
+test('nothing is created until the new person joins; the profile step is single use', async t => {
+  const { signIn, sessionPost, google, humans, net } = await setup(t);
+  const before = humans();
+  google('g-new', 'new@example.com');
+  const pending = await signIn('google', { profile: false });
+  assert.equal(pending.data.needsProfile, true); assert.equal(humans(), before);
+  // Asking again without joining does not consume it.
+  assert.equal((await (await sessionPost(pending.sessionCookie)).json()).needsProfile, true);
+  const [a, b] = await Promise.all([
+    sessionPost(pending.sessionCookie, { join: true, name: 'Tab one', domain: 'creative' }),
+    sessionPost(pending.sessionCookie, { join: true, name: 'Tab two' }),
+  ]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 401]);
+  assert.equal(humans(), before + 1);
+  const winner = await (a.status === 200 ? a : b).json();
+  assert.equal((await net('/api/net/me', { key: winner.key })).status, 200);
+});
+
+test('a completed sign-in for a known account can be claimed only once, even concurrently', async t => {
+  const { signIn, sessionPost, google, auth, cookieOf } = await setup(t);
+  google('g-c', 'c@example.com');
+  await signIn('google');
+  const start = await auth('/auth/google/start');
+  const params = Object.fromEntries(new URL(start.headers.get('Location')).searchParams);
+  google('g-c', 'c@example.com', { nonce: params.nonce });
+  const callback = await auth(`/auth/google/callback?code=abc&state=${params.state}`, { cookie: cookieOf(start) });
+  assert.equal(callback.headers.get('Location'), '/?signin=oauth#/net');
+  const results = await Promise.all([sessionPost(cookieOf(callback)), sessionPost(cookieOf(callback))]);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 401]);
+  // The provider callback itself is single use too.
+  const replay = await auth(`/auth/google/callback?code=abc&state=${params.state}`, { cookie: cookieOf(start) });
+  assert.equal(replay.headers.get('Location'), '/?signin_error=expired#/net');
+});
+
+test('a login started for one provider cannot finish at another provider\'s callback', async t => {
+  const { auth, cookieOf } = await setup(t);
+  const start = await auth('/auth/google/start');
+  const state = new URL(start.headers.get('Location')).searchParams.get('state');
+  const r = await auth(`/auth/github/callback?code=abc&state=${state}`, { cookie: cookieOf(start) });
+  assert.equal(r.headers.get('Location'), '/?signin_error=state_mismatch#/net');
+});
+
+test('Google ID tokens with a wrong issuer or past expiry are refused', async t => {
+  const { signIn, google, humans } = await setup(t);
+  const before = humans();
+  google('g-t', 't@example.com', { iss: 'https://evil.example' });
+  assert.equal((await signIn('google')).location, '/?signin_error=failed#/net');
+  google('g-t', 't@example.com', { exp: Math.floor(Date.now() / 1000) - 5 });
+  assert.equal((await signIn('google')).location, '/?signin_error=failed#/net');
+  assert.equal(humans(), before);
+});
+
+test('an OAuth-issued key works on authenticated safety paths (dry-run) and sign-out revokes only that key', async t => {
+  const { signIn, google, net, auth } = await setup(t);
+  google('g-k', 'k@example.com');
+  const one = await signIn('google');
+  google('g-k', 'k@example.com');
+  const two = await signIn('google');
+  const dry = await net('/api/net/agents', { key: one.data.key, body: { name: 'Claude', template: 'auditor' }, headers: { 'X-WAO-Dry-Run': 'true' } });
+  assert.equal(dry.status, 200, JSON.stringify(dry.data)); assert.equal(dry.data.dryRun, true);
+  assert.equal((await net('/api/net/agents', { key: 'f'.repeat(64), body: { name: 'Claude', template: 'auditor' }, headers: { 'X-WAO-Dry-Run': 'true' } })).status, 401);
+  const out = await auth('/auth/sign-out', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: ORIGIN, Authorization: 'Bearer ' + one.data.key }, body: '{}' });
+  assert.deepEqual(await out.json(), { revoked: true });
+  assert.equal((await net('/api/net/me', { key: one.data.key })).status, 401);
+  assert.equal((await net('/api/net/me', { key: two.data.key })).status, 200);
+  const crossSite = await auth('/auth/sign-out', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example', Authorization: 'Bearer ' + two.data.key }, body: '{}' });
+  assert.equal(crossSite.status, 403);
+  assert.equal((await net('/api/net/me', { key: two.data.key })).status, 200);
 });
 
 test('forged state, unverified email, wrong audience, stale nonce and denied consent create nothing', async t => {
-  const { signIn, google, github, db, auth } = await setup(t);
-  const humans = () => db.sqlite.prepare("SELECT COUNT(*) n FROM net_entities WHERE kind='human'").get().n;
+  const { signIn, google, github, auth, humans } = await setup(t);
   const before = humans();
   google('g-9', 'x@example.com');
   assert.equal((await signIn('google', { tamper: 'state' })).location, '/?signin_error=state_mismatch#/net');
@@ -154,19 +235,23 @@ test('OAuth signups still obey the network-wide identity cap and HCT grant budge
   const { signIn, google, counter } = await setup(t);
   counter(`net-id|${day()}`, 100);
   google('g-cap', 'cap@example.com');
-  assert.equal((await signIn('google')).location, '/?signin_error=limit#/net');
+  const capped = await signIn('google');
+  assert.equal(capped.session.status, 429); assert.match(capped.session.headers.get('Set-Cookie'), /Max-Age=0/);
   counter(`net-id|${day()}`, 0); counter(`net-grant|${day()}`, 100);
   google('g-cap', 'cap@example.com');
-  assert.equal((await signIn('google')).location, '/?signin_error=limit#/net');
+  assert.equal((await signIn('google')).session.status, 429);
 });
 
-test('the session claim refuses cross-site requests', async t => {
-  const { signIn, google, auth } = await setup(t);
+test('the session claim refuses cross-site requests without using up the sign-in', async t => {
+  const { google, auth, cookieOf, sessionPost } = await setup(t);
   google('g-x', 'xs@example.com');
-  const ok = await signIn('google');
-  assert.equal(ok.session.status, 200);
-  const evil = await auth('/auth/session', { method: 'POST', cookie: ok.sessionCookie, headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' }, body: '{}' });
+  const start = await auth('/auth/google/start');
+  const params = Object.fromEntries(new URL(start.headers.get('Location')).searchParams);
+  google('g-x', 'xs@example.com', { nonce: params.nonce });
+  const callback = await auth(`/auth/google/callback?code=abc&state=${params.state}`, { cookie: cookieOf(start) });
+  const evil = await auth('/auth/session', { method: 'POST', cookie: cookieOf(callback), headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' }, body: JSON.stringify({ join: true, name: 'Evil' }) });
   assert.equal(evil.status, 403);
+  assert.equal((await sessionPost(cookieOf(callback), { join: true, name: 'Real' })).status, 200);
 });
 
 test('unconfigured providers redirect back with provider_unavailable', async t => {

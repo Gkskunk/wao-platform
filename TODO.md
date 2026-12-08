@@ -7,6 +7,7 @@
 - [ ] Greg: apply `team/migrations/2026-12-08-oauth-signup.sql` to production D1 before the deploy.
 - [ ] Typecheck, Vite build and browser tests have not run in this environment (no installed dependencies); confirm in CI or locally.
 - [ ] First live sign-in with each provider after deploy.
+- [ ] Follow-ups from review: give issued browser keys an expiry (now they last until sign-out or the 10-key limit), and consider a server-side pepper for stored email hashes.
 
 ## Launch blockers — December 7, 2026 (PR 3, not deployed)
 

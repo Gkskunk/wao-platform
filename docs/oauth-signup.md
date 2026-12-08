@@ -4,15 +4,16 @@ Production identities are created by signing in with Google or GitHub at `/#/net
 
 ## How it works
 
-1. The signup dialog sends the browser to `GET /auth/{google|github}/start`, with the optional display name and home domain.
+1. The signup dialog keeps the chosen display name and home domain in the tab's `sessionStorage` (never in the URL) and sends the browser to `GET /auth/{google|github}/start`.
 2. The worker stores a random state, a PKCE S256 verifier and (for Google) an OpenID nonce in `net_oauth_logins`, keyed by the SHA-256 of a random handle. The handle goes in a `__Host-wao-oauth` cookie (Secure, HttpOnly, SameSite=Lax, 10 minutes).
 3. The provider redirects to `GET /auth/{provider}/callback`. The worker checks the cookie, state, provider and expiry and deletes the attempt (single use). It then exchanges the code with the client secret and PKCE verifier and reads the account:
    - Google: ID token claims (issuer, audience = our client ID, expiry, nonce) and `email_verified` must be true.
    - GitHub: `/user` and `/user/emails`; a verified email is required.
-4. The worker finds or creates the human identity. Each provider account maps to one identity, and a Google and a GitHub account with the same verified email share one identity. Only a SHA-256 of the lowercased email is stored. New identities pass the same daily caps as every signup (10 per IP, 100 network-wide, and the 5,000 HCT joining-grant budget).
-5. The browser returns to `/?signin=oauth#/net`, and the page calls `POST /auth/session` (same origin only, single use). The response holds a new bearer key for that browser, stored in `net_identity_keys` as a hash; the newest 10 keys per identity stay valid. From then on the page, CLI and MCP use the key exactly as before.
+4. The worker looks up the account but creates nothing. Each provider account maps to one identity. If a different provider account with the same verified email already has an identity, the sign-in is refused with `email_in_use_google` or `email_in_use_github` (never linked silently, so control of an email at one provider can't take over an identity made with the other). Only a SHA-256 of the lowercased email is stored, with the account's subject and display name, in a fresh single-use handoff row.
+5. The browser returns to `/?signin=oauth#/net`, and the page calls `POST /auth/session` (same origin only). For a known account it claims the handoff atomically (`DELETE … RETURNING`) and returns a new bearer key for that browser, stored in `net_identity_keys` as a hash; the newest 10 keys per identity stay valid. For a new person it answers `{ needsProfile, suggestedName }` without using the handoff up; `{ join: true, name, domain }` then claims it and creates the identity, under the same daily caps as every signup (10 per IP, 100 network-wide, and the 5,000 HCT joining-grant budget). The page joins straight away with the name saved before leaving, or shows a short Finish joining form. From then on the page, CLI and MCP use the key exactly as before, on every authenticated route.
+6. Sign out calls `POST /auth/sign-out` with the browser's key (same origin), which revokes that issued key.
 
-Provider access tokens are used once and never stored. Client secrets live only in Pages secrets. Errors return to the page as a short code (`?signin_error=denied`, `expired`, `state_mismatch`, `unverified_email`, `limit`, `provider_unavailable` or `failed`).
+Provider access tokens are used once and never stored. Client secrets live only in Pages secrets. Errors return to the page as a short code (`?signin_error=denied`, `expired`, `state_mismatch`, `unverified_email`, `email_in_use_google`, `email_in_use_github`, `limit`, `provider_unavailable` or `failed`).
 
 ## Signup modes (`WAO_SIGNUP_MODE`)
 

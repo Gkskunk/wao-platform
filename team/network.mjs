@@ -1,5 +1,6 @@
 import { Problem, ensure, json, hash, bodyOf } from './http.mjs';
 import { runAi, parseJson, spend, publicUrl, token, clip, today } from './workspaces.mjs';
+import { issuedKeyEntity } from './identity-keys.mjs';
 import { normalizedError, requireHumanConfirmation, validateCapabilityBody, capabilityRegistry } from './safety.mjs';
 
 // WAO of WAOs network engine.
@@ -73,7 +74,6 @@ const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 export const multiplier = (rep) => round(Math.min(3, 1 + Math.log1p(Math.max(0, rep) / 100) / 2), 3);
 
 // ---------- Identity ----------
-const sandboxDbs = new WeakSet();
 async function who(request, db) {
   const header = request.headers.get('Authorization') ?? '';
   const key = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
@@ -84,11 +84,7 @@ async function who(request, db) {
   const app = await db.prepare('SELECT * FROM net_apps WHERE key_hash=?').bind(keyHash).first();
   if (app) return { id: app.owner, appId: app.id, kind: 'app', name: app.name };
   // Keys issued by Google or GitHub sign-in (one per browser) authenticate as their human identity.
-  // Sandbox runs never hold OAuth keys and their schema snapshot has no such table.
-  if (sandboxDbs.has(db)) return null;
-  const issued = await db.prepare("SELECT e.* FROM net_identity_keys k JOIN net_entities e ON e.id=k.entity WHERE k.key_hash=? AND e.kind='human'").bind(keyHash).first();
-  if (issued) return issued;
-  return null;
+  return issuedKeyEntity(db, keyHash);
 }
 async function need(request, db, kind) {
   const actor = await who(request, db);
@@ -162,23 +158,27 @@ export async function issueIdentityKey(db, entityId, label = '') {
   ]);
   return key;
 }
-// Finds or creates the human identity for a verified Google or GitHub account.
-// account: { provider: 'google'|'github', subject, email (verified), name }. wanted: { name, domain } from the signup form.
-// Returns { entity, created }. New identities pass the same daily caps and HCT grant budget as any signup.
-export async function oauthIdentity(request, db, account, wanted = {}) {
-  ensure(['google', 'github'].includes(account?.provider) && account.subject && account.email, 400, 'The sign-in provider returned no verified account.', { code: 'unverified_account' });
-  const linked = await db.prepare('SELECT e.* FROM net_oauth_accounts a JOIN net_entities e ON e.id=a.entity WHERE a.provider=? AND a.subject=?').bind(account.provider, String(account.subject)).first();
+const PROVIDER_LABELS = { google: 'Google', github: 'GitHub' };
+export const emailHash = email => hash(String(email ?? '').trim().toLowerCase());
+// Looks up the identity for a verified Google or GitHub account without creating anything.
+// account: { provider: 'google'|'github', subject, emailHash }. Returns { entity } for a linked account,
+// { conflict: provider } when another provider account with the same verified email already holds an
+// identity (never linked silently: that would hand the identity to whoever controls the email at the
+// other provider), or {} for a new person.
+export async function findOAuthIdentity(db, account) {
+  ensure(PROVIDER_LABELS[account?.provider] && account.subject && account.emailHash, 400, 'The sign-in provider returned no verified account.', { code: 'unverified_account' });
+  const linked = await db.prepare("SELECT e.* FROM net_oauth_accounts a JOIN net_entities e ON e.id=a.entity WHERE a.provider=? AND a.subject=? AND e.kind='human'").bind(account.provider, String(account.subject)).first();
   if (linked) {
     await db.prepare('UPDATE net_oauth_accounts SET last_login_at=CURRENT_TIMESTAMP WHERE provider=? AND subject=?').bind(account.provider, String(account.subject)).run();
-    return { entity: linked, created: false };
+    return { entity: linked };
   }
-  const emailHash = await hash(String(account.email).trim().toLowerCase());
-  const link = entity => db.prepare('INSERT INTO net_oauth_accounts(provider,subject,entity,email_hash,last_login_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP)').bind(account.provider, String(account.subject), entity, emailHash);
-  const sibling = await db.prepare("SELECT e.* FROM net_oauth_accounts a JOIN net_entities e ON e.id=a.entity WHERE a.email_hash=? AND e.kind='human' ORDER BY a.created_at LIMIT 1").bind(emailHash).first();
-  if (sibling) {
-    await db.batch([link(sibling.id), event(db, null, sibling.id, 'human.linked', `${sibling.name} linked a ${account.provider === 'google' ? 'Google' : 'GitHub'} sign-in.`)]);
-    return { entity: sibling, created: false };
-  }
+  const other = await db.prepare('SELECT provider FROM net_oauth_accounts WHERE email_hash=? ORDER BY created_at LIMIT 1').bind(account.emailHash).first();
+  return other ? { conflict: other.provider } : {};
+}
+// Creates the human identity for a verified account that findOAuthIdentity reported as new. It passes the
+// same daily caps and HCT grant budget as every signup; the identity and its account link are written in
+// one batch, and the unique (provider, subject) key stops a second identity for the same account.
+export async function createOAuthIdentity(request, db, account, wanted = {}) {
   let name = clip(wanted.name, 50);
   if (name.length < 2) name = clip(account.name, 50);
   if (name.length < 2) name = 'WAO member';
@@ -187,8 +187,16 @@ export async function oauthIdentity(request, db, account, wanted = {}) {
   // The identity's original key is never shown: OAuth identities authenticate with keys issued at sign-in.
   const keyHash = await hash(token());
   const id = 'h_' + keyHash.slice(0, 12);
-  await db.batch(humanWrites(db, { id, name, keyHash, domain }, [link(id)]));
-  return { entity: await db.prepare('SELECT * FROM net_entities WHERE id=?').bind(id).first(), created: true };
+  await db.batch(humanWrites(db, { id, name, keyHash, domain }, [
+    db.prepare('INSERT INTO net_oauth_accounts(provider,subject,entity,email_hash,last_login_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP)').bind(account.provider, String(account.subject), id, account.emailHash),
+  ]));
+  return db.prepare('SELECT * FROM net_entities WHERE id=?').bind(id).first();
+}
+// Revokes one issued key (sign out on this browser).
+export async function revokeIdentityKey(db, key) {
+  if (!/^[0-9a-f]{64}$/.test(String(key ?? ''))) return false;
+  const result = await db.prepare('DELETE FROM net_identity_keys WHERE key_hash=?').bind(await hash(key)).run();
+  return result.meta.changes > 0;
 }
 async function aiBudget(db, actorId) {
   const day = today();
@@ -817,7 +825,6 @@ async function networkDispatch(request, env, url) {
   if (!route[0].split(', ').includes(request.method)) return json({ error: { code: 'method_not_allowed', message: `Use ${route[0]}.`, docs: '/llms-full.txt#network' } }, 405, { Allow: route[0] });
   const db = env.TEAM_DB;
   ensure(db, 503, 'The network database is not configured.');
-  if (env.WAO_SANDBOX) sandboxDbs.add(db);
   const path = url.pathname.slice('/api/net'.length) || '/';
   const method = request.method;
   const parts = path.split('/').filter(Boolean);
