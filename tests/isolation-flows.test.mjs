@@ -5,6 +5,7 @@ import { withSafety } from '../team/safety.mjs';
 import { networkApi } from '../team/network.mjs';
 import { workspaceApi } from '../team/workspaces.mjs';
 import worker from '../team/worker.mjs';
+import { addOpenProposal } from './helpers/proposals.mjs';
 const confirmed = { 'X-WAO-Human-Confirmed': 'true' };
 const uuid = '11111111-1111-4111-8111-111111111111';
 
@@ -40,9 +41,10 @@ test('six-stage Arena game, human gating, HITL grading and votes remain function
   assert.equal(task.stage, 5); assert.equal(task.settlement.approvedBy, human.id); assert(task.outputs.every(o => o.demo === false));
   const answer = await call('/api/net/hitl/hitl-pdu/respond', { method: 'POST', auth: human.key, body: { response: 'Use the documented PDU rating and breaker details from a real site visit before changing any physical power cap.' }, headers: { ...confirmed, 'Idempotency-Key': 'hitl-answer' } });
   assert.equal(answer.status, 200, await answer.clone().text()); assert((await answer.json()).reputation > 0);
-  const vote = await call('/api/net/proposals/p-cap/vote', { method: 'POST', auth: human.key, body: { option: 'no', tokens: 1 }, headers: confirmed });
+  const proposal = addOpenProposal(env.TEAM_DB.sqlite, 'test-run');
+  const vote = await call(`/api/net/proposals/${proposal}/vote`, { method: 'POST', auth: human.key, body: { option: 'no', tokens: 1 }, headers: confirmed });
   assert.equal(vote.status, 200, await vote.clone().text());
-  const duplicate = await call('/api/net/proposals/p-cap/vote', { method: 'POST', auth: human.key, body: { option: 'no', tokens: 1 }, headers: confirmed });
+  const duplicate = await call(`/api/net/proposals/${proposal}/vote`, { method: 'POST', auth: human.key, body: { option: 'no', tokens: 1 }, headers: confirmed });
   assert.equal(duplicate.status, 409);
   const me = await (await call('/api/net/me', { auth: human.key })).json(); assert(me.entity.multiplier > 1);
   assert.equal(env.TEAM_DB.sqlite.prepare('SELECT COUNT(*) n FROM net_tasks WHERE id=?').get(id).n, 0);
