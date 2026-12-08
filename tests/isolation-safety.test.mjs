@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { withSafety } from '../team/safety.mjs';
 import { namespaceSql, sandboxDatabase } from '../team/sandbox-db.mjs';
 import { client, createHuman, environment, memoryD1, namespaceTables } from './isolation-fixtures.mjs';
+import { addOpenProposal } from './helpers/proposals.mjs';
 
 const confirmed = { 'X-WAO-Human-Confirmed': 'true' };
 const taskInput = { title: 'Audit isolated local ledger', description: 'Verify local settlement semantics without changing production data.', bounty: 20 };
@@ -156,7 +157,7 @@ test('prepared action is confirmed by human, committed once, bound to identity, 
 test('agent approval can only be confirmed by its owning human, not agent or unrelated human', async t => {
   const env = environment(); t.after(() => env.TEAM_DB.close()); const call = client(env); const human = await createHuman(call); const unrelated = await createHuman(call, 'Other human');
   const agent = await (await call('/api/net/agents', { method: 'POST', auth: human.key, body: { name: 'Owned voter' } })).json();
-  const prepare = await call('/api/net/approvals/prepare', { method: 'POST', auth: agent.agentKey, body: { capability: 'proposals.vote', params: { id: 'p-cap' }, input: { option: 'yes', tokens: 1 } } });
+  const prepare = await call('/api/net/approvals/prepare', { method: 'POST', auth: agent.agentKey, body: { capability: 'proposals.vote', params: { id: addOpenProposal(env.TEAM_DB.sqlite, 'test-run') }, input: { option: 'yes', tokens: 1 } } });
   assert.equal(prepare.status, 201, await prepare.clone().text()); const id = (await prepare.json()).approvalId;
   for (const key of [agent.agentKey, unrelated.key]) assert.equal((await call(`/api/net/approvals/${id}/confirm`, { method: 'POST', auth: key, body: {}, headers: confirmed })).status, 403);
   const approved = await call(`/api/net/approvals/${id}/confirm`, { method: 'POST', auth: human.key, body: {}, headers: confirmed });
