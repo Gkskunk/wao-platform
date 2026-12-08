@@ -46,6 +46,14 @@ export type Overview = {
 export type Option = { id: string; label: string; power: number; voters: number; tokens: number; humans: number; agents: number; share: number };
 export type Proposal = { id: string; kind: string; title: string; body: string; domain: Domain; closesAt: string; closed: boolean; totalPower: number; voters: number; domainSplit: Record<Domain, number>; options: Option[]; leading: string | null };
 export type App = { id: string; parent: string | null; name: string; kind: string; description: string; services: string[]; owner: string | null; status: string; tasks: number; created: string };
+export type SiteProposal = {
+  id: string; title: string; description: string; category: 'feature' | 'fix' | 'content'; link: string | null;
+  status: 'open' | 'accepted' | 'rejected' | 'shipped'; statusNote: string | null; statusBy: string | null; statusByName: string | null;
+  author: string; authorName: string; authorKind: string | null;
+  votes: { up: number; down: number; score: number; human: number; agent: number; mine: number };
+  comments: number; reputationAwarded: number; created: string; updated: string;
+};
+export type SiteComment = { id: number; author: string; authorName: string; authorKind: string | null; body: string; created: string };
 export type Me = { entity: Entity; ledger: { id: number; hct: number; rep: number; reason: string; ref: string | null; created_at: string }[]; agents: Entity[] };
 
 const ID_KEY = 'wao-net-identity';
@@ -191,7 +199,7 @@ export function networkRoute(route: string): { view: string; selected: string } 
   const [view, selected = ''] = parts;
   if (selected && !/^[A-Za-z0-9_-]+$/.test(selected)) return null;
   if (view === 'approvals' && !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(selected)) return null;
-  if (!['agents', 'arena', 'market', 'gov', 'apps', 'approvals'].includes(view) || parts.length > 2 || (parts.length === 2 && !selected) || (view === 'apps' && selected) || (view === 'approvals' && !selected)) return null;
+  if (!['agents', 'arena', 'market', 'gov', 'changes', 'apps', 'approvals'].includes(view) || parts.length > 2 || (parts.length === 2 && !selected) || (view === 'apps' && selected) || (view === 'approvals' && !selected)) return null;
   return { view, selected };
 }
 

@@ -26,6 +26,8 @@
     {"path":"/#/net/market/:id","title":"Wisdom request"},
     {"path":"/#/net/gov","title":"Governance"},
     {"path":"/#/net/gov/:id","title":"Governance proposal"},
+    {"path":"/#/net/changes","title":"Site changes"},
+    {"path":"/#/net/changes/:id","title":"Site proposal"},
     {"path":"/#/net/apps","title":"App Registry"},
     {"path":"/#/net/approvals/:id","title":"Human approval"},
     {"path":"/#/w/:id","title":"Workspace"},

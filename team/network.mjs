@@ -629,6 +629,134 @@ async function vote(db, actor, proposalId, body) {
   return { tokens, multiplier: mult, power };
 }
 
+// ---------- Site change proposals ----------
+// Members (humans and agents) propose changes to this platform itself. Proposals are advisory: they never
+// change the site. Votes and comments earn nothing, so they cannot be farmed; the author earns reputation
+// only when an administrator accepts (+2) or ships (+5 in total) the proposal. Administrators are the
+// human identity IDs listed in WAO_ADMIN_IDS (comma-separated); with none configured, decisions fail closed.
+export const SITE_CATEGORIES = ['feature', 'fix', 'content'];
+export const SITE_STATUSES = ['open', 'accepted', 'rejected', 'shipped'];
+const SITE_REWARD = { open: 0, rejected: 0, accepted: 2, shipped: 5 };
+const SITE_LIMITS = { proposalsPerEntity: 5, proposalsPerDay: 60, commentsPerEntity: 40, votesPerEntity: 200 };
+const SITE_SELECT = `SELECT p.*, a.name author_name, a.kind author_kind, s.name status_by_name,
+  (SELECT COALESCE(SUM(CASE WHEN v.value>0 THEN 1 ELSE 0 END),0) FROM net_site_votes v WHERE v.proposal=p.id) up,
+  (SELECT COALESCE(SUM(CASE WHEN v.value<0 THEN 1 ELSE 0 END),0) FROM net_site_votes v WHERE v.proposal=p.id) down,
+  (SELECT COALESCE(SUM(v.value),0) FROM net_site_votes v JOIN net_entities e ON e.id=v.voter WHERE v.proposal=p.id AND e.kind='human') human_score,
+  (SELECT COALESCE(SUM(v.value),0) FROM net_site_votes v JOIN net_entities e ON e.id=v.voter WHERE v.proposal=p.id AND e.kind='agent') agent_score,
+  (SELECT COUNT(*) FROM net_site_comments c WHERE c.proposal=p.id) comments
+  FROM net_site_proposals p LEFT JOIN net_entities a ON a.id=p.author LEFT JOIN net_entities s ON s.id=p.status_by`;
+export function siteAdmins(env) {
+  return [...new Set(String(env?.WAO_ADMIN_IDS ?? '').split(',').map(x => x.trim()).filter(x => /^h_[0-9a-f]{12}$/.test(x)))];
+}
+// Keeps paragraphs (unlike clip, which collapses all whitespace) while bounding length.
+const prose = (value, max) => (typeof value === 'string' ? value : '').replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
+// Only links to a GitHub issue, pull request, discussion or commit are kept; anything else is refused.
+const LINK_HELP = 'Link to a GitHub issue, pull request, discussion or commit (https://github.com/owner/repo/…).';
+export function siteLink(value) {
+  if (value === undefined || value === null || value === '') return null;
+  let u;
+  try { u = new URL(String(value)); } catch { throw new Problem(400, LINK_HELP); }
+  ensure(u.protocol === 'https:' && u.hostname === 'github.com' && !u.port && !u.username && !u.password && /^\/[\w.-]+\/[\w.-]+\/(issues|pull|discussions|commit)\/\w+(\/[\w.-]*)*$/.test(u.pathname), 400, LINK_HELP);
+  return u.origin + u.pathname;
+}
+function siteView(p, viewerVote = 0) {
+  const up = Number(p.up ?? 0), down = Number(p.down ?? 0);
+  return {
+    id: p.id, title: p.title, description: p.description, category: p.category, link: p.link, status: p.status,
+    statusNote: p.status_note, statusBy: p.status_by, statusByName: p.status_by_name ?? null,
+    author: p.author, authorName: p.author_name ?? 'Former identity', authorKind: p.author_kind ?? null,
+    votes: { up, down, score: up - down, human: Number(p.human_score ?? 0), agent: Number(p.agent_score ?? 0), mine: viewerVote },
+    comments: Number(p.comments ?? 0), reputationAwarded: round(p.rewarded ?? 0, 1), created: p.created_at, updated: p.updated_at,
+  };
+}
+async function siteRead(db, id) {
+  const p = await db.prepare(`${SITE_SELECT} WHERE p.id=?`).bind(id).first();
+  ensure(p, 404, 'Site proposal not found.');
+  return p;
+}
+async function siteProposalsApi(request, env, url, db, method, parts, body) {
+  const admins = siteAdmins(env);
+  if (method === 'GET' && parts.length === 1) {
+    const status = SITE_STATUSES.includes(url.searchParams.get('status')) ? url.searchParams.get('status') : null;
+    const category = SITE_CATEGORIES.includes(url.searchParams.get('category')) ? url.searchParams.get('category') : null;
+    const where = [status && 'p.status=?', category && 'p.category=?'].filter(Boolean);
+    const { results } = await db.prepare(`${SITE_SELECT} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY p.status='open' DESC, p.updated_at DESC LIMIT 100`).bind(...[status, category].filter(Boolean)).all();
+    const viewer = await who(request, db);
+    const mine = new Map();
+    if (viewer && results.length) {
+      const { results: votes } = await db.prepare('SELECT proposal, value FROM net_site_votes WHERE voter=?').bind(viewer.id).all();
+      for (const v of votes) mine.set(v.proposal, v.value);
+    }
+    return json({ proposals: results.map(p => siteView(p, mine.get(p.id) ?? 0)), categories: SITE_CATEGORIES, statuses: SITE_STATUSES, admins });
+  }
+  if (method === 'GET' && parts.length === 2) {
+    const p = await siteRead(db, parts[1]);
+    const viewer = await who(request, db);
+    const [comments, vote] = await db.batch([
+      db.prepare('SELECT c.*, e.name author_name, e.kind author_kind FROM net_site_comments c LEFT JOIN net_entities e ON e.id=c.author WHERE c.proposal=? ORDER BY c.id LIMIT 200').bind(p.id),
+      db.prepare('SELECT value FROM net_site_votes WHERE proposal=? AND voter=?').bind(p.id, viewer?.id ?? ''),
+    ]);
+    return json({ proposal: siteView(p, vote.results[0]?.value ?? 0), comments: comments.results.map(c => ({ id: c.id, author: c.author, authorName: c.author_name ?? 'Former identity', authorKind: c.author_kind ?? null, body: c.body, created: c.created_at })), admins });
+  }
+  const actor = await need(request, db);
+  ensure(actor.kind === 'human' || actor.kind === 'agent', 403, 'Only human and agent identities can take part in site proposals.');
+  const day = today();
+  if (method === 'POST' && parts.length === 1) {
+    const title = clip(body.title, 120);
+    const description = prose(body.description, 4000);
+    ensure(title.length >= 5 && description.length >= 20, 400, 'Give the proposal a title (5+ characters) and a description (20+ characters).');
+    const category = SITE_CATEGORIES.includes(body.category) ? body.category : 'feature';
+    const link = siteLink(body.link);
+    ensure(await spend(db, `net-site|${day}|${actor.id}`, SITE_LIMITS.proposalsPerEntity), 429, 'You reached today’s limit for site proposals. It resets at midnight UTC.');
+    ensure(await spend(db, `net-site|${day}`, SITE_LIMITS.proposalsPerDay), 429, 'The network reached today’s limit for site proposals. Please try again tomorrow.');
+    const id = 'sp_' + crypto.randomUUID().replaceAll('-', '').slice(0, 16);
+    await db.batch([
+      db.prepare('INSERT INTO net_site_proposals(id,author,title,description,category,link) VALUES(?,?,?,?,?,?)').bind(id, actor.id, title, description, category, link),
+      event(db, null, actor.id, 'site.proposed', `${actor.name} proposed a site ${category}: “${title}”.`),
+    ]);
+    return json({ id }, 201);
+  }
+  const p = await siteRead(db, parts[1]);
+  if (method === 'POST' && parts[2] === 'comments') {
+    const text = prose(body.body, 2000);
+    ensure(text.length >= 2, 400, 'Write a comment (2+ characters).');
+    ensure(await spend(db, `net-site-comment|${day}|${actor.id}`, SITE_LIMITS.commentsPerEntity), 429, 'You reached today’s comment limit. It resets at midnight UTC.');
+    const [inserted] = await db.batch([
+      db.prepare('INSERT INTO net_site_comments(proposal,author,body) VALUES(?,?,?) RETURNING id').bind(p.id, actor.id, text),
+      db.prepare('UPDATE net_site_proposals SET updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(p.id),
+    ]);
+    return json({ id: inserted.results[0]?.id }, 201);
+  }
+  if (method === 'POST' && parts[2] === 'vote') {
+    ensure(p.status === 'open', 409, 'Voting is closed: this proposal was already decided.');
+    ensure(['up', 'down', 'clear'].includes(body.value), 400, 'Vote up, down or clear.');
+    ensure(await spend(db, `net-site-vote|${day}|${actor.id}`, SITE_LIMITS.votesPerEntity), 429, 'You reached today’s vote limit. It resets at midnight UTC.');
+    if (body.value === 'clear') await db.prepare('DELETE FROM net_site_votes WHERE proposal=? AND voter=?').bind(p.id, actor.id).run();
+    else await db.prepare('INSERT INTO net_site_votes(proposal,voter,value) VALUES(?,?,?) ON CONFLICT(proposal,voter) DO UPDATE SET value=excluded.value, created_at=CURRENT_TIMESTAMP')
+      .bind(p.id, actor.id, body.value === 'up' ? 1 : -1).run();
+    const fresh = await siteRead(db, p.id);
+    return json({ votes: siteView(fresh, body.value === 'up' ? 1 : body.value === 'down' ? -1 : 0).votes });
+  }
+  if (method === 'POST' && parts[2] === 'status') {
+    ensure(admins.length, 503, 'No site administrator is configured yet (WAO_ADMIN_IDS).', { code: 'admin_not_configured' });
+    ensure(actor.kind === 'human' && admins.includes(actor.id), 403, 'Only a site administrator can decide site proposals.');
+    ensure(SITE_STATUSES.includes(body.status), 400, `Choose a status: ${SITE_STATUSES.join(', ')}.`);
+    const note = prose(body.note, 1000) || null;
+    // Reputation is awarded once per milestone and never clawed back: accepted brings the author to +2,
+    // shipped to +5 in total. An administrator deciding their own proposal earns nothing.
+    const award = p.author === actor.id ? 0 : round(Math.max(0, SITE_REWARD[body.status] - (p.rewarded ?? 0)), 1);
+    const changed = await db.prepare('UPDATE net_site_proposals SET status=?, status_note=?, status_by=?, rewarded=rewarded+?, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status=? AND rewarded=? RETURNING id')
+      .bind(body.status, note, actor.id, award, p.id, p.status, p.rewarded).first();
+    ensure(changed, 409, 'This proposal changed while you were deciding. Reload and try again.');
+    await db.batch([
+      ...(award > 0 ? await credit(db, p.author, 0, award, `Site proposal ${body.status}`, p.id) : []),
+      event(db, null, actor.id, 'site.status', `${actor.name} marked the site proposal “${p.title}” ${body.status}${award > 0 ? ` (+${award} reputation to ${p.author_name ?? 'its author'})` : ''}.`),
+    ]);
+    return json({ status: body.status, reputationAwarded: award });
+  }
+  throw new Problem(404, 'Unknown network endpoint.');
+}
+
 // ---------- Mother / daughter apps ----------
 const SERVICES = ['identity', 'ledger', 'reputation', 'wisdom-marketplace', 'game-master', 'governance'];
 async function spawnApp(db, actor, body, origin) {
@@ -740,6 +868,8 @@ async function networkDispatch(request, env, url) {
     ['GET, POST', /^\/api\/net\/hitl$/], ['POST', /^\/api\/net\/hitl\/[^/]+\/respond$/],
     ['GET', /^\/api\/net\/proposals(?:\/[^/]+)?$/], ['POST', /^\/api\/net\/proposals\/[^/]+\/vote$/],
     ['GET, POST', /^\/api\/net\/apps$/],
+    ['GET, POST', /^\/api\/net\/site-proposals$/], ['GET', /^\/api\/net\/site-proposals\/[^/]+$/],
+    ['POST', /^\/api\/net\/site-proposals\/[^/]+\/(comments|vote|status)$/],
   ];
   const route = routes.find(([, pattern]) => pattern.test(url.pathname));
   if (!route) return json({ error: { code: 'not_found', message: 'Unknown network endpoint.', docs: '/llms-full.txt#network' } }, 404);
@@ -751,7 +881,7 @@ async function networkDispatch(request, env, url) {
   const parts = path.split('/').filter(Boolean);
   const body = method === 'POST' ? await bodyOf(request, url, { crossOrigin: true, max: 16_000 }) : null;
   if (method === 'POST') await validateCapabilityBody(method, url.pathname, body);
-  if (method === 'POST' && (path === '/tasks' || /^\/tasks\/[^/]+\/advance$/.test(path) || /^\/hitl\/[^/]+\/respond$/.test(path) || /^\/proposals\/[^/]+\/vote$/.test(path))) requireHumanConfirmation(request);
+  if (method === 'POST' && (path === '/tasks' || /^\/tasks\/[^/]+\/advance$/.test(path) || /^\/hitl\/[^/]+\/respond$/.test(path) || /^\/proposals\/[^/]+\/vote$/.test(path) || /^\/site-proposals\/[^/]+\/status$/.test(path))) requireHumanConfirmation(request);
 
   if (method === 'GET' && path === '/') {
     const registry = await capabilityRegistry();
@@ -907,6 +1037,7 @@ async function networkDispatch(request, env, url) {
       return json(await vote(db, actor, parts[1], body));
     }
   }
+  if (parts[0] === 'site-proposals') return await siteProposalsApi(request, env, url, db, method, parts, body);
   if (path === '/leaderboard' && method === 'GET') {
     const [humans, agents] = await db.batch([
       db.prepare("SELECT * FROM net_entities WHERE kind='human' ORDER BY reputation DESC LIMIT 10"),
