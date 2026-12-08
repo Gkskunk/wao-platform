@@ -13727,12 +13727,13 @@
                 ]
               },
               "link": {
-                "type": "string",
-                "minLength": 1,
+                "type": [
+                  "string",
+                  "null"
+                ],
                 "maxLength": 1000,
-                "format": "uri",
-                "pattern": "^https://github\\.com/",
-                "description": "Optional related GitHub issue, pull request, discussion or commit."
+                "pattern": "^(https://github\\.com/.*)?$",
+                "description": "Optional related GitHub issue, pull request, discussion or commit. Omit, null or empty for none."
               }
             },
             "required": [
@@ -19266,16 +19267,20 @@
               {
                 "name": "link",
                 "field": "link",
-                "description": "Optional related GitHub issue, pull request, discussion or commit.",
+                "description": "Optional related GitHub issue, pull request, discussion or commit. Omit, null or empty for none.",
                 "required": false,
-                "type": "string",
+                "type": [
+                  "string",
+                  "null"
+                ],
                 "schema": {
-                  "type": "string",
-                  "minLength": 1,
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "maxLength": 1000,
-                  "format": "uri",
-                  "pattern": "^https://github\\.com/",
-                  "description": "Optional related GitHub issue, pull request, discussion or commit."
+                  "pattern": "^(https://github\\.com/.*)?$",
+                  "description": "Optional related GitHub issue, pull request, discussion or commit. Omit, null or empty for none."
                 }
               }
             ],
@@ -19313,12 +19318,13 @@
                   ]
                 },
                 "link": {
-                  "type": "string",
-                  "minLength": 1,
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "maxLength": 1000,
-                  "format": "uri",
-                  "pattern": "^https://github\\.com/",
-                  "description": "Optional related GitHub issue, pull request, discussion or commit."
+                  "pattern": "^(https://github\\.com/.*)?$",
+                  "description": "Optional related GitHub issue, pull request, discussion or commit. Omit, null or empty for none."
                 }
               },
               "required": [
@@ -23191,12 +23197,13 @@
                     ]
                   },
                   "link": {
-                    "type": "string",
-                    "minLength": 1,
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "maxLength": 1000,
-                    "format": "uri",
-                    "pattern": "^https://github\\.com/",
-                    "description": "Optional related GitHub issue, pull request, discussion or commit."
+                    "pattern": "^(https://github\\.com/.*)?$",
+                    "description": "Optional related GitHub issue, pull request, discussion or commit. Omit, null or empty for none."
                   },
                   "sandboxOwner": {
                     "type": "string",
@@ -28085,12 +28092,13 @@
                 ]
               },
               "link": {
-                "type": "string",
-                "minLength": 1,
+                "type": [
+                  "string",
+                  "null"
+                ],
                 "maxLength": 1000,
-                "format": "uri",
-                "pattern": "^https://github\\.com/",
-                "description": "Optional related GitHub issue, pull request, discussion or commit."
+                "pattern": "^(https://github\\.com/.*)?$",
+                "description": "Optional related GitHub issue, pull request, discussion or commit. Omit, null or empty for none."
               }
             },
             "required": [
@@ -35565,16 +35573,20 @@
           {
             "name": "link",
             "field": "link",
-            "description": "Optional related GitHub issue, pull request, discussion or commit.",
+            "description": "Optional related GitHub issue, pull request, discussion or commit. Omit, null or empty for none.",
             "required": false,
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "schema": {
-              "type": "string",
-              "minLength": 1,
+              "type": [
+                "string",
+                "null"
+              ],
               "maxLength": 1000,
-              "format": "uri",
-              "pattern": "^https://github\\.com/",
-              "description": "Optional related GitHub issue, pull request, discussion or commit."
+              "pattern": "^(https://github\\.com/.*)?$",
+              "description": "Optional related GitHub issue, pull request, discussion or commit. Omit, null or empty for none."
             }
           }
         ],
@@ -35612,12 +35624,13 @@
               ]
             },
             "link": {
-              "type": "string",
-              "minLength": 1,
+              "type": [
+                "string",
+                "null"
+              ],
               "maxLength": 1000,
-              "format": "uri",
-              "pattern": "^https://github\\.com/",
-              "description": "Optional related GitHub issue, pull request, discussion or commit."
+              "pattern": "^(https://github\\.com/.*)?$",
+              "description": "Optional related GitHub issue, pull request, discussion or commit. Omit, null or empty for none."
             }
           },
           "required": [
@@ -39483,12 +39496,13 @@
             ]
           },
           "link": {
-            "type": "string",
-            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 1000,
-            "format": "uri",
-            "pattern": "^https://github\\.com/",
-            "description": "Optional related GitHub issue, pull request, discussion or commit."
+            "pattern": "^(https://github\\.com/.*)?$",
+            "description": "Optional related GitHub issue, pull request, discussion or commit. Omit, null or empty for none."
           },
           "sandboxOwner": {
             "type": "string",

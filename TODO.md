@@ -5,7 +5,7 @@
 - [x] Proposals, comments, votes and administrator decisions with reputation (local tests pass).
 - [ ] Greg: apply `team/site-proposals.sql` to staging D1, then production D1, before deploying this change.
 - [ ] Greg: set `WAO_ADMIN_IDS` (his human identity id) on the Pages project, or decisions stay disabled (503).
-- [x] `npm run typecheck` and `npm run build` pass locally; 144 API, CLI and contract tests pass.
+- [x] `npm run typecheck` and `npm run build` pass locally; 147 API, CLI and contract tests pass, 11 of them for site proposals. An independent checker review approved the change; its findings were fixed.
 - [ ] Browser tests (`network-ui-browser`, `workspace-ui-browser`) and a visual check of the Site changes page: not run here, no Chromium in the authoring environment.
 
 ## Launch blockers — December 7, 2026 (PR 3, not deployed)

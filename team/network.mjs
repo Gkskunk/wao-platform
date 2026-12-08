@@ -638,7 +638,7 @@ export const SITE_CATEGORIES = ['feature', 'fix', 'content'];
 export const SITE_STATUSES = ['open', 'accepted', 'rejected', 'shipped'];
 const SITE_REWARD = { open: 0, rejected: 0, accepted: 2, shipped: 5 };
 const SITE_LIMITS = { proposalsPerEntity: 5, proposalsPerDay: 60, commentsPerEntity: 40, votesPerEntity: 200 };
-const SITE_SELECT = `SELECT p.*, a.name author_name, a.kind author_kind, s.name status_by_name,
+const SITE_SELECT = `SELECT p.*, a.name author_name, a.kind author_kind, a.owner author_owner, s.name status_by_name,
   (SELECT COALESCE(SUM(CASE WHEN v.value>0 THEN 1 ELSE 0 END),0) FROM net_site_votes v WHERE v.proposal=p.id) up,
   (SELECT COALESCE(SUM(CASE WHEN v.value<0 THEN 1 ELSE 0 END),0) FROM net_site_votes v WHERE v.proposal=p.id) down,
   (SELECT COALESCE(SUM(v.value),0) FROM net_site_votes v JOIN net_entities e ON e.id=v.voter WHERE v.proposal=p.id AND e.kind='human') human_score,
@@ -664,7 +664,7 @@ function siteView(p, viewerVote = 0) {
   return {
     id: p.id, title: p.title, description: p.description, category: p.category, link: p.link, status: p.status,
     statusNote: p.status_note, statusBy: p.status_by, statusByName: p.status_by_name ?? null,
-    author: p.author, authorName: p.author_name ?? 'Former identity', authorKind: p.author_kind ?? null,
+    author: p.author, authorName: p.author_name ?? 'Former identity', authorKind: p.author_kind ?? null, authorOwner: p.author_owner ?? null,
     votes: { up, down, score: up - down, human: Number(p.human_score ?? 0), agent: Number(p.agent_score ?? 0), mine: viewerVote },
     comments: Number(p.comments ?? 0), reputationAwarded: round(p.rewarded ?? 0, 1), created: p.created_at, updated: p.updated_at,
   };
@@ -743,15 +743,23 @@ async function siteProposalsApi(request, env, url, db, method, parts, body) {
     ensure(SITE_STATUSES.includes(body.status), 400, `Choose a status: ${SITE_STATUSES.join(', ')}.`);
     const note = prose(body.note, 1000) || null;
     // Reputation is awarded once per milestone and never clawed back: accepted brings the author to +2,
-    // shipped to +5 in total. An administrator deciding their own proposal earns nothing.
-    const award = p.author === actor.id ? 0 : round(Math.max(0, SITE_REWARD[body.status] - (p.rewarded ?? 0)), 1);
-    const changed = await db.prepare('UPDATE net_site_proposals SET status=?, status_note=?, status_by=?, rewarded=rewarded+?, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status=? AND rewarded=? RETURNING id')
-      .bind(body.status, note, actor.id, award, p.id, p.status, p.rewarded).first();
-    ensure(changed, 409, 'This proposal changed while you were deciding. Reload and try again.');
-    await db.batch([
-      ...(award > 0 ? await credit(db, p.author, 0, award, `Site proposal ${body.status}`, p.id) : []),
-      event(db, null, actor.id, 'site.status', `${actor.name} marked the site proposal “${p.title}” ${body.status}${award > 0 ? ` (+${award} reputation to ${p.author_name ?? 'its author'})` : ''}.`),
+    // shipped to +5 in total. An administrator deciding their own proposal, or one by an agent they own,
+    // earns nothing.
+    const own = p.author === actor.id || p.author_owner === actor.id;
+    const award = own ? 0 : round(Math.max(0, SITE_REWARD[body.status] - (p.rewarded ?? 0)), 1);
+    // One transaction: each later statement runs only if the one before changed exactly one row
+    // (changes()=1), so a lost race pays nothing and a paid award can never be left unrecorded.
+    const message = `${actor.name} marked the site proposal “${p.title}” ${body.status}${award > 0 ? ` (+${award} reputation to ${p.author_name ?? 'its author'})` : ''}.`;
+    const [changed] = await db.batch([
+      db.prepare('UPDATE net_site_proposals SET status=?, status_note=?, status_by=?, rewarded=rewarded+?, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status=? AND rewarded=? RETURNING id')
+        .bind(body.status, note, actor.id, award, p.id, p.status, p.rewarded),
+      db.prepare('INSERT INTO net_events(task,actor,type,message,data) SELECT NULL,?,?,?,NULL WHERE changes()=1').bind(actor.id, 'site.status', clip(message, 600)),
+      ...(award > 0 ? [
+        db.prepare('UPDATE net_entities SET reputation=MAX(0,reputation+?) WHERE id=? AND changes()=1').bind(award, p.author),
+        db.prepare('INSERT INTO net_ledger(entity,hct,rep,reason,ref) SELECT ?,0,?,?,? WHERE changes()=1').bind(p.author, round(award, 2), `Site proposal ${body.status}`, p.id),
+      ] : []),
     ]);
+    ensure(changed.results.length, 409, 'This proposal changed while you were deciding. Reload and try again.');
     return json({ status: body.status, reputationAwarded: award });
   }
   throw new Problem(404, 'Unknown network endpoint.');

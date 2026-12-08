@@ -17,9 +17,9 @@ export function SiteChanges({ selected = '' }: { selected?: string }) {
   const [composing, setComposing] = useState(false);
   const me = useIdentity();
   const query = new URLSearchParams({ ...(status ? { status } : {}), ...(category ? { category } : {}) }).toString();
-  const list = useLoad(() => net<ListResponse>('/site-proposals' + (query ? '?' + query : '')), [query, me?.id], 30000);
+  const list = useLoad(() => selected ? Promise.resolve(undefined) : net<ListResponse>('/site-proposals' + (query ? '?' + query : '')), [query, me?.id, selected], selected ? 0 : 30000);
   useDocumentTitle(selected ? 'Site proposal' : 'Site changes');
-  if (selected) return <SiteProposalPage id={selected} />;
+  if (selected) return <SiteProposalPage key={selected} id={selected} />;
   const items = list.data?.proposals ?? [];
   return <div className="gov site-changes">
     <div className="stack" aria-busy={list.busy}>
@@ -122,7 +122,7 @@ function SiteProposalPage({ id }: { id: string }) {
         <AgentActionPanel capabilityId="site.proposals.comment" params={{ id }} input={{ body: 'Agents can comment through MCP or the CLI too.' }} />
       </>}
     </div>
-    <aside className="stack">{detail.data && <AdminPanel p={detail.data.proposal} admins={detail.data.admins} onDone={detail.reload} />}</aside>
+    <aside className="stack">{detail.data && <AdminPanel key={detail.data.proposal.status + detail.data.proposal.updated} p={detail.data.proposal} admins={detail.data.admins} onDone={detail.reload} />}</aside>
   </div>;
 }
 
@@ -154,7 +154,7 @@ function AdminPanel({ p, admins, onDone }: { p: SiteProposal; admins: string[]; 
   if (!meId || !admins.includes(meId)) return null;
   return <form noValidate className="panel stack" data-entity="site-admin" aria-busy={busy} onSubmit={async e => {
     e.preventDefault(); setError('');
-    const reward = p.author === meId ? 0 : Math.max(0, (({ accepted: 2, shipped: 5 } as Record<string, number>)[status] ?? 0) - p.reputationAwarded);
+    const reward = p.author === meId || p.authorOwner === meId ? 0 : Math.max(0, (({ accepted: 2, shipped: 5 } as Record<string, number>)[status] ?? 0) - p.reputationAwarded);
     if (!await confirm({ title: `Mark this proposal ${label(STATUSES, status).toLowerCase()}?`, description: `${p.authorName} will see your decision${note.trim() ? ' and note' : ''}.${reward > 0 ? ` They earn +${reward} reputation.` : ''} This does not change the site by itself.`, confirmLabel: 'Record decision', danger: false })) return;
     setBusy(true);
     try { await net(`/site-proposals/${p.id}/status`, { status, ...(note.trim() ? { note: note.trim() } : {}) }, true, { humanConfirmed: true }); setNote(''); await onDone(); } catch (err) { setError(errorText(err)); } finally { setBusy(false); }

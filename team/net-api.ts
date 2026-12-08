@@ -49,7 +49,7 @@ export type App = { id: string; parent: string | null; name: string; kind: strin
 export type SiteProposal = {
   id: string; title: string; description: string; category: 'feature' | 'fix' | 'content'; link: string | null;
   status: 'open' | 'accepted' | 'rejected' | 'shipped'; statusNote: string | null; statusBy: string | null; statusByName: string | null;
-  author: string; authorName: string; authorKind: string | null;
+  author: string; authorName: string; authorKind: string | null; authorOwner: string | null;
   votes: { up: number; down: number; score: number; human: number; agent: number; mine: number };
   comments: number; reputationAwarded: number; created: string; updated: string;
 };

@@ -189,3 +189,79 @@ test('MCP agents propose directly, while the administrator decision is routed to
   assert.ok(!seen.some(s => s.path.endsWith('/status')), 'the decision itself never ran');
   assert.ok(seen.every(s => s.confirmed === null), 'MCP never forwards a human confirmation header');
 });
+
+test('status route refuses anonymous, agent and app callers; owned agents earn their admin nothing; empty links are allowed', async t => {
+  const { call, human, rep, db, env } = await network(t);
+  const greg = await human('Greg');
+  env.WAO_ADMIN_IDS = greg.id;
+  const ana = await human('Ana');
+  const { data: { id } } = await call('/api/net/site-proposals', { body: { ...IDEA, link: '' }, key: ana.key });
+  assert.ok(id, 'empty link means no link');
+  assert.equal((await call('/api/net/site-proposals', { body: { ...IDEA, title: IDEA.title + ' again', link: null }, key: ana.key })).status, 201);
+  assert.equal((await call(`/api/net/site-proposals/${id}`)).data.proposal.link, null);
+
+  assert.equal((await call(`/api/net/site-proposals/${id}/status`, { body: { status: 'accepted' } })).status, 403, 'anonymous without confirmation');
+  assert.equal((await call(`/api/net/site-proposals/${id}/status`, { body: { status: 'accepted' }, confirmed: true })).status, 401, 'anonymous with confirmation');
+  const gregBot = (await call('/api/net/agents', { body: { name: 'Greg bot', mode: 'native' }, key: greg.key })).data;
+  assert.equal((await call(`/api/net/site-proposals/${id}/status`, { body: { status: 'accepted' }, key: gregBot.agentKey, confirmed: true })).status, 403, 'an admin-owned agent is not an admin');
+  const app = await call('/api/net/apps', { body: { name: 'Greg app', kind: 'custom' }, key: greg.key });
+  assert.equal(app.status, 201, JSON.stringify(app.data));
+  const appKey = app.data.appKey ?? app.data.key;
+  for (const [path, body] of [[`/api/net/site-proposals/${id}/status`, { status: 'accepted' }], ['/api/net/site-proposals', IDEA], [`/api/net/site-proposals/${id}/vote`, { value: 'up' }], [`/api/net/site-proposals/${id}/comments`, { body: 'From an app key.' }]])
+    assert.equal((await call(path, { body, key: appKey, confirmed: true })).status, 403, path);
+  assert.equal((await call('/api/net/site-proposals/sp_missing/status', { body: { status: 'accepted' }, key: greg.key, confirmed: true })).status, 404);
+  assert.equal((await call('/api/net/site-proposals/sp_missing/comments', { body: { body: 'Hello there' }, key: ana.key })).status, 404);
+  assert.equal(rep(ana.id) >= 0, true);
+  assert.equal(db.sqlite.prepare("SELECT status FROM net_site_proposals WHERE id=?").get(id).status, 'open');
+
+  // An administrator cannot pay themselves through an agent they own.
+  const { data: { id: botIdea } } = await call('/api/net/site-proposals', { body: IDEA, key: gregBot.agentKey });
+  const botStart = rep(gregBot.agent.id);
+  const shipped = await call(`/api/net/site-proposals/${botIdea}/status`, { body: { status: 'shipped' }, key: greg.key, confirmed: true });
+  assert.equal(shipped.status, 200); assert.equal(shipped.data.reputationAwarded, 0); assert.equal(rep(gregBot.agent.id), botStart);
+  assert.equal((await call(`/api/net/site-proposals/${botIdea}`)).data.proposal.authorOwner, greg.id);
+
+  // Reopening and accepting again pays nothing more.
+  const start = rep(ana.id);
+  for (const status of ['accepted', 'open', 'accepted']) assert.equal((await call(`/api/net/site-proposals/${id}/status`, { body: { status }, key: greg.key, confirmed: true })).status, 200);
+  assert.equal(rep(ana.id), start + 2);
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) n FROM net_ledger WHERE ref=?').get(id).n, 1);
+});
+
+test('a lost race pays nothing and records no event; a missing author gets no ledger row', async t => {
+  const { call, human, rep, db, env } = await network(t);
+  const greg = await human('Greg');
+  env.WAO_ADMIN_IDS = greg.id;
+  const ana = await human('Ana');
+  const { data: { id } } = await call('/api/net/site-proposals', { body: IDEA, key: ana.key });
+  // Simulate another administrator deciding between this request's read and its write.
+  const realBatch = db.batch.bind(db);
+  db.batch = async statements => {
+    if (statements.some(s => /UPDATE net_site_proposals SET status/.test(s.sql))) db.sqlite.prepare("UPDATE net_site_proposals SET status='rejected' WHERE id=?").run(id);
+    return realBatch(statements);
+  };
+  const start = rep(ana.id);
+  const raced = await call(`/api/net/site-proposals/${id}/status`, { body: { status: 'accepted' }, key: greg.key, confirmed: true });
+  db.batch = realBatch;
+  assert.equal(raced.status, 409);
+  assert.equal(rep(ana.id), start);
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) n FROM net_ledger WHERE ref=?').get(id).n, 0);
+  assert.equal(db.sqlite.prepare("SELECT COUNT(*) n FROM net_events WHERE type='site.status'").get().n, 0);
+
+  const { data: { id: orphan } } = await call('/api/net/site-proposals', { body: { ...IDEA, title: 'Orphaned idea' }, key: ana.key });
+  db.sqlite.prepare('UPDATE net_site_proposals SET author=? WHERE id=?').run('h_000000000000', orphan);
+  const accepted = await call(`/api/net/site-proposals/${orphan}/status`, { body: { status: 'accepted' }, key: greg.key, confirmed: true });
+  assert.equal(accepted.status, 200);
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) n FROM net_ledger WHERE ref=?').get(orphan).n, 0);
+  assert.equal(db.sqlite.prepare("SELECT COUNT(*) n FROM net_events WHERE type='site.status'").get().n, 1);
+});
+
+test('comment and vote limits hold per identity per day', async t => {
+  const { call, human, db } = await network(t);
+  const ana = await human('Ana');
+  const { data: { id } } = await call('/api/net/site-proposals', { body: IDEA, key: ana.key });
+  db.sqlite.prepare('INSERT INTO workspace_usage(key,count) VALUES(?,40) ON CONFLICT(key) DO UPDATE SET count=excluded.count').run(`net-site-comment|${day()}|${ana.id}`);
+  assert.equal((await call(`/api/net/site-proposals/${id}/comments`, { body: { body: 'One more thought.' }, key: ana.key })).status, 429);
+  db.sqlite.prepare('INSERT INTO workspace_usage(key,count) VALUES(?,200) ON CONFLICT(key) DO UPDATE SET count=excluded.count').run(`net-site-vote|${day()}|${ana.id}`);
+  assert.equal((await call(`/api/net/site-proposals/${id}/vote`, { body: { value: 'up' }, key: ana.key })).status, 429);
+});
