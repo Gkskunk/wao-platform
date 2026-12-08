@@ -1,0 +1,44 @@
+# WAO parity checks: contracts, CLI, API/worker tests, browser tests, typecheck and build.
+# Verification only. This workflow has no deploy step, needs no secrets, and never
+# touches Cloudflare, the production database or shared staging.
+name: wao-parity
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wao-parity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Contracts, CLI, API and browser tests, typecheck
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Playwright end-to-end (local fixture server only)
+        run: npm run test:e2e
