@@ -57,6 +57,42 @@ export function saveIdentity(value: Identity | null) {
   if (value) localStorage.setItem(ID_KEY, JSON.stringify(value)); else localStorage.removeItem(ID_KEY);
   window.dispatchEvent(new Event('wao-identity'));
 }
+// ---------- Google and GitHub sign-in (team/oauth.mjs) ----------
+export type AuthProviders = { google: boolean; github: boolean; directSignup: boolean };
+export type OAuthProvider = 'google' | 'github';
+export async function authProviders(): Promise<AuthProviders> {
+  const res = await fetchWithTimeout('/auth/providers', { headers: { Accept: 'application/json' } }, 10000);
+  if (!res.ok) return { google: false, github: false, directSignup: false };
+  return res.json() as Promise<AuthProviders>;
+}
+// Leaves the app for the provider; the server redirects back to /?signin=oauth#/net when done.
+export function startOAuth(provider: OAuthProvider, name: string, domain: string) {
+  const query = new URLSearchParams();
+  if (name.trim()) query.set('name', name.trim());
+  if (domain) query.set('domain', domain);
+  const search = query.toString();
+  location.assign(`/auth/${provider}/start${search ? '?' + search : ''}`);
+}
+export const OAUTH_ERRORS: Record<string, string> = {
+  denied: 'Sign-in was cancelled.',
+  expired: 'That sign-in expired or was opened in another browser. Please try again.',
+  state_mismatch: 'That sign-in could not be verified. Please try again.',
+  unverified_email: 'Your Google or GitHub account needs a verified email address.',
+  limit: 'The network reached today’s limit for new identities. Please try again tomorrow.',
+  provider_unavailable: 'That sign-in option is not set up yet.',
+};
+let oauthClaim: Promise<Identity & { created: boolean; provider: string }> | null = null;
+// Claims the completed sign-in once (single-use, same-origin, HttpOnly cookie) and stores the issued key.
+export function claimOAuthSignIn() {
+  oauthClaim ??= (async () => {
+    const res = await fetchWithTimeout('/auth/session', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' }, 15000);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new NetError(res.status, responseError(data, res.status));
+    saveIdentity({ id: data.id, key: data.key, name: data.name, fingerprint: data.fingerprint });
+    return data;
+  })();
+  return oauthClaim;
+}
 export class NetError extends Error { constructor(public status: number, message: string) { super(message); } }
 export type NetOptions = { humanConfirmed?: boolean; key?: string; idempotencyKey?: string; timeoutMs?: number };
 export function sandboxHeaders(): Record<string, string> {

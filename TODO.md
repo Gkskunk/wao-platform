@@ -1,5 +1,13 @@
 # Audit outcome tracking
 
+## Google and GitHub sign-in — December 8, 2026 (PR 4, not deployed)
+
+- [x] OAuth signup, single-use session handoff, identity linking and caps implemented; local Node tests pass.
+- [ ] Greg: create the Google OAuth client and GitHub OAuth app with callbacks `https://wao-platform-team.pages.dev/auth/{google,github}/callback`, and set the four client ID/secret Pages secrets (docs/oauth-signup.md).
+- [ ] Greg: apply `team/migrations/2026-12-08-oauth-signup.sql` to production D1 before the deploy.
+- [ ] Typecheck, Vite build and browser tests have not run in this environment (no installed dependencies); confirm in CI or locally.
+- [ ] First live sign-in with each provider after deploy.
+
 ## Launch blockers — December 7, 2026 (PR 3, not deployed)
 
 - [x] Identity minting is invite-only in production with network-wide identity and HCT grant caps (local tests pass).

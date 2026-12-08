@@ -3,6 +3,7 @@ import { discoveryResponse } from './discovery.mjs';
 import { networkMcp } from './network-mcp.mjs';
 import { withSafety } from './safety.mjs';
 import { isNetworkPath, networkApi } from './network.mjs';
+import { authApi, isAuthPath } from './oauth.mjs';
 import { sites } from './sites.mjs';
 import { ensure, json, hash, field, artifactUrl, bodyOf, corsHeaders, problemResponse } from './http.mjs';
 import { workspaceApi, workspaceMcp, isWorkspaceMcpPath } from './workspaces.mjs';
@@ -217,6 +218,8 @@ async function dispatch(request, env) {
   if (path.startsWith('/.well-known/') || ['/register','/authorize','/token','/sse'].includes(path)) {
     return machineError('not_found','This public MCP server does not use OAuth. Connect at '+url.origin+'/mcp; authenticated network tools use /mcp/net with a Bearer key.',404);
   }
+  // Google and GitHub sign-in for network identities (browser redirects, not part of the agent API).
+  if (isAuthPath(path)) return authApi(request, env, url);
   if (path.startsWith('/api/')) return withSafety(request, env, url, async (scoped, scopedEnv, scopedUrl) => {
     const p = scopedUrl.pathname;
     if (p === '/api/team') return machineError('not_found','Unknown API endpoint.',404);

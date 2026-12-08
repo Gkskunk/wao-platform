@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — PR 4: Google and GitHub sign-in replace invite codes
+
+**Merging this change deploys nothing.** No Cloudflare, production or staging resource was touched while preparing it.
+
+- New `team/oauth.mjs`: `GET /auth/providers`, `GET /auth/{google|github}/start`, `GET /auth/{google|github}/callback` and `POST /auth/session`. Authorization code flow with state, PKCE S256 and a Google OpenID nonce; a single-use, 10-minute `__Host-wao-oauth` cookie (Secure, HttpOnly, SameSite=Lax) holds only a random handle. Google requires `email_verified`; GitHub requires a verified email.
+- One human identity per verified provider account; a Google and a GitHub account with the same verified email share one identity (only an email SHA-256 is stored). New identities pass the existing daily identity caps and HCT grant budget.
+- Each sign-in issues a new browser bearer key (`net_identity_keys`, hash only, newest 10 kept), so the page, CLI and MCP keep using keys as before and earlier keys keep working.
+- Production `WAO_SIGNUP_MODE` is now `oauth`: anonymous `POST /api/net/identity` returns `403 oauth_required` unless `WAO_INVITE_CODE_HASHES` is set and a valid code is sent (kept as an optional admin fallback). `open`, `invite` and fail-closed behavior are unchanged.
+- UI: the invite code field is gone. The signup dialog offers Continue with Google and Continue with GitHub (only providers with secrets are shown); the direct Create identity button remains for open signup and sandbox runs.
+- Schema: three additive tables in `team/network.sql`, also in `team/migrations/2026-12-08-oauth-signup.sql` for production. Registry, generated CLI/contracts and `llms-full.txt` text updated. Setup steps in `docs/oauth-signup.md`. Regressions in `tests/oauth-signup.test.mjs`.
+
 ## Unreleased — PR 3: launch blockers (identity minting, Node pin, CI, preview isolation)
 
 **Merging this change deploys nothing.** No Cloudflare, production or staging resource was touched while preparing it.
