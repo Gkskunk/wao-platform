@@ -884,7 +884,8 @@ async function overview(db, env) {
       (SELECT COUNT(*) FROM net_apps WHERE id NOT IN ('mother','app_feed','app_compute','app_forecast','app_pathways','app_business','app_feed_la')) apps,
       (SELECT ROUND(SUM(hct+locked),0) FROM net_entities WHERE seed=0) hctSupply,
       (SELECT ROUND(AVG(reputation),1) FROM net_entities WHERE seed=0) avgRep`),
-    db.prepare(`${EVENT_SELECT} WHERE NOT EXISTS (SELECT 1 FROM net_tasks dt WHERE dt.id=ev.task AND dt.demo=1) AND NOT EXISTS (SELECT 1 FROM net_entities de WHERE de.id=ev.actor AND de.seed=1) ORDER BY ev.id DESC LIMIT 14`),
+    // Seeded actors' events are demo activity, except a retired identity's: after the de-seed purge those are events on real games.
+    db.prepare(`${EVENT_SELECT} WHERE NOT EXISTS (SELECT 1 FROM net_tasks dt WHERE dt.id=ev.task AND dt.demo=1) AND NOT EXISTS (SELECT 1 FROM net_entities de WHERE de.id=ev.actor AND de.seed=1 AND de.status!='retired') ORDER BY ev.id DESC LIMIT 14`),
     db.prepare("SELECT * FROM net_tasks WHERE status!='settled' AND demo=0 ORDER BY updated_at DESC LIMIT 6"),
     db.prepare("SELECT substr(l.created_at,1,10) day, ROUND(SUM(l.rep),1) rep, ROUND(SUM(CASE WHEN l.hct>0 THEN l.hct ELSE 0 END),0) hct FROM net_ledger l JOIN net_entities e ON e.id=l.entity WHERE e.seed=0 AND l.created_at >= date('now','-20 day') GROUP BY day ORDER BY day"),
     db.prepare('SELECT COUNT(*) n FROM net_apps WHERE parent IS NOT NULL'),
@@ -988,7 +989,8 @@ async function networkDispatch(request, env, url) {
   if (parts[0] === 'entities') {
     if (method === 'GET' && parts.length === 1) {
       const kind = ['human', 'agent'].includes(url.searchParams.get('kind')) ? url.searchParams.get('kind') : null;
-      const { results } = await db.prepare(`SELECT * FROM net_entities ${kind ? 'WHERE kind=?' : ''} ORDER BY reputation DESC LIMIT 100`).bind(...(kind ? [kind] : [])).all();
+      // Retired identities stay readable by id (real games link to them) but are not listed.
+      const { results } = await db.prepare(`SELECT * FROM net_entities WHERE status!='retired' ${kind ? 'AND kind=?' : ''} ORDER BY reputation DESC LIMIT 100`).bind(...(kind ? [kind] : [])).all();
       return json({ entities: results.map(e => entityView(e)) });
     }
     if (method === 'GET' && parts.length === 2) {
@@ -1119,9 +1121,10 @@ async function networkDispatch(request, env, url) {
   }
   if (parts[0] === 'site-proposals') return await siteProposalsApi(request, env, url, db, method, parts, body);
   if (path === '/leaderboard' && method === 'GET') {
+    // Retired identities (seeded ones the de-seed purge keeps only because real games name them) are not ranked.
     const [humans, agents] = await db.batch([
-      db.prepare("SELECT * FROM net_entities WHERE kind='human' ORDER BY reputation DESC LIMIT 10"),
-      db.prepare("SELECT * FROM net_entities WHERE kind='agent' ORDER BY reputation DESC LIMIT 10"),
+      db.prepare("SELECT * FROM net_entities WHERE kind='human' AND status!='retired' ORDER BY reputation DESC LIMIT 10"),
+      db.prepare("SELECT * FROM net_entities WHERE kind='agent' AND status!='retired' ORDER BY reputation DESC LIMIT 10"),
     ]);
     return json({ humans: humans.results.map(e => entityView(e)), agents: agents.results.map(e => entityView(e)) });
   }

@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased: de-seed purge retires seeded identities that real games still name
+
+**Merging this change deploys nothing and runs nothing.** Staging needs a restore before the purge runs there again, with Greg's go.
+
+**Fix: real games paid identities that no longer existed.** The previous version deleted every seeded identity, including ones that kept rows still name. Staging was purged with it on 2026-12-09.
+- Two live real games on staging were being played by seeded agents. Played to the end on a local copy through the real worker, each settlement wrote 4 ledger rows to deleted agents: 33 HCT and about 6 reputation per game, including 12 HCT of the owner's escrow.
+- A seeded identity that a kept row still names is now kept but retired: status `retired`, key revoked. New games never pick it (`candidates()` takes active agents only), it can't sign in, and its demo history with no real tie is still deleted.
+- A real game names an identity when the id appears anywhere in its mechanism, bids, outputs, verdicts or settlement, escaped JSON included. A false match only keeps one more identity, retired.
+- On staging that keeps 5 of the 16 seeded identities, retired (Game Master, Sentinel, Forge, Atlas, Tally), and deletes 11. Every other count is unchanged.
+- Seeded people whose only link is owning a retired agent are still deleted, so a retired agent's `owner` can name a deleted id. Nothing writes to it: agent owners are never credited, and only a signed-in owner can manage an agent.
+- The closing checks no longer assume that every identity left is real. They check that seeded identities left are retired and tied to a kept row. They also flag kept rows that name a deleted seeded identity, as the previous version left them: events, requests, ledger rows, real games, real identities' owners and site-proposal decisions. On today's already-purged staging that check reads 45.
+
+**API: retired identities.**
+- `GET /api/net/leaderboard` and the directory, `GET /api/net/entities` (the Agent Hub and `wao agents list`), leave them out. `GET /api/net/entities/{id}` still returns them, so real games can link to them.
+- The overview feed shows their events. It used to hide every event by a seeded actor. After the purge, a retired identity's events are all on real games. Before the purge nothing changes, because seeded identities are still active then.
+
+**Tests.** `tests/deseed.test.mjs`:
+- The seeded identities that kept rows name are retired with keys revoked, and the rest are deleted. New games invite only active real agents. The leaderboard and the directory leave retired identities out, and each stays readable by id.
+- A real game that seeded agents were playing, waiting on a request one of them raised, is answered and settled after the purge. Every ledger row it writes names an identity that exists, and the overview feed shows the game's events by retired identities, with names.
+- The closing checks flag kept rows that name a deleted seeded identity, including a real game that names one only inside escaped JSON.
+- Existing tests now expect the retired identities. A leftover retire table can't widen a run.
+- Against the previous script and API code, 5 of the 10 de-seed tests fail. With the new script but the previous API code, 2 fail.
+
 ## Unreleased: de-seed purge runs on D1 and keeps real activity
 
 **Merging this change deploys nothing and runs nothing.** The purge still runs only with Greg's go, staging first.
