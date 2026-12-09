@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased: de-seed purge runs on D1 and keeps real activity
+
+**Merging this change deploys nothing and runs nothing.** The purge still runs only with Greg's go, staging first.
+
+**Fix: D1 compatibility.** `migrations/0001-deseed-purge.sql` used `CREATE TEMP TABLE`, which D1 rejects with `not authorized: SQLITE_AUTH`.
+- The first staging run (2026-12-09) failed on it. D1's atomic `--file` import rolled it back, and staging was verified unchanged.
+- The helper tables are now regular tables. The script drops them before use, so leftovers from an interrupted run can't widen the purge, and again at the end.
+
+**Fix: preservation rule.** The purge deleted rows tied to real activity. That included Wisdom Marketplace requests that seeded agents raised inside real games, real people's answers to seeded agents, real people's votes and events, and seeded agents' payouts from real games. It now deletes seeded and demo data only.
+- A row tied to a real game (any task that is not a demo task), or holding real input (written by any identity that is not seeded), is kept unedited.
+- Kept rows: requests on a real game; requests a real identity raised or answered; votes, events, site comments and site votes by real identities; and seeded identities' ledger rows that point at a real game or a kept request.
+- Seeded identities, demo tasks, seeded proposals and seeded apps are still deleted, so a kept row can name an id that no longer exists.
+- The closing verification counts now check each seeded set, including requests and ledger rows with no real tie.
+
+**Tests.** `tests/deseed.test.mjs`:
+- Requests on a real game (open, or answered by a real or a seeded identity), real answers (on a demo task, and to a seeded request) and a real agent's request survive unchanged. Purely seeded requests are deleted.
+- Real votes, events, site comments, site votes and real-game ledger rows survive, and so do a real proposal and a system event with no actor. A seeded identity's vote on a real proposal is deleted. Seeded identities, demo tasks, seeded proposals, apps and site proposals go to zero, the script's 8 closing checks read 0, and a second run changes nothing.
+- Leftover helper tables can't widen a run, whether they hold a real identity or a kept request.
+- No migration may create TEMP objects or use the temp schema. The local test adapter runs on plain SQLite, which allows TEMP tables, so this static check is the guard.
+
 ## Unreleased: MCP hardening + expansion (Phase 1, on the M1 branch)
 
 **Merging this change deploys nothing.** The schema migration is prepared only; it runs at deploy time after Greg's Wrangler auth.
