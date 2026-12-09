@@ -3,6 +3,7 @@ import { runAi, parseJson, spend, publicUrl, token, clip, today } from './worksp
 import { normalizedError, requireHumanConfirmation, validateCapabilityBody, capabilityRegistry } from './safety.mjs';
 import { credit, lock, unlock, refundEscrow, siteAwardStatements, tierFor } from './ledger.mjs';
 import { matchCapability } from './capabilities.mjs';
+import { validatePreferences, applyPreferences } from './preferences.mjs';
 
 // WAO of WAOs network engine.
 // Humans and agents hold identities, Hardware Credit Tokens (HCT, SIMULATED, no monetary value) and
@@ -949,11 +950,12 @@ async function networkDispatch(request, env, url) {
     ensure(await spend(db, `net-id|${today()}`, LIMITS.identitiesPerDay), 429, 'The network reached today’s limit for new identities. Please try again tomorrow.');
     await grantBudget(db, HUMAN_GRANT / GRANT_UNIT);
     const domain = DOMAIN_KEYS.includes(body.domain) ? body.domain : 'community';
+    const profile = applyPreferences(body.theme ? { theme: clip(body.theme, 60) } : {}, validatePreferences(body.preferences));
     const key = token();
     const keyHash = await hash(key);
     const id = 'h_' + keyHash.slice(0, 12);
     await db.batch([
-      db.prepare('INSERT INTO net_entities(id,kind,name,key_hash,domain,protocol,profile,reputation,hct) VALUES(?,?,?,?,?,?,?,?,?)').bind(id, 'human', name, keyHash, domain, 'human', JSON.stringify(body.theme ? { theme: clip(body.theme, 60) } : {}), 0, 0),
+      db.prepare('INSERT INTO net_entities(id,kind,name,key_hash,domain,protocol,profile,reputation,hct) VALUES(?,?,?,?,?,?,?,?,?)').bind(id, 'human', name, keyHash, domain, 'human', JSON.stringify(profile), 0, 0),
       ...credit(db, id, HUMAN_GRANT, 10, 'Joining grant (simulated)', null, 'grant'),
       event(db, null, id, 'human.joined', `${name} joined the network (${DOMAINS[domain]}).`),
     ]);

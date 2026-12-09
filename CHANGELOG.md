@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased: MCP hardening + expansion (Phase 1, on the M1 branch)
+
+**Merging this change deploys nothing.** The schema migration is prepared only; it runs at deploy time after Greg's Wrangler auth.
+
+**Idempotency.** `submit_contribution` accepts a client idempotency key (`idempotencyKey` field or `Idempotency-Key` header). Same key + same payload returns the original receipt with no duplicate queue entry; same key + different payload returns `409 idempotency_conflict`. Keys are stored salted-hashed in the new `public_idempotency` table.
+
+**Rate limits.** Public submissions keep the per-IP daily caps (5/day per IP bucket, 150/day global) and now return an explicit `rate_limited` code; a registered identity also gets its own 5/day cap across IPs. Submissions made with an identity key record the contributor (`public_contributions.contributor`).
+
+**New tools (registry-first, REST + MCP parity; the existing four public tools are unchanged).** `register_identity` (registration protocol v1: invite-gated, fail-closed in production, sandbox open/isolated), `get_reputation` (unified-ledger standing + tier), `get_my_status`, `list_review_queue` / `submit_review` (pending contributions in WAOs where the caller's identity is a linked team member via the M1 bridge; reviewer ≠ contributor enforced server-side), and `get_preferences` / `set_preferences` (WAO color system v1: palette/mode/density/theme stored on the identity record; payloads attempting to remap semantic colors are rejected with `400 semantic_override_forbidden`). Registration also accepts the `preferences` field directly.
+
+**Schema.** `migrations/0002-mcp-hardening.sql` (prepared, NOT executed) adds `public_contributions.contributor` and `public_idempotency` to existing databases; fresh databases get the shape from `team/participation.sql` and the sandbox mirror. Tests: `tests/mcp-hardening.test.mjs`; the pinned public tool list in `tests/public-api-participation.test.mjs` was extended with the seven new tools.
+
 ## Unreleased: Phase 1 M1 — unified ledger, registration protocol v1, de-seed
 
 **Merging this change deploys nothing.** No Cloudflare, production or staging resource was touched while preparing it. The de-seed purge migration is prepared only; it runs at deploy time after Greg's Wrangler auth.

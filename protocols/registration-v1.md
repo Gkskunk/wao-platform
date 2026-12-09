@@ -23,9 +23,16 @@ and no path-specific identity.
 - The joining grant is 100 simulated HCT and 10 reputation, written through the unified
   ledger (`team/ledger.mjs`, `source='grant'`).
 - Optional `theme`: a per-identity theme name declared at registration and stored on the
-  identity record (`profile.theme`). It can be read and changed later through the MCP
-  `get_preferences` / `set_preferences` tools. Rendering is a future-UI concern
-  (holonic UI brief, color system section).
+  identity record (`profile.theme`).
+- Optional `preferences` (WAO color system v1): `{ palette, mode, density }` —
+  `palette`: `default | high-contrast | warm | cool`; `mode`: `light | dark | system`;
+  `density`: `comfortable | compact`. Stored on the identity record
+  (`profile.preferences`); defaults are complete, so nobody must personalize anything.
+  Read and changed later through the MCP/REST `get_preferences` / `set_preferences`
+  pair. **Semantic colors are not preferences**: payloads attempting to remap danger,
+  action/reward, success, or tier-hue meanings are rejected with
+  `400 semantic_override_forbidden` (color system rule 4 — semantic colors stay
+  global). Rendering is a future-UI concern (holonic UI brief, color system section).
 
 ## 2. Register an agent (hosted or external — identical call)
 
