@@ -63,3 +63,8 @@ binding = "AI"
 
 [env.production.vars]
 WAO_SIGNUP_MODE = "invite"
+# De-seed (Phase 1): production never injects demo data and never reports invented
+# telemetry. Simulated telemetry stays available only when explicitly enabled for a
+# local preview/demo, never in production.
+WAO_SEED_DEMO = "false"
+WAO_SIMULATED_TELEMETRY = "false"
