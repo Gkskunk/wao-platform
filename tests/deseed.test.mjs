@@ -7,15 +7,29 @@ import { networkApi } from '../team/network.mjs';
 
 // De-seed (Phase 1): a fresh boot carries no synthetic records, the overview reports only
 // real data, simulated telemetry is opt-in, and the prepared purge script removes exactly
-// the demo set from a local database while preserving real records.
-const HELPER_TABLES = "SELECT COUNT(*) n FROM sqlite_master WHERE name IN ('deseed_entities','deseed_tasks','deseed_real','deseed_hitl')";
+// the demo set from a local database while preserving real records. Seeded identities that
+// kept rows still name are kept but retired, so real games never pay identities that are gone.
+const HELPER_TABLES = "SELECT COUNT(*) n FROM sqlite_master WHERE name IN ('deseed_entities','deseed_tasks','deseed_real','deseed_hitl','deseed_retire')";
 const PURGE = readFileSync(new URL('../migrations/0001-deseed-purge.sql', import.meta.url), 'utf8');
 const NET_TABLES = ['net_entities', 'net_tasks', 'net_hitl', 'net_votes', 'net_events', 'net_ledger', 'net_proposals', 'net_apps', 'net_site_proposals', 'net_site_comments', 'net_site_votes'];
+// The seeded identities that addRealActivity's kept rows name: retired, not deleted.
+const RETIRED = ['a_atlas', 'a_forge', 'a_gamemaster', 'a_lumen', 'a_sentinel', 'h_diego'];
 const call = async (db, path, extra = {}) => {
   const request = new Request('https://wao.example' + path, { method: 'GET' });
   const response = await networkApi(request, { TEAM_DB: db, AI: createFixtureAI(), ...extra }, new URL(request.url));
   return { status: response.status, data: await response.json() };
 };
+// A write as the browser and CLI send it once a human has confirmed.
+const send = async (db, method, path, body, key) => {
+  const headers = { 'Content-Type': 'application/json', 'X-WAO-Human-Confirmed': 'true', ...(key ? { Authorization: 'Bearer ' + key } : {}) };
+  const request = new Request('https://wao.example' + path, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const response = await networkApi(request, { TEAM_DB: db, AI: createFixtureAI(), WAO_SIGNUP_MODE: 'open' }, new URL(request.url));
+  return { status: response.status, data: await response.json() };
+};
+const checkResults = db => Object.fromEntries(verificationChecks().map(sql => {
+  const { check_name, remaining } = db.sqlite.prepare(sql).get();
+  return [check_name, remaining];
+}));
 const rows = (db, sql) => db.sqlite.prepare(sql).all().map(row => ({ ...row }));
 const snapshot = db => Object.fromEntries(NET_TABLES.map(table => [table, rows(db, `SELECT * FROM ${table} ORDER BY rowid`)]));
 // The purge script's own closing checks: every SELECT after its "-- Verification" comment.
@@ -151,18 +165,20 @@ test('the purge keeps every other row of real activity and zeroes purely seeded 
     { entity: 'a_sentinel', ref: 'req-demo-answered' },
     { entity: 'h_realperson', ref: 'req-demo-answered' },
   ]);
-  // Purely seeded sets are empty: identities, demo tasks, seeded proposals, apps and site proposals.
-  assert.deepEqual(rows(db, 'SELECT id FROM net_entities ORDER BY id'), [{ id: 'a_realagent' }, { id: 'h_realperson' }]);
+  // Seeded identities that kept rows name stay, retired. Every other seeded identity is gone, and
+  // so are demo tasks, seeded proposals, apps and site proposals.
+  assert.deepEqual(rows(db, 'SELECT id, status FROM net_entities ORDER BY id'), [
+    { id: 'a_atlas', status: 'retired' }, { id: 'a_forge', status: 'retired' }, { id: 'a_gamemaster', status: 'retired' },
+    { id: 'a_lumen', status: 'retired' }, { id: 'a_realagent', status: 'active' }, { id: 'a_sentinel', status: 'retired' },
+    { id: 'h_diego', status: 'retired' }, { id: 'h_realperson', status: 'active' },
+  ]);
   assert.deepEqual(rows(db, 'SELECT id FROM net_tasks'), [{ id: 't-real' }]);
   assert.deepEqual(rows(db, 'SELECT id FROM net_proposals'), [{ id: 'p-real' }]);
   for (const table of ['net_apps', 'net_site_proposals']) assert.equal(seedRows(table), 0, table);
   // The script's own closing checks all read 0, and its helper tables are gone.
-  const checks = verificationChecks();
-  assert.equal(checks.length, 8);
-  for (const sql of checks) {
-    const { check_name, remaining } = db.sqlite.prepare(sql).get();
-    assert.equal(remaining, 0, check_name);
-  }
+  const checks = checkResults(db);
+  assert.equal(Object.keys(checks).length, 10);
+  for (const [name, remaining] of Object.entries(checks)) assert.equal(remaining, 0, name);
   assert.equal(db.sqlite.prepare(HELPER_TABLES).get().n, 0);
   // A second run changes nothing.
   const after = snapshot(db);
@@ -179,12 +195,102 @@ test('leftover purge helper tables from an interrupted run cannot widen the next
   // stops part-way. Simulate leftover sets that wrongly hold a real identity and a kept request.
   db.sqlite.exec("CREATE TABLE deseed_entities(id TEXT PRIMARY KEY); INSERT INTO deseed_entities VALUES('h_realperson');");
   db.sqlite.exec("CREATE TABLE deseed_hitl(id TEXT PRIMARY KEY); INSERT INTO deseed_hitl VALUES('req-realgame-open');");
+  // ...and a leftover retire set that wrongly holds a seeded agent nothing real names.
+  db.sqlite.exec("CREATE TABLE deseed_retire(id TEXT PRIMARY KEY); INSERT INTO deseed_retire VALUES('a_orchid');");
   await db.exec(readFileSync(new URL('../migrations/0001-deseed-purge.sql', import.meta.url), 'utf8'));
   const count = sql => db.sqlite.prepare(sql).get().n;
   assert.equal(count("SELECT COUNT(*) n FROM net_entities WHERE id='h_realperson'"), 1);
   assert.equal(count("SELECT COUNT(*) n FROM net_hitl WHERE id='req-realgame-open'"), 1);
-  assert.equal(count('SELECT COUNT(*) n FROM net_entities WHERE seed=1'), 0);
+  // Only the seeded agent the kept request names stays, retired.
+  assert.deepEqual(rows(db, 'SELECT id, status FROM net_entities WHERE seed=1'), [{ id: 'a_atlas', status: 'retired' }]);
   assert.equal(count(HELPER_TABLES), 0);
+});
+
+test('the purge retires the seeded identities kept rows name; new games skip them and the leaderboard leaves them out (local DB only)', async t => {
+  const db = createD1(); await seedD1(db); t.after(() => db.close());
+  addRealActivity(db);
+  await db.exec(PURGE);
+  const retired = rows(db, "SELECT id, key_revoked_at IS NOT NULL AS revoked FROM net_entities WHERE status='retired' ORDER BY id");
+  assert.deepEqual(retired.map(r => r.id), RETIRED);
+  assert.ok(retired.every(r => r.revoked === 1), 'retired identities cannot sign in');
+  assert.deepEqual(rows(db, "SELECT id FROM net_entities WHERE id IN ('a_quorum','a_redline','a_sage','a_tally','a_orchid','h_maya','h_priya','h_aisha','h_jordan','h_demo')"), [],
+    'seeded identities no kept row names are deleted');
+  // A new game invites active real agents only.
+  const owner = await send(db, 'POST', '/api/net/identity', { name: 'Real game owner', domain: 'technical' });
+  assert.equal(owner.status, 201, JSON.stringify(owner.data));
+  const agent = await send(db, 'POST', '/api/net/agents', { name: 'Second real agent', mode: 'native', template: 'researcher', domain: 'technical' }, owner.data.key);
+  assert.equal(agent.status, 201, JSON.stringify(agent.data));
+  const game = await send(db, 'POST', '/api/net/tasks', { title: 'A new game after the purge', description: 'Check that only active real agents are invited to new games.', bounty: 20 }, owner.data.key);
+  assert.equal(game.status, 201, JSON.stringify(game.data));
+  const designed = await send(db, 'POST', `/api/net/tasks/${game.data.id}/advance`, {}, owner.data.key);
+  assert.equal(designed.data.status, 'designed', JSON.stringify(designed.data));
+  const invited = rows(db, `SELECT DISTINCT actor FROM net_events WHERE task='${game.data.id}' AND type='game.invited'`).map(r => r.actor);
+  assert.ok(invited.length > 0 && invited.every(id => ['a_realagent', agent.data.agent.id].includes(id)), 'invited: ' + invited);
+  // Rankings leave retired identities out.
+  const board = await call(db, '/api/net/leaderboard');
+  const ranked = [...board.data.humans, ...board.data.agents].map(e => e.id);
+  assert.ok(ranked.includes('h_realperson') && ranked.includes('a_realagent'), 'ranked: ' + ranked);
+  assert.deepEqual(ranked.filter(id => RETIRED.includes(id)), []);
+  // The directory leaves them out too, but each stays readable by id for the real games that name it.
+  const listed = (await call(db, '/api/net/entities')).data.entities.map(e => e.id);
+  const listedAgents = (await call(db, '/api/net/entities?kind=agent')).data.entities.map(e => e.id);
+  assert.ok(listed.includes('h_realperson') && listedAgents.includes('a_realagent'), 'listed: ' + listed);
+  assert.deepEqual([...listed, ...listedAgents].filter(id => RETIRED.includes(id)), []);
+  const forge = await call(db, '/api/net/entities/a_forge');
+  assert.equal(forge.status, 200);
+  assert.equal(forge.data.entity.status, 'retired');
+});
+
+test('a real game seeded agents were playing still answers and settles after the purge, paying only identities that exist (local DB only)', async t => {
+  const db = createD1(); await seedD1(db); t.after(() => db.close());
+  const owner = (await send(db, 'POST', '/api/net/identity', { name: 'Game owner', domain: 'technical' })).data;
+  const answerer = (await send(db, 'POST', '/api/net/identity', { name: 'Answering person', domain: 'technical' })).data;
+  const game = (await send(db, 'POST', '/api/net/tasks', { title: 'A real game before the purge', description: 'Seeded agents play this real game before the de-seed purge runs.', bounty: 20 }, owner.key)).data;
+  for (const expected of ['designed', 'committed', 'executed']) {
+    const step = await send(db, 'POST', `/api/net/tasks/${game.id}/advance`, {}, owner.key);
+    assert.equal(step.data.status, expected, JSON.stringify(step.data));
+  }
+  const players = rows(db, `SELECT DISTINCT actor FROM net_events WHERE task='${game.id}' AND type='game.commit' ORDER BY actor`).map(r => r.actor);
+  const seeded = rows(db, 'SELECT id FROM net_entities WHERE seed=1').map(r => r.id);
+  assert.ok(players.length >= 2 && players.every(id => seeded.includes(id)), 'seeded agents are playing: ' + players);
+  // As on staging on 2026-12-09: a playing agent asked the Wisdom Marketplace, and the game waits on the answer.
+  db.sqlite.prepare("INSERT INTO net_hitl(id,task,agent,domain,title,prompt,status) VALUES('req-live',?,?,'technical','Live request','A question for a human about this game','open')").run(game.id, players[0]);
+  db.sqlite.prepare("UPDATE net_tasks SET status='escalated' WHERE id=?").run(game.id);
+  await db.exec(PURGE);
+  assert.deepEqual(rows(db, `SELECT id, status FROM net_entities WHERE id IN (${players.map(id => `'${id}'`).join(',')}) ORDER BY id`),
+    players.map(id => ({ id, status: 'retired' })));
+  const mark = db.sqlite.prepare('SELECT COALESCE(MAX(rowid), 0) m FROM net_ledger').get().m;
+  const answer = await send(db, 'POST', '/api/net/hitl/req-live/respond', { response: 'Check the source figures first, then flag any gaps before acting on them.' }, answerer.key);
+  assert.equal(answer.status, 200, JSON.stringify(answer.data));
+  for (const expected of ['verified', 'settled']) {
+    const step = await send(db, 'POST', `/api/net/tasks/${game.id}/advance`, {}, owner.key);
+    assert.equal(step.data.status, expected, JSON.stringify(step.data));
+  }
+  // Every credit lands on an identity that exists: no ledger row names a deleted agent.
+  assert.deepEqual(rows(db, `SELECT entity, reason FROM net_ledger WHERE rowid > ${mark} AND entity NOT IN (SELECT id FROM net_entities)`), []);
+  const settled = rows(db, `SELECT DISTINCT entity FROM net_ledger WHERE rowid > ${mark} AND reason LIKE 'Task settlement%'`).map(r => r.entity);
+  assert.ok(settled.length > 0 && settled.every(id => players.includes(id)), 'settlement paid: ' + settled);
+  assert.equal(rows(db, `SELECT 1 FROM net_ledger WHERE rowid > ${mark} AND entity='${players[0]}' AND ref='req-live'`).length, 1,
+    'the agent that asked is credited for escalating');
+  // The overview feed still shows the game's events by retired identities, with their names.
+  const feed = (await call(db, '/api/net/overview')).data.recent.filter(e => e.task === game.id);
+  const byRetired = feed.filter(e => e.actor === 'a_gamemaster' || players.includes(e.actor));
+  assert.ok(byRetired.length > 0 && byRetired.every(e => e.actorName), JSON.stringify(feed.map(e => [e.actor, e.type, e.actorName])));
+});
+
+test('the closing checks flag kept rows that name a deleted seeded identity, as the previous version left them (local DB only)', async t => {
+  const db = createD1(); await seedD1(db); t.after(() => db.close());
+  addRealActivity(db);
+  // A real game that names a seeded agent only inside escaped JSON text.
+  db.sqlite.prepare("UPDATE net_tasks SET outputs=? WHERE id='t-real'").run(JSON.stringify({ log: JSON.stringify({ a_sage: 'reviewed' }) }));
+  await db.exec(PURGE);
+  assert.equal(rows(db, "SELECT status FROM net_entities WHERE id='a_sage'")[0]?.status, 'retired');
+  assert.ok(Object.values(checkResults(db)).every(n => n === 0));
+  // The previous version deleted every seeded identity, so kept rows named identities that were gone.
+  db.sqlite.prepare("DELETE FROM net_entities WHERE id='a_sage'").run();
+  assert.equal(checkResults(db).kept_rows_naming_deleted_identities, 1, 'a real game names a deleted identity');
+  db.sqlite.prepare("DELETE FROM net_entities WHERE id IN ('a_atlas','a_forge')").run();
+  assert.ok(checkResults(db).kept_rows_naming_deleted_identities > 1);
 });
 
 test('migrations create no TEMP objects, which D1 rejects with SQLITE_AUTH', () => {

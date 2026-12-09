@@ -1,11 +1,19 @@
 # Audit outcome tracking
 
-## De-seed purge D1 fix and preservation rule — December 9, 2026 (purge not run anywhere)
+## De-seed purge retires seeded identities that real games name — December 9, 2026 (not run anywhere yet)
+
+- [x] The staging run of the previous version deleted the seeded agents still playing 2 live real games. Played locally through the real worker, each of those games settled by crediting 33 HCT to deleted agents.
+- [x] The purge now keeps every seeded identity that a kept row names, retired: status `retired`, key revoked. New games never pick them, and the leaderboard and the directory leave them out. The overview feed still shows their events on real games. Regression tests added. The local tests pass, and so does a run on D1's engine locally (`wrangler d1 execute --local`).
+- [ ] Greg: after merge, deploy main to staging before the rerun, so the leaderboard, directory and overview changes are live when the purge retires the Game Master.
+- [ ] Greg: before restoring, check what was written to staging since the 2026-12-09 purge. A restore discards every later write. The bookmark moved from `00000014-…` to `00000018-…`, yet every table counted after the purge has the same row count, and read-only queries don't move it. Sessions, rate limits, approvals, idempotency records, sandbox runs, search chunks, site proposals, team-room work and contribution settings were not counted.
+- [ ] Greg: restore staging to the Time Travel bookmark taken just before the 2026-12-09 purge, then rerun: fresh dry-run counts, a new bookmark, the purge, the 10 verification counts and the staging endpoint checks.
+- [ ] Greg: run the production purge only after staging looks good, with a backup first, as part of the Phase 1 production rollout.
+
+## De-seed purge D1 fix and preservation rule — December 9, 2026 (run on staging, superseded)
 
 - [x] `migrations/0001-deseed-purge.sql` no longer uses TEMP tables, which D1 rejects. The failed first staging run was rolled back, and staging is unchanged.
 - [x] The purge deletes seeded and demo data only. It keeps every row tied to a real game or written by a real identity. Regression tests added. The local tests pass, and so does a run on D1's engine locally (`wrangler d1 execute --local`).
-- [ ] Greg: after merge, run the purge on staging: dry-run counts, a Time Travel bookmark, the purge, the verification counts, then the staging endpoint checks. The dry run should list the requests on real games and the real answers among the kept rows. It should also count non-demo games owned by a seeded identity, which the purge treats as demo; stop if there are any.
-- [ ] Greg: run the production purge only after staging looks good, with a backup first, as part of the Phase 1 production rollout.
+- [x] Greg: after merge, run the purge on staging. Done 2026-12-09: all 8 checks read 0, and the requests on real games and the real answers survived. That run deleted seeded identities real games still name; see the section above.
 
 ## Site change proposals — December 8, 2026 (not deployed)
 
