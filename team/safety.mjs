@@ -1,3 +1,4 @@
+import { issuedKeyEntity } from './identity-keys.mjs';
 import { bodyOf, hash, json } from './http.mjs';
 import { initializeSafety, purgeExpired, scopeSandbox, sandboxDatabase, sandboxMember, purgeRun, safetyFailure, SANDBOX_TTL } from './sandbox-db.mjs';
 
@@ -71,7 +72,8 @@ async function authenticate(request, db, capability, path) {
   }
   const entity = await db.prepare('SELECT id,kind,owner FROM net_entities WHERE key_hash=?').bind(keyHash).first();
   const app = !entity && await db.prepare('SELECT id,owner FROM net_apps WHERE key_hash=?').bind(keyHash).first();
-  const actor = entity || (app ? { id: app.owner, owner: app.owner, kind: 'app' } : null);
+  const issued = !entity && !app && await issuedKeyEntity(db, keyHash);
+  const actor = entity || (app ? { id: app.owner, owner: app.owner, kind: 'app' } : null) || (issued ? { id: issued.id, kind: issued.kind, owner: issued.owner } : null);
   if (!actor) throw safetyFailure(401, 'unauthorized', 'Identity not found for this key in this namespace.');
   if (Array.isArray(auth) && !auth.includes(actor.kind)) throw safetyFailure(403, 'forbidden', 'This identity kind is not allowed for this action.');
   if (['human', 'agent', 'app'].includes(auth) && actor.kind !== auth) throw safetyFailure(403, 'forbidden', `This action requires ${auth} authentication.`);

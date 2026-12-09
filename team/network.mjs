@@ -1,5 +1,6 @@
 import { Problem, ensure, json, hash, bodyOf } from './http.mjs';
 import { runAi, parseJson, spend, publicUrl, token, clip, today } from './workspaces.mjs';
+import { issuedKeyEntity } from './identity-keys.mjs';
 import { normalizedError, requireHumanConfirmation, validateCapabilityBody, capabilityRegistry } from './safety.mjs';
 
 // WAO of WAOs network engine.
@@ -82,7 +83,8 @@ async function who(request, db) {
   if (entity) return entity;
   const app = await db.prepare('SELECT * FROM net_apps WHERE key_hash=?').bind(keyHash).first();
   if (app) return { id: app.owner, appId: app.id, kind: 'app', name: app.name };
-  return null;
+  // Keys issued by Google or GitHub sign-in (one per browser) authenticate as their human identity.
+  return issuedKeyEntity(db, keyHash);
 }
 async function need(request, db, kind) {
   const actor = await who(request, db);
@@ -104,20 +106,97 @@ async function grantBudget(db, units) {
   ensure(await spendUnits(db, `net-grant|${today()}`, units, LIMITS.grantUnitsPerDay), 429,
     'The network reached today’s limit for new simulated HCT grants. Please try again tomorrow.', { code: 'grant_limit' });
 }
-// Production identity creation is invite-only unless WAO_SIGNUP_MODE is explicitly "open". Unknown or
-// missing modes fail closed. Sandbox runs (env.WAO_SANDBOX) hold isolated, test-only HCT and skip the gate.
+// Anonymous identity creation (POST /api/net/identity) by signup mode, failing closed on unknown modes:
+//   open   - anyone may create an identity (local dev and shared staging only).
+//   oauth  - production default: identities come from Google or GitHub sign-in (team/oauth.mjs). Anonymous
+//            creation is refused unless WAO_INVITE_CODE_HASHES is set and a valid invite code is sent, which
+//            keeps invite codes as an optional admin fallback for headless or CLI-only signups.
+//   invite - legacy: every anonymous signup needs a valid invite code.
+// Sandbox runs (env.WAO_SANDBOX) hold isolated, test-only HCT and skip the gate.
 // WAO_INVITE_CODE_HASHES is a comma-separated list of SHA-256 hex digests of invite codes (set as a secret);
 // raw invite codes never live in configuration or source.
 async function signupGate(request, env, body) {
   if (env.WAO_SANDBOX) return;
   if (env.WAO_SIGNUP_MODE === 'open') return;
   const allowed = String(env.WAO_INVITE_CODE_HASHES ?? '').split(',').map(h => h.trim().toLowerCase()).filter(h => /^[0-9a-f]{64}$/.test(h));
-  ensure(allowed.length, 503, 'New identities are invite-only, and invites are not open yet.', { code: 'signup_closed' });
   const code = String(body?.invite ?? request.headers.get('X-WAO-Invite') ?? '').trim();
-  ensure(code, 403, 'An invite code is required to create an identity.', { code: 'invite_required' });
+  if (env.WAO_SIGNUP_MODE === 'oauth') {
+    ensure(allowed.length && code, 403, 'Create your identity by signing in with Google or GitHub on the network page (/#/net).', { code: 'oauth_required' });
+  } else {
+    ensure(env.WAO_SIGNUP_MODE === 'invite' && allowed.length, 503, 'New identities are invite-only, and invites are not open yet.', { code: 'signup_closed' });
+    ensure(code, 403, 'An invite code is required to create an identity.', { code: 'invite_required' });
+  }
   const digest = await hash(code);
   ensure(allowed.includes(digest), 403, 'That invite code is not valid.', { code: 'invite_invalid' });
   ensure(await spend(env.TEAM_DB, `net-invite|${today()}|${digest.slice(0, 16)}`, LIMITS.invitesPerCodePerDay), 429, 'This invite code reached today’s limit. Please try again tomorrow.');
+}
+// Network-wide Sybil bounds shared by every way of creating a human identity (anonymous or OAuth).
+async function humanBudget(request, db) {
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
+  ensure(await spend(db, `net-id|${today()}|${ip}`, LIMITS.identitiesPerIp), 429, 'Too many identities from this network today.');
+  ensure(await spend(db, `net-id|${today()}`, LIMITS.identitiesPerDay), 429, 'The network reached today’s limit for new identities. Please try again tomorrow.');
+  await grantBudget(db, HUMAN_GRANT / GRANT_UNIT);
+}
+// Inserts a human identity with its joining grant. `extra` statements (such as an OAuth account link)
+// run in the same batch, so the identity and its link are created together or not at all.
+function humanWrites(db, { id, name, keyHash, domain }, extra = []) {
+  return [
+    db.prepare('INSERT INTO net_entities(id,kind,name,key_hash,domain,protocol,reputation,hct) VALUES(?,?,?,?,?,?,?,?)').bind(id, 'human', name, keyHash, domain, 'human', 10, HUMAN_GRANT),
+    ...extra,
+    db.prepare('INSERT INTO net_ledger(entity,hct,rep,reason) VALUES(?,?,?,?)').bind(id, HUMAN_GRANT, 10, 'Joining grant (simulated)'),
+    event(db, null, id, 'human.joined', `${name} joined the network (${DOMAINS[domain]}).`),
+  ];
+}
+const MAX_ISSUED_KEYS = 10;
+// Issues a new bearer key for a human identity (shown once to the caller) and keeps the newest 10.
+export async function issueIdentityKey(db, entityId, label = '') {
+  const key = token();
+  const keyHash = await hash(key);
+  await db.batch([
+    db.prepare('INSERT INTO net_identity_keys(key_hash,entity,label) VALUES(?,?,?)').bind(keyHash, entityId, clip(label, 40)),
+    db.prepare('DELETE FROM net_identity_keys WHERE entity=? AND key_hash NOT IN (SELECT key_hash FROM net_identity_keys WHERE entity=? ORDER BY created_at DESC, rowid DESC LIMIT ?)').bind(entityId, entityId, MAX_ISSUED_KEYS),
+  ]);
+  return key;
+}
+const PROVIDER_LABELS = { google: 'Google', github: 'GitHub' };
+export const emailHash = email => hash(String(email ?? '').trim().toLowerCase());
+// Looks up the identity for a verified Google or GitHub account without creating anything.
+// account: { provider: 'google'|'github', subject, emailHash }. Returns { entity } for a linked account,
+// { conflict: provider } when another provider account with the same verified email already holds an
+// identity (never linked silently: that would hand the identity to whoever controls the email at the
+// other provider), or {} for a new person.
+export async function findOAuthIdentity(db, account) {
+  ensure(PROVIDER_LABELS[account?.provider] && account.subject && account.emailHash, 400, 'The sign-in provider returned no verified account.', { code: 'unverified_account' });
+  const linked = await db.prepare("SELECT e.* FROM net_oauth_accounts a JOIN net_entities e ON e.id=a.entity WHERE a.provider=? AND a.subject=? AND e.kind='human'").bind(account.provider, String(account.subject)).first();
+  if (linked) {
+    await db.prepare('UPDATE net_oauth_accounts SET last_login_at=CURRENT_TIMESTAMP WHERE provider=? AND subject=?').bind(account.provider, String(account.subject)).run();
+    return { entity: linked };
+  }
+  const other = await db.prepare('SELECT provider FROM net_oauth_accounts WHERE email_hash=? ORDER BY created_at LIMIT 1').bind(account.emailHash).first();
+  return other ? { conflict: other.provider } : {};
+}
+// Creates the human identity for a verified account that findOAuthIdentity reported as new. It passes the
+// same daily caps and HCT grant budget as every signup; the identity and its account link are written in
+// one batch, and the unique (provider, subject) key stops a second identity for the same account.
+export async function createOAuthIdentity(request, db, account, wanted = {}) {
+  let name = clip(wanted.name, 50);
+  if (name.length < 2) name = clip(account.name, 50);
+  if (name.length < 2) name = 'WAO member';
+  const domain = DOMAIN_KEYS.includes(wanted.domain) ? wanted.domain : 'community';
+  await humanBudget(request, db);
+  // The identity's original key is never shown: OAuth identities authenticate with keys issued at sign-in.
+  const keyHash = await hash(token());
+  const id = 'h_' + keyHash.slice(0, 12);
+  await db.batch(humanWrites(db, { id, name, keyHash, domain }, [
+    db.prepare('INSERT INTO net_oauth_accounts(provider,subject,entity,email_hash,last_login_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP)').bind(account.provider, String(account.subject), id, account.emailHash),
+  ]));
+  return db.prepare('SELECT * FROM net_entities WHERE id=?').bind(id).first();
+}
+// Revokes one issued key (sign out on this browser).
+export async function revokeIdentityKey(db, key) {
+  if (!/^[0-9a-f]{64}$/.test(String(key ?? ''))) return false;
+  const result = await db.prepare('DELETE FROM net_identity_keys WHERE key_hash=?').bind(await hash(key)).run();
+  return result.meta.changes > 0;
 }
 async function aiBudget(db, actorId) {
   const day = today();
@@ -903,19 +982,12 @@ async function networkDispatch(request, env, url) {
     const name = clip(body.name, 50);
     ensure(name.length >= 2, 400, 'Enter a display name (2–50 characters).');
     await signupGate(request, env, body);
-    const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
-    ensure(await spend(db, `net-id|${today()}|${ip}`, LIMITS.identitiesPerIp), 429, 'Too many identities from this network today.');
-    ensure(await spend(db, `net-id|${today()}`, LIMITS.identitiesPerDay), 429, 'The network reached today’s limit for new identities. Please try again tomorrow.');
-    await grantBudget(db, HUMAN_GRANT / GRANT_UNIT);
+    await humanBudget(request, db);
     const domain = DOMAIN_KEYS.includes(body.domain) ? body.domain : 'community';
     const key = token();
     const keyHash = await hash(key);
     const id = 'h_' + keyHash.slice(0, 12);
-    await db.batch([
-      db.prepare('INSERT INTO net_entities(id,kind,name,key_hash,domain,protocol,reputation,hct) VALUES(?,?,?,?,?,?,?,?)').bind(id, 'human', name, keyHash, domain, 'human', 10, HUMAN_GRANT),
-      db.prepare('INSERT INTO net_ledger(entity,hct,rep,reason) VALUES(?,?,?,?)').bind(id, HUMAN_GRANT, 10, 'Joining grant (simulated)'),
-      event(db, null, id, 'human.joined', `${name} joined the network (${DOMAINS[domain]}).`),
-    ]);
+    await db.batch(humanWrites(db, { id, name, keyHash, domain }));
     return json({ id, key, fingerprint: keyHash.slice(0, 16) }, 201);
   }
   if (path === '/me' && method === 'GET') {

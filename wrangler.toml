@@ -18,9 +18,12 @@
 # of them. The isolated per-branch preview flow is unchanged and still uses its own
 # generated config on a separate project (see docs/preview-sandbox.md).
 #
-# Identity signup: production is invite-only. WAO_INVITE_CODE_HASHES (SHA-256 hex of
-# each invite code, comma-separated) must be set as an encrypted Pages secret, never
-# in this file. Until it is set, production signup returns 503 signup_closed.
+# Identity signup: production uses Google and GitHub sign-in (WAO_SIGNUP_MODE = "oauth",
+# team/oauth.mjs). Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GITHUB_CLIENT_ID and
+# GITHUB_CLIENT_SECRET as encrypted Pages secrets, never in this file; a provider with no
+# secrets is simply not offered. Anonymous POST /api/net/identity is refused in this mode
+# unless WAO_INVITE_CODE_HASHES (SHA-256 hex of each admin invite code, comma-separated)
+# is also set and a valid code is sent. See docs/oauth-signup.md.
 
 name = "wao-platform-team"
 compatibility_date = "2026-12-01"
@@ -62,4 +65,4 @@ database_id = "67c8120a-c60b-4acd-9d85-25914debdd3e"
 binding = "AI"
 
 [env.production.vars]
-WAO_SIGNUP_MODE = "invite"
+WAO_SIGNUP_MODE = "oauth"
