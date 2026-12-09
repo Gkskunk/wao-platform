@@ -69,7 +69,7 @@ const callTool = (name, args, db) => mcp('tools/call', { name, arguments: args }
 
 test('public tools derive every constraint and required field from the shared capability schema', () => {
   assert.equal(contributionSchema, CAPABILITIES.find(c => c.id === 'public.contributions.submit').requestSchema);
-  assert.deepEqual(publicTools.map(t => t.name), ['list_waos', 'get_wao', 'submit_contribution', 'contribution_status']);
+  assert.deepEqual(publicTools.map(t => t.name), ['list_waos', 'get_wao', 'submit_contribution', 'contribution_status', 'register_identity', 'get_my_status', 'get_reputation', 'get_preferences', 'set_preferences', 'list_review_queue', 'submit_review']);
   for (const capability of CAPABILITIES.filter(c => c.id.startsWith('public.'))) {
     const tool = publicTools.find(t => t._meta.capabilityId === capability.id);
     assert.ok(tool);

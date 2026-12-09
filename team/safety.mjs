@@ -351,7 +351,7 @@ export async function withSafety(request, env, url, handler) {
         if (limits.exceeded) throw Object.assign(safetyFailure(429, 'rate_limited', 'Request rate exceeded. Existing daily and resource limits also apply.'), { retryAfter: limits.reset });
         let scopedEnv = { ...env, WAO_SAFETY_SCOPED: true, WAO_SANDBOX: namespace || null };
         if (namespace) {
-          scoped = await scopeSandbox(env.TEAM_DB, namespace, ownerHash, 'waos_' + (await hash(namespace)).slice(0, 24) + '_', now, membership);
+          scoped = await scopeSandbox(env.TEAM_DB, namespace, ownerHash, 'waos_' + (await hash(namespace)).slice(0, 24) + '_', now, membership, { seedDemo: env.WAO_SEED_DEMO !== 'false' });
           scopedEnv.TEAM_DB = scoped.db;
         }
         if (['/api/net/sandbox/cleanup', '/api/net/sandbox'].includes(url.pathname)) {

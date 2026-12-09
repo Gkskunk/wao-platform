@@ -7,6 +7,7 @@ import { sites } from './sites.mjs';
 import { ensure, json, hash, field, artifactUrl, bodyOf, corsHeaders, problemResponse } from './http.mjs';
 import { workspaceApi, workspaceMcp, isWorkspaceMcpPath } from './workspaces.mjs';
 import { publicParticipation, moderateContribution, managePublicWAO, isParticipationPath } from './participation.mjs';
+import { credit as ledgerCredit } from './ledger.mjs';
 
 const cookieName = '__Host-wao-team';
 const tokenPattern = /^[0-9a-f]{64}$/;
@@ -44,6 +45,39 @@ const proposalDetails = `
  LEFT JOIN team_reviews review ON review.proposal=p.id AND review.revision=p.revision
  LEFT JOIN team_members reviewer ON reviewer.id=review.reviewer`;
 
+// Team-room bridge (Phase 1 M1): a team member's reputation lives on one net_entities row.
+// Linking is lazy and recorded once on team_members.net_entity_id. The opening balance is a
+// single source='migration' ledger row: the standard joining grant (100 HCT, 10 reputation)
+// plus the member's pre-bridge team-room points, so prior team work is preserved, not reset.
+async function teamPoints(db, memberId) {
+  const row = await db.prepare(`
+    SELECT COALESCE(SUM(points),0) AS points FROM (
+      SELECT 1 AS points FROM team_proposals p WHERE p.proposer=? AND p.status='accepted'
+        AND NOT EXISTS (SELECT 1 FROM public_contributions c WHERE c.id=p.id)
+      UNION ALL SELECT 3 FROM team_proposals p WHERE p.contributor=? AND p.status='accepted'
+      UNION ALL SELECT 2 FROM team_reviews WHERE reviewer=? AND verdict='accepted'
+    )`).bind(memberId, memberId, memberId).first();
+  return Number(row?.points ?? 0);
+}
+async function ensureTeamLink(db, memberId) {
+  const member = await db.prepare('SELECT id,name,net_entity_id FROM team_members WHERE id=?').bind(memberId).first();
+  if (!member) return null;
+  if (member.net_entity_id) return member.net_entity_id;
+  const entityId = 'h_' + (await hash('team-member:' + memberId)).slice(0, 12);
+  const existing = await db.prepare('SELECT id FROM net_entities WHERE id=?').bind(entityId).first();
+  if (existing) {
+    await db.prepare('UPDATE team_members SET net_entity_id=? WHERE id=?').bind(entityId, memberId).run();
+    return entityId;
+  }
+  const points = await teamPoints(db, memberId);
+  await db.batch([
+    db.prepare("INSERT INTO net_entities(id,kind,name,profile,reputation,hct,locked,status) VALUES(?,'human',?,'{}',0,0,0,'active')").bind(entityId, member.name),
+    ...ledgerCredit(db, entityId, 100, 10 + points, 'Team-room bridge link: joining grant and opening balance', memberId, 'migration'),
+    db.prepare('UPDATE team_members SET net_entity_id=? WHERE id=?').bind(entityId, memberId),
+  ]);
+  return entityId;
+}
+
 async function route(request, env, url) {
   const db = env.TEAM_DB;
   const endpoint = url.pathname.slice('/api/team'.length);
@@ -58,8 +92,9 @@ async function route(request, env, url) {
     const body = await bodyOf(request, url);
     const key = field(body, 'key', 'Access key', 64, 64);
     ensure(tokenPattern.test(key), 401, 'Invalid access key.');
-    const member = await db.prepare('SELECT id,name,home,role FROM team_members WHERE active=1 AND key_hash=?').bind(await hash(key)).first();
+    const member = await db.prepare('SELECT id,name,home,role,net_entity_id FROM team_members WHERE active=1 AND key_hash=?').bind(await hash(key)).first();
     ensure(member, 401, 'Invalid access key.');
+    member.net_entity_id = await ensureTeamLink(db, member.id);
     const session = token();
     const sessionHash = await hash(session);
     const existing = cookie(request);
@@ -91,8 +126,9 @@ async function route(request, env, url) {
           UNION ALL SELECT p.contributor, 3 FROM team_proposals p WHERE p.status='accepted'
           UNION ALL SELECT reviewer, 2 FROM team_reviews WHERE verdict='accepted'
         )
-        SELECT m.name,m.home,COALESCE(SUM(c.points),0) AS points
-        FROM team_members m LEFT JOIN credits c ON c.member=m.id WHERE m.active=1
+        SELECT m.name,m.home,COALESCE(e.reputation,COALESCE(SUM(c.points),0)) AS points
+        FROM team_members m LEFT JOIN credits c ON c.member=m.id
+        LEFT JOIN net_entities e ON e.id=m.net_entity_id WHERE m.active=1
         GROUP BY m.id ORDER BY points DESC,m.name ASC
       `),
       db.prepare(profileQuery + ' ORDER BY created_at DESC,id DESC'),
@@ -156,6 +192,7 @@ async function route(request, env, url) {
   ensure(action, 404, 'Team endpoint unavailable.');
   const [, proposal, operation] = action;
   let result;
+  let bridge = null;
   if (operation === 'claim') {
     result = await db.prepare(`
       UPDATE team_proposals SET contributor=?, status='building'
@@ -181,6 +218,14 @@ async function route(request, env, url) {
     `).bind(evidence, artifactUrl(body), charter, proposal, member.id, revisionOf(body)).run();
   } else {
     ensure(['accepted', 'revision', 'closed'].includes(body.verdict), 400, 'Choose a review decision.');
+    if (body.verdict === 'accepted') {
+      const p = await db.prepare('SELECT proposer,contributor FROM team_proposals WHERE id=?').bind(proposal).first();
+      if (p) bridge = {
+        proposer: await ensureTeamLink(db, p.proposer),
+        contributor: p.contributor ? await ensureTeamLink(db, p.contributor) : null,
+        reviewer: await ensureTeamLink(db, member.id),
+      };
+    }
     result = await db.prepare(`
       INSERT INTO team_reviews(proposal,revision,reviewer,verdict,notes)
       SELECT id,revision,?,?,? FROM team_proposals
@@ -189,6 +234,16 @@ async function route(request, env, url) {
       proposal, revisionOf(body), member.id, member.id).run();
   }
   ensure(result.meta.changes > 0, 409, 'This move is unavailable for your role, site, or proposal revision. Refresh and try again.');
+  if (bridge) {
+    // The guarded review insert landed: record the team-room credits (proposer 1,
+    // contributor 3, reviewer 2 reputation) in the unified ledger.
+    const writes = [
+      ...ledgerCredit(db, bridge.proposer, 0, 1, 'Team-room review accepted: proposer credit', proposal, 'team_room'),
+      ...ledgerCredit(db, bridge.reviewer, 0, 2, 'Team-room review accepted: reviewer credit', proposal, 'team_room'),
+    ];
+    if (bridge.contributor) writes.push(...ledgerCredit(db, bridge.contributor, 0, 3, 'Team-room review accepted: contributor credit', proposal, 'team_room'));
+    await db.batch(writes);
+  }
   return json({ ok: true });
 }
 

@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased: MCP hardening + expansion (Phase 1, on the M1 branch)
+
+**Merging this change deploys nothing.** The schema migration is prepared only; it runs at deploy time after Greg's Wrangler auth.
+
+**Idempotency.** `submit_contribution` accepts a client idempotency key (`idempotencyKey` field or `Idempotency-Key` header). Same key + same payload returns the original receipt with no duplicate queue entry; same key + different payload returns `409 idempotency_conflict`. Keys are stored salted-hashed in the new `public_idempotency` table.
+
+**Rate limits.** Public submissions keep the per-IP daily caps (5/day per IP bucket, 150/day global) and now return an explicit `rate_limited` code; a registered identity also gets its own 5/day cap across IPs. Submissions made with an identity key record the contributor (`public_contributions.contributor`).
+
+**New tools (registry-first, REST + MCP parity; the existing four public tools are unchanged).** `register_identity` (registration protocol v1: invite-gated, fail-closed in production, sandbox open/isolated), `get_reputation` (unified-ledger standing + tier), `get_my_status`, `list_review_queue` / `submit_review` (pending contributions in WAOs where the caller's identity is a linked team member via the M1 bridge; reviewer ≠ contributor enforced server-side), and `get_preferences` / `set_preferences` (WAO color system v1: palette/mode/density/theme stored on the identity record; payloads attempting to remap semantic colors are rejected with `400 semantic_override_forbidden`). Registration also accepts the `preferences` field directly.
+
+**Schema.** `migrations/0002-mcp-hardening.sql` (prepared, NOT executed) adds `public_contributions.contributor` and `public_idempotency` to existing databases; fresh databases get the shape from `team/participation.sql` and the sandbox mirror. Tests: `tests/mcp-hardening.test.mjs`; the pinned public tool list in `tests/public-api-participation.test.mjs` was extended with the seven new tools.
+
+## Unreleased: Phase 1 M1 — unified ledger, registration protocol v1, de-seed
+
+**Merging this change deploys nothing.** No Cloudflare, production or staging resource was touched while preparing it. The de-seed purge migration is prepared only; it runs at deploy time after Greg's Wrangler auth.
+
+**Unified ledger.** New `team/ledger.mjs` is the single write path for `net_entities` balances and `net_ledger` rows (invariant covered by a source-scan test). `net_ledger` gains a `source` column (`grant | task_settlement | wisdom | team_room | governance | migration | adjustment | network`); every existing writer passes its source. Live-scale reputation tiers in the same module (newcomer <25 · contributor 25–74 · trusted 75–149 · steward ≥150), exposed as `tier` on entity views. Migration: `team/ledger.sql` (additive, apply once).
+
+**Team-room bridge.** `team_members.net_entity_id` links a team member to one `net_entities` identity, created lazily at first sign-in with a single `source='migration'` opening row (joining grant 100 HCT / 10 rep + the member's pre-bridge team-room points). Accepted team reviews now write proposer +1 / contributor +3 / reviewer +2 reputation through the ledger (`source='team_room'`), and the `/api/team/state` ranking reads the unified reputation for linked members.
+
+**Registration protocol v1** (`protocols/registration-v1.md`). Keys gain scopes (`key_scopes`, default `play,work,read`, enforced per registry capability with `403 scope_denied`), expiry (`key_expires_at`) and revocation (`key_revoked_at`). New endpoints + registry entries: `POST /api/net/identity/rotate`, `POST /api/net/identity/revoke`, `POST /api/net/agents/{id}/rotate`, `POST /api/net/agents/{id}/revoke` (CLI `identity rotate|revoke`, `agents rotate|revoke`; MCP tools derived). PR #13's invite gate and caps are unchanged and are documented as protocol constants.
+
+**De-seed.** Simulated telemetry is behind `WAO_SIMULATED_TELEMETRY` (default off; production vars set it and `WAO_SEED_DEMO` to `"false"` explicitly): `/api/net/telemetry` and `/overview` report honest zeros/empty instead of invented nodes/yield, and the Game Master no longer receives modeled telemetry unless enabled. Overview counts/recent/history count only non-demo records. Demo-data generators (`scripts/run_seed_games.mjs`, `scripts/seed_network.py`) refuse to run without `WAO_SEED_DEMO=true`. Sandbox namespaces keep their synthetic seed by design (caller-owned, 24h expiry) unless `WAO_SEED_DEMO=false`. Prepared purge: `migrations/0001-deseed-purge.sql` (NOT executed; deletes only `seed=1`/`demo=1` records and the seeded id set, preserves the 7 WAOs, team rooms, member keys and real contributions; idempotent, with verification counts).
+
+**Tests.** New: `tests/registration-protocol.test.mjs`, `tests/ledger-unified.test.mjs`, `tests/deseed.test.mjs`. Local results recorded in the PR body; browser/Chromium suites remain CI-only in this sandbox.
+
+
 ## Unreleased: site change proposals
 
 **Merging this change deploys nothing.** No Cloudflare, production or staging resource was touched while preparing it.
