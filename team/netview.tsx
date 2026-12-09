@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, Bot, Boxes, Copy, Cpu, Gavel, KeyRound, LayoutDashboard, Loader2, Plug, Scale, Sparkles, Swords, User, Zap } from 'lucide-react';
+import { Activity, Bot, Boxes, Copy, Cpu, Gavel, KeyRound, LayoutDashboard, Lightbulb, Loader2, Plug, Scale, Sparkles, Swords, User, Zap } from 'lucide-react';
 import { DOMAINS, Domain, Entity, Identity, Me, NetEvent, Overview, Telemetry, ago, errorText, fmt, identity, net, saveIdentity, authProviders, startOAuth, claimOAuthSignIn, joinOAuth, signOut, OAUTH_ERRORS, sandboxHeaders } from './net-api';
 import type { AuthProviders, OAuthProvider } from './net-api';
 type FinishJoin = { provider: string; suggestedName: string };
 import { Arena } from './arena';
 import { Apps, Governance, Market } from './market';
+import { SiteChanges } from './site-changes';
 import { AgentActionPanel, NotFound, useConfirmDialog, useDocumentTitle } from './ui';
 import { CopyText, DomainTag, EventList, NeedIdentity, Sample, StageDots, NetworkDialog, NetworkIdentityProvider, networkRoute, useCurrentMe, useIdentity, useLoad } from './net-api';
 import { savedWorkspaces } from './business';
@@ -13,7 +14,7 @@ import './network.css';
 
 const VIEWS = [
   ['', 'Dashboard', LayoutDashboard], ['agents', 'Agent Hub', Bot], ['arena', 'The Arena', Swords],
-  ['market', 'Wisdom Marketplace', Scale], ['gov', 'Governance', Gavel], ['apps', 'App Registry', Boxes],
+  ['market', 'Wisdom Marketplace', Scale], ['gov', 'Governance', Gavel], ['changes', 'Site changes', Lightbulb], ['apps', 'App Registry', Boxes],
 ] as const;
 
 export function Network({ route }: { route: string }) {
@@ -42,6 +43,7 @@ function NetworkPage({ view, sub }: { view: string; sub: string }) {
       : view === 'arena' ? <Arena key={sub} selected={sub} />
       : view === 'market' ? <Market selected={sub} />
       : view === 'gov' ? <Governance selected={sub} />
+      : view === 'changes' ? <SiteChanges key={sub} selected={sub} />
       : view === 'apps' ? <Apps />
       : view === 'approvals' ? <ApprovalPage key={sub} id={sub} />
       : <Dashboard />}

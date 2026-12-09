@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import worker from '../team/worker.mjs';
 import {createD1,seedD1} from './helpers/d1.mjs';
 import {createFixtureAI} from './helpers/ai-fixture.mjs';
+import {addOpenProposal} from './helpers/proposals.mjs';
 
 async function fixture() {
   const db=createD1(); await seedD1(db);
@@ -103,7 +104,7 @@ test('authenticated MCP completes a sandbox game with a visible approval gate, H
     assert.deepEqual(stages,['designed','committed','executed','verified','settled']);
     const hitl=await f.rpc('hitl_post',{prompt:'Which approval labeling should test users see? This is a test-only judgment question.',trigger:'judgment-call',domain:'technical'},agent.structuredContent.agentKey);assert.notEqual(hitl.isError,true,JSON.stringify(hitl));
     const answer=await f.approved('hitl_respond',{id:hitl.structuredContent.id,response:'Label the action with its exact target and simulated impact, then require the accountable human to approve.'},p.key);assert.equal(typeof answer.grade,'number');
-    const voted=await f.approved('proposals_vote',{id:'p-cap',option:'no',tokens:4},p.key);assert.equal(voted.tokens,4);
+    const voted=await f.approved('proposals_vote',{id:addOpenProposal(f.db.sqlite,f.sandbox),option:'no',tokens:4},p.key);assert.equal(voted.tokens,4);
     const app=await f.rpc('apps_spawn',{name:'WAO Platform Dev',kind:'custom',description:'Isolated integration fixture, not an actual published daughter application.'},p.key);assert.notEqual(app.isError,true);assert.ok(app.structuredContent.appKey);
     const resources=await f.call('/mcp/net',{method:'POST',key:p.key,body:{jsonrpc:'2.0',id:10,method:'resources/read',params:{uri:'wao://tasks/'+taskId}}});assert.equal(resources.status,200);assert.ok(resources.data.result.contents[0].text.includes(taskId));
   }finally{f.db.close()}
@@ -145,7 +146,7 @@ test('agent-prepared action permits only the owning human to confirm and only th
     const owner=await f.person();const unrelated=await f.person();
     const created=await f.rpc('agents_create',{name:'Approval handoff prover',template:'auditor',domain:'technical'},owner.key);assert.notEqual(created.isError,true);
     const key=created.structuredContent.agentKey;const before=(await f.call('/api/net/me',{key})).data.entity;
-    const prepared=await f.rpc('proposals_vote',{id:'p-cap',option:'no',tokens:1},key);assert.equal(prepared.isError,true);const id=prepared.structuredContent.approvalId;assert.ok(id,JSON.stringify(prepared));
+    const prepared=await f.rpc('proposals_vote',{id:addOpenProposal(f.db.sqlite,f.sandbox),option:'no',tokens:1},key);assert.equal(prepared.isError,true);const id=prepared.structuredContent.approvalId;assert.ok(id,JSON.stringify(prepared));
     assert.equal((await f.call('/api/net/approvals/'+id,{key:unrelated.key})).status,403);
     for(const options of [{key,headers:{'X-WAO-Agent':'true','X-WAO-Human-Confirmed':'true'}},{key:unrelated.key,headers:{'X-WAO-Human-Confirmed':'true'}}]){const r=await f.call('/api/net/approvals/'+id+'/confirm',{method:'POST',body:{},...options});assert.equal(r.status,403)}
     const confirmed=await f.call('/api/net/approvals/'+id+'/confirm',{method:'POST',key:owner.key,body:{},headers:{'X-WAO-Human-Confirmed':'true','Idempotency-Key':'handoff-confirm'}});assert.equal(confirmed.status,200);

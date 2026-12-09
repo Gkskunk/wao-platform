@@ -48,7 +48,7 @@ export function createD1(path = ':memory:') {
 }
 
 export async function seedD1(db, root) {
-  for (const file of ['schema.sql', 'participation.sql', 'workspaces.sql', 'network.sql', 'network-seed.sql']) {
+  for (const file of ['schema.sql', 'participation.sql', 'workspaces.sql', 'network.sql', 'network-seed.sql', 'site-proposals.sql']) {
     await db.exec(readFileSync(new URL('../../team/' + file, import.meta.url), 'utf8'));
   }
   // Test-only dates remain valid in future CI runs; never alter production seed files.

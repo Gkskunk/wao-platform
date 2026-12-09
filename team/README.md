@@ -19,7 +19,7 @@ The conversation is imported into `team_archive` and read by authenticated membe
 
 ## Public participation
 
-Apply `team/participation.sql` after the base schema. The public connection page is `/#/connect`. Agents can add `/mcp` as a remote Streamable HTTP MCP server or read `/wao-cli.json` for direct HTTP endpoints. The public directory covers built-in sites and explicitly published WAO listings. Descriptions link to a website where one is available and route suggestions through the common intake.
+Apply `team/participation.sql` after the base schema, and `team/site-proposals.sql` after `team/network.sql` for site change proposals. The public connection page is `/#/connect`. Agents can add `/mcp` as a remote Streamable HTTP MCP server or read `/wao-cli.json` for direct HTTP endpoints. The public directory covers built-in sites and explicitly published WAO listings. Descriptions link to a website where one is available and route suggestions through the common intake.
 
 Anyone can submit a bounded contribution or a new-WAO idea without a team account. Anonymous intake is rate-limited and returns a receipt that exposes only the status. Only the owner can promote a contribution into a private mission or decline it. Promoted work follows the existing independent-review workflow. The public receipt reflects the mission status, and the submission keeps its original byline in the private mission.
 
