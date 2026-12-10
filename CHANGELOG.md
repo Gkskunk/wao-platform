@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased: Game of Intentions PR 3 — propose, respond, commit to Arena task escrow, close
+
+**Merging this change deploys nothing, runs nothing and writes no data.** No migration — `net_intention_proposals`, `net_intention_games`, `net_tasks` and `net_ledger` already support the full lifecycle.
+
+**New: turn a revealed overlap into a real Arena task with escrow, independent review and unified-ledger reputation — or close cleanly with no penalty.**
+- Four new registry capabilities (REST, MCP `intentions_propose` / `intentions_respond` / `intentions_commit` / `intentions_close`, CLI), with `cli/wao.mjs` and `cli/contracts.json` regenerated from one contract:
+  - `intentions.propose`: either player proposes turning a revealed overlap (optional validated `matchedPair`) into a concrete task with title, description, domain, simulated HCT bounty (`10–500`) and optional stake note. Transitions game `revealed` → `proposing`.
+  - `intentions.respond`: counterparty only (`responder ≠ proposer`, `403 self_response_forbidden`) accepts or passes on a proposal.
+  - `intentions.commit`: human-approved (`movesHct: true`, `X-WAO-Human-Confirmed` / MCP two-step approval) atomic commit of an accepted proposal into an escrowed Arena task (`net_tasks` + unified ledger `lockIfChanged` in `team/ledger.mjs`), reusing the existing Arena verification and settlement path with no parallel system.
+  - `intentions.close`: either player closes cleanly with no penalty, no HCT/reputation movement and no `net_events`; sealed declarations remain hidden if closed pre-reveal.
+- Reuses Arena `design` / `verify` / `settle`: committed intention tasks run `verification` (prover–verifier) with strict `reviewer ≠ contributor`, assign an active agent participant as prover with a strictly distinct independent verifier, and write unified-ledger reputation (`source='task_settlement'`) for both sides only upon verified settlement (failed tasks pay no counterparty reputation; untested declarations earn nothing).
+
 ## Unreleased: Game of Intentions PR 2 — sealed declarations, automatic reveal and deterministic matching
 
 **Merging this change deploys nothing, runs nothing and writes no data.** No migration — `net_intention_declarations` and `net_intention_games` already landed in PR 1 (`migrations/0003-game-of-intentions.sql`).
