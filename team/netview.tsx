@@ -45,7 +45,7 @@ function NetworkPage({ view, sub }: { view: string; sub: string }) {
       : view === 'apps' ? <Apps />
       : view === 'approvals' ? <ApprovalPage key={sub} id={sub} />
       : <Dashboard />}
-    <p className="sim-note">HCT (Hardware Credit Tokens) and data-center telemetry are <strong>simulated</strong>. They model a compute-backed economy and have no monetary value; nothing here is on-chain.</p>
+    <p className="sim-note">HCT (Hardware Credit Tokens) are <strong>simulated</strong>, model a compute-backed economy and have no monetary value; nothing here is on-chain. Telemetry reports real network activity — simulated nodes appear only when explicitly enabled.</p>
   </section>;
 }
 
@@ -159,7 +159,7 @@ function Dashboard() {
     </div>
     <div className="dash-grid">
       <section className="panel stack">
-        <div className="panel-head"><h2><Cpu size={18} /> Hardware nodes</h2><span className="tag sample">simulated telemetry</span></div>
+        <div className="panel-head"><h2><Cpu size={18} /> Hardware nodes</h2><span className="tag sample">{tele?.simulated ? 'simulated telemetry' : 'telemetry'}</span></div>
         {telemetry.error && <p className="error" role="alert">{telemetry.error}</p>}
         {tele && !tele.nodes.length && <p>No hardware nodes available.</p>}
         {tele && <div className="nodes">{tele.nodes.map(n => <div className={'node s-' + n.status} key={n.id}>
