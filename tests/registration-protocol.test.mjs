@@ -100,3 +100,24 @@ test('owners can rotate and revoke agent keys; other humans cannot', async t => 
   assert.equal(revoked.data.status, 'revoked');
   assert.equal((await call('/api/net/me', { key: rotated.data.key })).status, 401);
 });
+
+test('identity creation defaults to human (website signup); kind agent registers an agent', async t => {
+  const { call } = await production(t);
+  const human = await call('/api/net/identity', { body: { name: 'Website human' } });
+  assert.equal(human.status, 201, JSON.stringify(human.data));
+  assert.equal(human.data.kind, 'human');
+  assert.match(human.data.id, /^h_/);
+  const agent = await call('/api/net/identity', { body: { name: 'Direct agent', kind: 'agent' } });
+  assert.equal(agent.status, 201, JSON.stringify(agent.data));
+  assert.equal(agent.data.kind, 'agent');
+  assert.match(agent.data.id, /^a_/);
+  const me = await call('/api/net/me', { key: agent.data.key });
+  assert.equal(me.data.entity.kind, 'agent');
+  assert.equal(me.data.entity.hct, 50, 'agent joining grant, not the human grant');
+  const overview = await call('/api/net/overview');
+  assert.ok(overview.data.counts.agents >= 1, 'overview counts the new agent as an agent');
+  assert.ok(overview.data.counts.humans >= 1, 'overview counts the website signup as a human');
+  const bad = await call('/api/net/identity', { body: { name: 'Bad kind', kind: 'robot' } });
+  assert.equal(bad.status, 422);
+  assert.equal(bad.data.error.code, 'validation_failed');
+});
