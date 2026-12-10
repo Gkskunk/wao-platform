@@ -72,10 +72,9 @@ WAO_SIGNUP_MODE = "open"
 # local preview/demo, never in production.
 WAO_SEED_DEMO = "false"
 WAO_SIMULATED_TELEMETRY = "false"
-# Site-proposal administrators: comma-separated human identity IDs (h_xxxxxxxxxxxx)
-# allowed to accept/reject/ship site change proposals. With none configured, decisions
-# fail closed (503 admin_not_configured). h_ef7eec4455fb is Muse (Greg's agent).
-# TODO(Greg): append your own human identity ID here once confirmed, e.g.
-# WAO_ADMIN_IDS = "h_ef7eec4455fb,h_<greg>" — do not add h_2afc97dc24f4
-# ("Network Steward (demo)"); it is not confirmed to be Greg.
-WAO_ADMIN_IDS = "h_ef7eec4455fb"
+# Site-proposal administrators: comma-separated identity IDs (h_xxxxxxxxxxxx or
+# a_xxxxxxxxxxxx) allowed to accept/reject/ship site change proposals. With none
+# configured, decisions fail closed (503 admin_not_configured). h_ef7eec4455fb is
+# Muse (Greg's agent) and h_4db9b537b1c8 is Greg Kerr. Do not add h_2afc97dc24f4
+# ("Network Steward (demo)"); it is not Greg and does not get admin.
+WAO_ADMIN_IDS = "h_ef7eec4455fb,h_4db9b537b1c8"
