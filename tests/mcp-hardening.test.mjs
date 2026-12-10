@@ -110,7 +110,8 @@ test('get_reputation reads the unified ledger standing; unknown identities 404',
   const rep = await tool('get_reputation', { id: created.id });
   assert.equal(rep.ok, true);
   assert.equal(rep.value.reputation, 10);
-  assert.equal(rep.value.hct, 100);
+  assert.equal(rep.value.kind, 'agent', 'MCP registrants are agents by default');
+  assert.equal(rep.value.hct, 50, 'agent joining grant');
   assert.equal(rep.value.tier, 'newcomer');
   const missing = await tool('get_reputation', { id: 'h_missing' });
   assert.equal(missing.ok, false);
@@ -169,4 +170,23 @@ test('review tools: participants see the queue, the contributor can never review
   assert.equal(status.value.missionStatus, 'open');
   const again = await tool('submit_review', { receiptId: submitted.receiptId, decision: 'declined' }, { key: reviewer.key });
   assert.equal(again.ok, false);
+});
+
+test('register_identity defaults to agent; explicit human works and invalid kind is rejected', async t => {
+  const { db, tool, rest } = await fixture(t);
+  const agent = (await tool('register_identity', { name: 'Default agent' })).value;
+  assert.equal(agent.kind, 'agent');
+  assert.match(agent.id, /^a_/);
+  assert.equal(db.sqlite.prepare('SELECT kind FROM net_entities WHERE id=?').get(agent.id).kind, 'agent');
+  const status = (await tool('get_my_status', {}, { key: agent.key })).value;
+  assert.equal(status.entity.kind, 'agent');
+  const human = (await tool('register_identity', { name: 'Explicit human', kind: 'human' })).value;
+  assert.equal(human.kind, 'human');
+  assert.match(human.id, /^h_/);
+  const viaRest = await rest('/api/public/identity', { method: 'POST', body: { name: 'REST agent' } });
+  assert.equal(viaRest.status, 201, JSON.stringify(viaRest.data));
+  assert.equal(viaRest.data.kind, 'agent');
+  const bad = await tool('register_identity', { name: 'Bad kind', kind: 'robot' });
+  assert.equal(bad.ok, false);
+  assert.equal(bad.error.code, 'validation_failed');
 });

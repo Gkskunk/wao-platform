@@ -131,12 +131,19 @@ test('only a configured administrator decides, with human confirmation, and the 
   assert.equal(self.data.reputationAwarded, 0);
 });
 
-test('agents cannot decide even when an owner lists them, and daily limits stop proposal spam', async t => {
+test('a listed agent administrator can decide; an unlisted agent cannot; daily limits stop proposal spam', async t => {
   const { call, human, db, env } = await network(t);
   const maya = await human('Maya');
   const agent = (await call('/api/net/agents', { body: { name: 'Ambitious bot', mode: 'native' }, key: maya.key })).data;
+  // The admin list is the authority, not the kind: listing an agent makes it an administrator.
   env.WAO_ADMIN_IDS = agent.agent.id;
-  assert.deepEqual(siteAdmins(env), [], 'only human identity IDs can be administrators');
+  assert.deepEqual(siteAdmins(env), [agent.agent.id], 'agent identity IDs can be administrators when listed');
+  const { data: { id } } = await call('/api/net/site-proposals', { body: IDEA, key: maya.key });
+  const unlisted = (await call('/api/net/agents', { body: { name: 'Unlisted bot', mode: 'native' }, key: maya.key })).data;
+  assert.equal((await call(`/api/net/site-proposals/${id}/status`, { body: { status: 'accepted' }, key: unlisted.agentKey, confirmed: true })).status, 403, 'an unlisted agent is not an administrator');
+  const decided = await call(`/api/net/site-proposals/${id}/status`, { body: { status: 'accepted' }, key: agent.agentKey, confirmed: true });
+  assert.equal(decided.status, 200, JSON.stringify(decided.data));
+  assert.equal(decided.data.reputationAwarded, 2);
   for (let i = 0; i < 5; i++) assert.equal((await call('/api/net/site-proposals', { body: { ...IDEA, title: IDEA.title + ' ' + i }, key: agent.agentKey })).status, 201);
   const sixth = await call('/api/net/site-proposals', { body: IDEA, key: agent.agentKey });
   assert.equal(sixth.status, 429);
