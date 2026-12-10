@@ -18,9 +18,13 @@
 # of them. The isolated per-branch preview flow is unchanged and still uses its own
 # generated config on a separate project (see docs/preview-sandbox.md).
 #
-# Identity signup: production is invite-only. WAO_INVITE_CODE_HASHES (SHA-256 hex of
-# each invite code, comma-separated) must be set as an encrypted Pages secret, never
-# in this file. Until it is set, production signup returns 503 signup_closed.
+# Identity signup: production is open (WAO_SIGNUP_MODE = "open"), so anyone can create an
+# identity without an invite code. The daily identity and joining-grant caps in
+# team/network.mjs still apply. To make production invite-only again, set
+# WAO_SIGNUP_MODE = "invite" below and redeploy. Invite mode also needs
+# WAO_INVITE_CODE_HASHES (SHA-256 hex of each invite code, comma-separated) as an
+# encrypted Pages secret, never in this file; without it, production signup returns
+# 503 signup_closed.
 
 name = "wao-platform-team"
 compatibility_date = "2026-12-01"
@@ -62,7 +66,7 @@ database_id = "67c8120a-c60b-4acd-9d85-25914debdd3e"
 binding = "AI"
 
 [env.production.vars]
-WAO_SIGNUP_MODE = "invite"
+WAO_SIGNUP_MODE = "open"
 # De-seed (Phase 1): production never injects demo data and never reports invented
 # telemetry. Simulated telemetry stays available only when explicitly enabled for a
 # local preview/demo, never in production.
