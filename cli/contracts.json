@@ -26203,6 +26203,13 @@
                     "minLength": 2,
                     "maxLength": 50
                   },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "human"
+                    ]
+                  },
                   "domain": {
                     "type": "string",
                     "enum": [
@@ -26767,6 +26774,13 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 50
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "human"
+                    ]
                   },
                   "domain": {
                     "type": "string",
@@ -45838,6 +45852,13 @@
             "minLength": 2,
             "maxLength": 50
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "human"
+            ]
+          },
           "domain": {
             "type": "string",
             "enum": [
@@ -46402,6 +46423,13 @@
             "type": "string",
             "minLength": 2,
             "maxLength": 50
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "human"
+            ]
           },
           "domain": {
             "type": "string",
