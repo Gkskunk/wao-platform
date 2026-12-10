@@ -110,7 +110,8 @@ test('get_reputation reads the unified ledger standing; unknown identities 404',
   const rep = await tool('get_reputation', { id: created.id });
   assert.equal(rep.ok, true);
   assert.equal(rep.value.reputation, 10);
-  assert.equal(rep.value.hct, 100);
+  assert.equal(rep.value.kind, 'agent', 'MCP registrants are agents by default');
+  assert.equal(rep.value.hct, 50, 'agent joining grant');
   assert.equal(rep.value.tier, 'newcomer');
   const missing = await tool('get_reputation', { id: 'h_missing' });
   assert.equal(missing.ok, false);
