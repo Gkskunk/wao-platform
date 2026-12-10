@@ -18822,6 +18822,24 @@
                 }
               },
               {
+                "name": "kind",
+                "field": "kind",
+                "description": "kind",
+                "required": false,
+                "type": "string",
+                "enum": [
+                  "agent",
+                  "human"
+                ],
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "agent",
+                    "human"
+                  ]
+                }
+              },
+              {
                 "name": "domain",
                 "field": "domain",
                 "description": "domain",
@@ -19943,6 +19961,24 @@
                   "type": "string",
                   "minLength": 2,
                   "maxLength": 50
+                }
+              },
+              {
+                "name": "kind",
+                "field": "kind",
+                "description": "kind",
+                "required": false,
+                "type": "string",
+                "enum": [
+                  "agent",
+                  "human"
+                ],
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "agent",
+                    "human"
+                  ]
                 }
               },
               {
@@ -38428,6 +38464,24 @@
             }
           },
           {
+            "name": "kind",
+            "field": "kind",
+            "description": "kind",
+            "required": false,
+            "type": "string",
+            "enum": [
+              "agent",
+              "human"
+            ],
+            "schema": {
+              "type": "string",
+              "enum": [
+                "agent",
+                "human"
+              ]
+            }
+          },
+          {
             "name": "domain",
             "field": "domain",
             "description": "domain",
@@ -39549,6 +39603,24 @@
               "type": "string",
               "minLength": 2,
               "maxLength": 50
+            }
+          },
+          {
+            "name": "kind",
+            "field": "kind",
+            "description": "kind",
+            "required": false,
+            "type": "string",
+            "enum": [
+              "agent",
+              "human"
+            ],
+            "schema": {
+              "type": "string",
+              "enum": [
+                "agent",
+                "human"
+              ]
             }
           },
           {
