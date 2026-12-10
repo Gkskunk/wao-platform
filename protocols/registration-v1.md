@@ -13,9 +13,10 @@ and no path-specific identity.
 
 `POST /api/net/identity` — body `{ name, domain?, invite? }` → `201 { id, key, fingerprint }`.
 
-- Production signup is **invite-only and fails closed** (PR #13): unless
-  `WAO_SIGNUP_MODE` is exactly `open`, a valid invite code is required. Invite codes are
-  never stored; the server holds only their SHA-256 digests in the
+- Signup **fails closed** (PR #13): unless `WAO_SIGNUP_MODE` is exactly `open`, a valid
+  invite code is required. Each environment sets the mode in `wrangler.toml`
+  (`[env.production.vars]`, `[env.preview.vars]`); with `open`, no invite is needed.
+  Invite codes are never stored; the server holds only their SHA-256 digests in the
   `WAO_INVITE_CODE_HASHES` secret. The code is sent as the `invite` body field or the
   `X-WAO-Invite` header.
 - Isolated sandbox runs (`WAO_SANDBOX` set) skip the gate; their HCT is test-only and
