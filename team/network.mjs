@@ -4,6 +4,7 @@ import { normalizedError, requireHumanConfirmation, validateCapabilityBody, capa
 import { credit, lock, unlock, refundEscrow, siteAwardStatements, tierFor } from './ledger.mjs';
 import { matchCapability } from './capabilities.mjs';
 import { validatePreferences, applyPreferences } from './preferences.mjs';
+import { normalizeDeclaration, computeCommitmentHash, matchDeclarations } from './intentions.mjs';
 
 // WAO of WAOs network engine.
 // Humans and agents hold identities, Hardware Credit Tokens (HCT, SIMULATED, no monetary value) and
@@ -804,27 +805,97 @@ async function siteProposalsApi(request, env, url, db, method, parts, body) {
 // ---------- Game of Intentions ----------
 // The invite experience: value matching, not just testing. A host creates a game and sends the
 // join link; the guest registers openly (registration is never gated by the game link — no invite
-// codes, ever) and claims the guest seat. Declarations, reveal/matching and commit land in PRs 2-3.
+// codes, ever) and claims the guest seat. Each side submits sealed Seeking/Offering/Stakes with a
+// SHA-256 commitment receipt; once both sides submit, declarations reveal automatically with a
+// deterministic explainable overlap map (Offering x Seeking weighted highest). Propose/commit land in PR 3.
 // Privacy: a game is visible only to its two players, so gameplay writes no net_events rows (the
 // public overview feed reads them) and nothing here appears in any public surface.
-const INTENTION_LIMITS = { gamesPerEntity: 10, gamesPerDay: 100, joinsPerEntity: 50 };
+const INTENTION_LIMITS = { gamesPerEntity: 10, gamesPerDay: 100, joinsPerEntity: 50, declarationsPerEntity: 40 };
 const INTENTION_LINK_DAYS = 14;
 const intentionId = () => 'gi_' + crypto.randomUUID().replaceAll('-', '');
-const intentionExpired = g => g.status === 'open' && Date.parse(g.link_expires_at) <= Date.now();
-function intentionView(g, actor, origin) {
+const intentionExpired = g => !g.guest && (g.status === 'open' || g.status === 'declared') && Date.parse(g.link_expires_at) <= Date.now();
+function parseDeclarationRow(row) {
+  if (!row) return null;
+  const parsed = parse(row.items, {});
   return {
-    id: g.id, status: intentionExpired(g) ? 'expired' : g.status,
-    host: g.host, hostName: g.host_name ?? 'Former identity',
-    guest: g.guest ?? null, guestName: g.guest ? (g.guest_name ?? 'Former identity') : null,
-    role: actor.id === g.host ? 'host' : 'guest',
+    identity: row.identity,
+    seeking: Array.isArray(parsed.seeking) ? parsed.seeking : [],
+    offering: Array.isArray(parsed.offering) ? parsed.offering : [],
+    stakes: parsed.stakes ?? null,
+    commitmentHash: row.commitment_hash,
+    submittedAt: row.submitted_at,
+  };
+}
+function intentionView(g, actor, origin, declarationRows = []) {
+  // Defense in depth: only the game's currently seated host or guest may render a view.
+  ensure(g && (actor.id === g.host || (g.guest && actor.id === g.guest)), 404, 'Intention game not found.');
+  const hostName = g.host_name ?? 'Former identity';
+  const guestName = g.guest ? (g.guest_name ?? 'Former identity') : null;
+  const role = actor.id === g.host ? 'host' : 'guest';
+  const hostDecl = parseDeclarationRow(declarationRows.find(d => d.identity === g.host));
+  const guestDecl = g.guest ? parseDeclarationRow(declarationRows.find(d => d.identity === g.guest)) : null;
+  const myDecl = role === 'host' ? hostDecl : guestDecl;
+  const otherDecl = role === 'host' ? guestDecl : hostDecl;
+  const status = intentionExpired(g) ? 'expired' : g.status;
+  const revealed = !['open', 'declared', 'expired'].includes(status) && Boolean(hostDecl && guestDecl);
+  const revealedAt = revealed
+    ? (String(hostDecl.submittedAt) >= String(guestDecl.submittedAt) ? hostDecl.submittedAt : guestDecl.submittedAt)
+    : null;
+
+  const fullDecl = (decl, sideRole, sideName) => ({
+    identity: decl.identity,
+    name: sideName,
+    role: sideRole,
+    declared: true,
+    commitmentHash: decl.commitmentHash,
+    submittedAt: decl.submittedAt,
+    seeking: decl.seeking,
+    offering: decl.offering,
+    stakes: decl.stakes,
+  });
+
+  // Pre-reveal privacy: caller sees their own declaration + commitment receipt, and ONLY whether
+  // the counterparty has declared (never items, tags, counts, stakes or commitment hash).
+  const declarations = revealed
+    ? {
+        mine: fullDecl(myDecl, role, role === 'host' ? hostName : guestName),
+        counterparty: fullDecl(otherDecl, role === 'host' ? 'guest' : 'host', role === 'host' ? guestName : hostName),
+        host: fullDecl(hostDecl, 'host', hostName),
+        guest: fullDecl(guestDecl, 'guest', guestName),
+      }
+    : {
+        mine: myDecl
+          ? fullDecl(myDecl, role, role === 'host' ? hostName : guestName)
+          : { identity: actor.id, name: role === 'host' ? hostName : guestName, role, declared: false, submittedAt: null },
+        counterparty: {
+          declared: Boolean(otherDecl),
+          submittedAt: otherDecl?.submittedAt ?? null,
+        },
+      };
+
+  const overlapMap = revealed ? matchDeclarations(hostDecl, guestDecl, { hostName, guestName }) : null;
+
+  return {
+    id: g.id, status,
+    host: g.host, hostName,
+    guest: g.guest ?? null, guestName,
+    role,
     joinLink: `${origin}/#/net/intentions/${g.id}`,
     linkExpiresAt: g.link_expires_at, linkRevoked: !!g.link_revoked_at,
-    joinedAt: g.joined_at ?? null, createdAt: g.created_at, updatedAt: g.updated_at,
+    joinedAt: g.joined_at ?? null,
+    revealed, revealedAt,
+    declarations,
+    overlapMap,
+    createdAt: g.created_at, updatedAt: g.updated_at,
   };
 }
 async function intentionRead(db, id) {
   return await db.prepare(`SELECT g.*, h.name host_name, u.name guest_name FROM net_intention_games g
     LEFT JOIN net_entities h ON h.id=g.host LEFT JOIN net_entities u ON u.id=g.guest WHERE g.id=?`).bind(id).first();
+}
+async function intentionDeclarations(db, id) {
+  const { results } = await db.prepare('SELECT game, identity, items, commitment_hash, submitted_at FROM net_intention_declarations WHERE game=?').bind(id).all();
+  return results ?? [];
 }
 async function intentionsApi(request, env, url, db, method, parts, body) {
   const actor = await need(request, db);
@@ -836,58 +907,165 @@ async function intentionsApi(request, env, url, db, method, parts, body) {
     const id = intentionId();
     const expires = new Date(Date.now() + INTENTION_LINK_DAYS * 86_400_000).toISOString();
     await db.prepare('INSERT INTO net_intention_games(id,host,link_expires_at) VALUES(?,?,?)').bind(id, actor.id, expires).run();
-    return json(intentionView(await intentionRead(db, id), actor, url.origin), 201);
+    return json(intentionView(await intentionRead(db, id), actor, url.origin, []), 201);
   }
   const game = await intentionRead(db, parts[1]);
   if (method === 'GET' && parts.length === 2) {
     // Participants only; everyone else gets the same 404 as a game that does not exist.
     ensure(game && (game.host === actor.id || game.guest === actor.id), 404, 'Intention game not found.');
-    return json(intentionView(game, actor, url.origin));
+    return json(intentionView(game, actor, url.origin, await intentionDeclarations(db, game.id)));
   }
   ensure(game, 404, 'Intention game not found.');
   if (method === 'POST' && parts[2] === 'join') {
     ensure(game.host !== actor.id, 409, 'You host this game; send the join link to your guest.', { code: 'game_host_cannot_join' });
-    if (game.guest === actor.id) return json(intentionView(game, actor, url.origin)); // Duplicate join is idempotent.
+    if (game.guest === actor.id) return json(intentionView(game, actor, url.origin, await intentionDeclarations(db, game.id))); // Duplicate join is idempotent.
     ensure(!game.link_revoked_at, 403, 'The host revoked this game link. Ask them for a fresh one.', { code: 'game_link_revoked' });
-    ensure(!intentionExpired(game) && game.status === 'open', 410, 'This game link expired. Ask the host for a fresh one; registration itself is always open.', { code: 'game_link_expired' });
     ensure(!game.guest, 409, 'The guest seat in this game is already taken.', { code: 'game_seat_taken' });
+    ensure(!intentionExpired(game) && (game.status === 'open' || game.status === 'declared'), 410, 'This game link expired. Ask the host for a fresh one; registration itself is always open.', { code: 'game_link_expired' });
     ensure(await spend(db, `net-intentions-join|${day}|${actor.id}`, INTENTION_LIMITS.joinsPerEntity), 429, 'You reached today’s limit for joining intention games. It resets at midnight UTC.');
     const [claimed] = await db.batch([
-      db.prepare("UPDATE net_intention_games SET guest=?, joined_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE id=? AND guest IS NULL AND link_revoked_at IS NULL AND status='open' RETURNING id").bind(actor.id, game.id),
+      db.prepare("UPDATE net_intention_games SET guest=?, joined_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE id=? AND guest IS NULL AND link_revoked_at IS NULL AND status IN ('open','declared') AND datetime(link_expires_at) > datetime('now') RETURNING id").bind(actor.id, game.id),
     ]);
     if (!claimed.results.length) {
       const fresh = await intentionRead(db, game.id);
-      if (fresh?.guest === actor.id) return json(intentionView(fresh, actor, url.origin));
-      throw new Problem(409, 'The guest seat in this game is already taken.', { code: 'game_seat_taken' });
+      ensure(fresh, 404, 'Intention game not found.');
+      if (fresh.guest === actor.id) return json(intentionView(fresh, actor, url.origin, await intentionDeclarations(db, game.id)));
+      ensure(!fresh.link_revoked_at, 403, 'The host revoked this game link. Ask them for a fresh one.', { code: 'game_link_revoked' });
+      ensure(!fresh.guest, 409, 'The guest seat in this game is already taken.', { code: 'game_seat_taken' });
+      throw new Problem(410, 'This game link expired. Ask the host for a fresh one; registration itself is always open.', { code: 'game_link_expired' });
     }
-    return json(intentionView(await intentionRead(db, game.id), actor, url.origin));
+    return json(intentionView(await intentionRead(db, game.id), actor, url.origin, await intentionDeclarations(db, game.id)));
+  }
+  if (method === 'POST' && parts[2] === 'declare') {
+    // Participants only; non-participants receive the same 404 as an unknown game.
+    ensure(game.host === actor.id || game.guest === actor.id, 404, 'Intention game not found.');
+    ensure(!intentionExpired(game) && game.status !== 'expired', 410, 'This game link expired. Ask the host for a fresh one; registration itself is always open.', { code: 'game_link_expired' });
+    ensure(!(game.link_revoked_at && !game.guest), 403, 'The host revoked this game link. Ask them for a fresh one.', { code: 'game_link_revoked' });
+    const existing = await intentionDeclarations(db, game.id);
+    ensure(!existing.some(d => d.identity === actor.id), 409, 'Your declaration is already locked for this game. Sealed declarations cannot be changed after submission.', { code: 'declaration_locked' });
+    ensure(game.status === 'open' || game.status === 'declared', 409, 'Declarations are closed for this game.', { code: 'game_not_declarable' });
+    const normalized = normalizeDeclaration(body);
+    ensure(await spend(db, `net-intentions-declare|${day}|${actor.id}`, INTENTION_LIMITS.declarationsPerEntity), 429, 'You reached today’s limit for intention declarations. It resets at midnight UTC.');
+    const commitmentHash = await computeCommitmentHash(game.id, actor.id, normalized);
+    let inserted;
+    try {
+      // Single atomic D1 transaction: re-verify seating, non-revoked/non-expired state and pre-reveal
+      // status on INSERT, then transition to 'revealed' or 'declared' inline so reset-seat or concurrent
+      // declarations can never interleave or leak counterparty data to an evicted player.
+      [inserted] = await db.batch([
+        db.prepare(`INSERT INTO net_intention_declarations(game,identity,items,commitment_hash)
+          SELECT id, ?, ?, ? FROM net_intention_games
+          WHERE id=? AND (host=? OR guest=?) AND status IN ('open','declared')
+            AND NOT (link_revoked_at IS NOT NULL AND guest IS NULL)
+            AND (guest IS NOT NULL OR datetime(link_expires_at) > datetime('now'))
+          RETURNING submitted_at`)
+          .bind(actor.id, JSON.stringify(normalized), commitmentHash, game.id, actor.id, actor.id),
+        db.prepare(`UPDATE net_intention_games
+          SET status = CASE
+            WHEN guest IS NOT NULL
+              AND EXISTS (SELECT 1 FROM net_intention_declarations d WHERE d.game=net_intention_games.id AND d.identity=net_intention_games.host)
+              AND EXISTS (SELECT 1 FROM net_intention_declarations d WHERE d.game=net_intention_games.id AND d.identity=net_intention_games.guest)
+            THEN 'revealed'
+            WHEN EXISTS (SELECT 1 FROM net_intention_declarations d WHERE d.game=net_intention_games.id AND (d.identity=net_intention_games.host OR d.identity=net_intention_games.guest))
+            THEN 'declared'
+            ELSE status
+          END,
+          updated_at = CURRENT_TIMESTAMP
+          WHERE id=? AND (host=? OR guest=?) AND status IN ('open','declared')
+            AND EXISTS (SELECT 1 FROM net_intention_declarations d WHERE d.game=net_intention_games.id AND d.identity=?)
+          RETURNING status`)
+          .bind(game.id, actor.id, actor.id, actor.id),
+      ]);
+    } catch (err) {
+      if (/UNIQUE constraint failed|PRIMARY KEY constraint failed/i.test(String(err?.message ?? err))) {
+        throw new Problem(409, 'Your declaration is already locked for this game. Sealed declarations cannot be changed after submission.', { code: 'declaration_locked' });
+      }
+      throw err;
+    }
+    if (!inserted.results.length) {
+      const fresh = await intentionRead(db, game.id);
+      ensure(fresh && (fresh.host === actor.id || fresh.guest === actor.id), 404, 'Intention game not found.');
+      ensure(!intentionExpired(fresh) && fresh.status !== 'expired', 410, 'This game link expired. Ask the host for a fresh one; registration itself is always open.', { code: 'game_link_expired' });
+      ensure(!(fresh.link_revoked_at && !fresh.guest), 403, 'The host revoked this game link. Ask them for a fresh one.', { code: 'game_link_revoked' });
+      const freshDecls = await intentionDeclarations(db, game.id);
+      ensure(!freshDecls.some(d => d.identity === actor.id), 409, 'Your declaration is already locked for this game. Sealed declarations cannot be changed after submission.', { code: 'declaration_locked' });
+      throw new Problem(409, 'Declarations are closed for this game.', { code: 'game_not_declarable' });
+    }
+    const finalGame = await intentionRead(db, game.id);
+    const finalDecls = await intentionDeclarations(db, game.id);
+    const view = intentionView(finalGame, actor, url.origin, finalDecls);
+    return json({
+      ...view,
+      receipt: {
+        game: finalGame.id,
+        identity: actor.id,
+        role: view.role,
+        commitmentHash,
+        algorithm: 'sha256',
+        canonicalVersion: 1,
+        submittedAt: inserted.results[0].submitted_at,
+        sealed: !view.revealed,
+        revealed: view.revealed,
+      },
+    }, 201);
   }
   if (method === 'POST' && parts[2] === 'manage') {
     ensure(game.host === actor.id, 403, 'Only the host can manage this game link.');
     ensure(['revoke', 'regenerate', 'reset-seat'].includes(body.action), 400, 'Choose an action: revoke, regenerate, reset-seat.');
     if (body.action === 'revoke') {
       ensure(game.status === 'open' || game.status === 'declared', 409, 'The link can only be revoked before reveal.');
-      await db.prepare('UPDATE net_intention_games SET link_revoked_at=COALESCE(link_revoked_at,CURRENT_TIMESTAMP), updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(game.id).run();
-      return json(intentionView(await intentionRead(db, game.id), actor, url.origin));
+      const [upd] = await db.batch([
+        db.prepare("UPDATE net_intention_games SET link_revoked_at=COALESCE(link_revoked_at,CURRENT_TIMESTAMP), updated_at=CURRENT_TIMESTAMP WHERE id=? AND host=? AND status IN ('open','declared') RETURNING id")
+          .bind(game.id, actor.id),
+      ]);
+      if (!upd.results.length) {
+        const fresh = await intentionRead(db, game.id);
+        ensure(fresh && fresh.host === actor.id, 404, 'Intention game not found.');
+        throw new Problem(409, 'The link can only be revoked before reveal.');
+      }
+      return json(intentionView(await intentionRead(db, game.id), actor, url.origin, await intentionDeclarations(db, game.id)));
     }
     if (body.action === 'regenerate') {
       const declared = await db.prepare('SELECT COUNT(*) n FROM net_intention_declarations WHERE game=?').bind(game.id).first();
       ensure(game.status === 'open' && !(declared?.n > 0), 409, 'The link can only be regenerated before any declaration.');
       const id = intentionId();
       const expires = new Date(Date.now() + INTENTION_LINK_DAYS * 86_400_000).toISOString();
-      await db.batch([
-        db.prepare('UPDATE net_intention_proposals SET game=? WHERE game=?').bind(id, game.id),
-        db.prepare('UPDATE net_intention_games SET id=?, link_expires_at=?, link_revoked_at=NULL, status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(id, expires, 'open', game.id),
+      // Guarded atomic UPDATE: refuses mutation if any declaration or proposal landed concurrently
+      // (preventing commitment-hash invalidation and foreign-key errors under PRAGMA foreign_keys = ON).
+      const [upd] = await db.batch([
+        db.prepare(`UPDATE net_intention_games
+          SET id=?, link_expires_at=?, link_revoked_at=NULL, status='open', updated_at=CURRENT_TIMESTAMP
+          WHERE id=? AND host=? AND status='open'
+            AND NOT EXISTS (SELECT 1 FROM net_intention_declarations WHERE game=?)
+            AND NOT EXISTS (SELECT 1 FROM net_intention_proposals WHERE game=?)
+          RETURNING id`)
+          .bind(id, expires, game.id, actor.id, game.id, game.id),
       ]);
-      return json(intentionView(await intentionRead(db, id), actor, url.origin));
+      ensure(upd.results.length, 409, 'The link can only be regenerated before any declaration.');
+      return json(intentionView(await intentionRead(db, id), actor, url.origin, []));
     }
-    // reset-seat: before reveal, the host can clear the guest seat and reopen the link.
+    // reset-seat: before reveal, the host clears the guest seat (and any non-host declaration) and
+    // reopens the link, refreshing an elapsed link expiry while preserving the host's sealed declaration.
     ensure(game.status === 'open' || game.status === 'declared', 409, 'The guest seat can only be reset before reveal.');
-    await db.batch([
-      db.prepare('DELETE FROM net_intention_declarations WHERE game=? AND identity=?').bind(game.id, game.guest ?? ''),
-      db.prepare("UPDATE net_intention_games SET guest=NULL, joined_at=NULL, status='open', updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(game.id),
+    const freshExpires = new Date(Date.now() + INTENTION_LINK_DAYS * 86_400_000).toISOString();
+    const [, upd] = await db.batch([
+      db.prepare(`DELETE FROM net_intention_declarations
+        WHERE game=? AND identity<>?
+          AND EXISTS (SELECT 1 FROM net_intention_games WHERE id=? AND host=? AND status IN ('open','declared'))`)
+        .bind(game.id, game.host, game.id, actor.id),
+      db.prepare(`UPDATE net_intention_games
+        SET guest=NULL, joined_at=NULL,
+          link_expires_at = CASE WHEN datetime(link_expires_at) <= datetime('now') THEN ? ELSE link_expires_at END,
+          status = CASE
+            WHEN EXISTS (SELECT 1 FROM net_intention_declarations d WHERE d.game=net_intention_games.id AND d.identity=net_intention_games.host)
+            THEN 'declared' ELSE 'open' END,
+          updated_at=CURRENT_TIMESTAMP
+        WHERE id=? AND host=? AND status IN ('open','declared')
+        RETURNING id`)
+        .bind(freshExpires, game.id, actor.id),
     ]);
-    return json(intentionView(await intentionRead(db, game.id), actor, url.origin));
+    ensure(upd.results.length, 409, 'The guest seat can only be reset before reveal.');
+    return json(intentionView(await intentionRead(db, game.id), actor, url.origin, await intentionDeclarations(db, game.id)));
   }
   throw new Problem(404, 'Unknown network endpoint.');
 }
@@ -1021,7 +1199,7 @@ async function networkDispatch(request, env, url) {
     ['GET, POST', /^\/api\/net\/site-proposals$/], ['GET', /^\/api\/net\/site-proposals\/[^/]+$/],
     ['POST', /^\/api\/net\/site-proposals\/[^/]+\/(comments|vote|status)$/],
     ['POST', /^\/api\/net\/intentions$/], ['GET', /^\/api\/net\/intentions\/[^/]+$/],
-    ['POST', /^\/api\/net\/intentions\/[^/]+\/(join|manage)$/],
+    ['POST', /^\/api\/net\/intentions\/[^/]+\/(join|manage|declare)$/],
   ];
   const route = routes.find(([, pattern]) => pattern.test(url.pathname));
   if (!route) return json({ error: { code: 'not_found', message: 'Unknown network endpoint.', docs: '/llms-full.txt#network' } }, 404);

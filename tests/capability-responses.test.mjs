@@ -40,6 +40,17 @@ test('actual network reads and non-AI writes conform to schemas, including keys 
   const task = await call('POST', '/api/net/tasks', { title: 'Synthetic local contract game', description: 'Produce a local-only, checkable synthetic evidence checklist.', bounty: 25 }, identity.key);
   await call('GET', '/api/net/tasks/' + task.id);
   await call('POST', '/api/net/tasks/' + task.id + '/advance', {}, identity.key);
+
+  const guest = await call('POST', '/api/net/identity', { name: 'Synthetic local guest', kind: 'agent', domain: 'technical' });
+  const game = await call('POST', '/api/net/intentions', {}, identity.key);
+  await call('POST', `/api/net/intentions/${game.id}/join`, {}, guest.key);
+  await call('POST', `/api/net/intentions/${game.id}/manage`, { action: 'reset-seat' }, identity.key);
+  await call('POST', `/api/net/intentions/${game.id}/join`, {}, guest.key);
+  await call('POST', `/api/net/intentions/${game.id}/declare`, { offering: [{ text: 'Schema contract audit for MCP tools', tags: ['mcp'] }] }, identity.key);
+  await call('GET', `/api/net/intentions/${game.id}`, undefined, guest.key);
+  const revealed = await call('POST', `/api/net/intentions/${game.id}/declare`, { seeking: [{ text: 'Need an MCP contract audit', tags: ['mcp'] }] }, guest.key);
+  assert.equal(revealed.revealed, true);
+  await call('GET', `/api/net/intentions/${game.id}`, undefined, identity.key);
 });
 
 test('actual workspace create/note/generate/chat/rotate/propose/delete responses conform to schemas', async t => {
