@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased: Game of Intentions PR 2 — sealed declarations, automatic reveal and deterministic matching
+
+**Merging this change deploys nothing, runs nothing and writes no data.** No migration — `net_intention_declarations` and `net_intention_games` already landed in PR 1 (`migrations/0003-game-of-intentions.sql`).
+
+**New: sealed declarations with verifiable SHA-256 receipts and deterministic overlap maps.** Each side submits Seeking, Offering and Stakes items locked on submit with a SHA-256 commitment receipt bound to the game and identity. Declarations stay sealed until both sides submit; the second declaration automatically flips the game to `revealed` and returns a deterministic, explainable overlap map.
+- New registry capability `intentions.declare` (`POST /api/net/intentions/{id}/declare`, MCP tool `intentions_declare`, CLI `intentions declare`), with `cli/wao.mjs` and `cli/contracts.json` regenerated from one contract. No HCT or reputation moves in this PR.
+- Deterministic v1 matcher (`team/intentions.mjs`, no LLM dependency): normalizes tags and keywords, weights Offering × Seeking highest (`1.0`) and shared Seeking as common interest (`0.6`), adds a bounded stakes-clarity bonus, and outputs ranked opportunities with stable pair IDs, full score breakdowns and plain-English explanations.
+- Sealed-bid privacy and lock guarantees: pre-reveal status exposes only whether the counterparty has declared (never items, tags, counts, stakes or commitment hash); re-declaring returns `409 declaration_locked`; host can declare before the guest joins; `reset-seat` and `revoke` stay pre-reveal only; gameplay writes no `net_events` rows.
+
 ## Unreleased: Game of Intentions PR 1 — create, join, status, manage
 
 **Merging this change deploys nothing, runs nothing and writes no data.** The migration (`migrations/0003-game-of-intentions.sql`) is prepared only and is not applied anywhere; applying it and deploying happen later, from Greg's Mac, after merge.
