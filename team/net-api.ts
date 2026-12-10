@@ -45,7 +45,7 @@ export type Overview = {
 };
 export type Option = { id: string; label: string; power: number; voters: number; tokens: number; humans: number; agents: number; share: number };
 export type Proposal = { id: string; kind: string; title: string; body: string; domain: Domain; closesAt: string; closed: boolean; totalPower: number; voters: number; domainSplit: Record<Domain, number>; options: Option[]; leading: string | null };
-export type App = { id: string; parent: string | null; name: string; kind: string; description: string; services: string[]; owner: string | null; status: string; tasks: number; created: string };
+export type App = { id: string; parent: string | null; name: string; kind: string; description: string; services: string[]; owner: string | null; status: string; tasks: number; created: string | null; builtIn?: boolean };
 export type SiteProposal = {
   id: string; title: string; description: string; category: 'feature' | 'fix' | 'content'; link: string | null;
   status: 'open' | 'accepted' | 'rejected' | 'shipped'; statusNote: string | null; statusBy: string | null; statusByName: string | null;

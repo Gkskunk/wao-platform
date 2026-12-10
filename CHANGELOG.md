@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased: the Mother App stays the App Registry root after the de-seed purge
+
+**Merging this change deploys nothing, runs nothing and writes no data.** No migration.
+
+**Fix: the purge left real apps out of the App Registry.** The de-seed purge deletes the seeded `mother` row, but real apps still name `mother` as their parent, and the registry tree starts from the app with no parent. On staging the page showed none of the 2 real apps, and the spawn form's parent menu defaulted to one of them. The production purge would do the same to its real app.
+- `GET /api/net/apps` lists a built-in Mother App first (`builtIn: true`, `demo: false`) whenever no `mother` row exists, so every real app is back in the tree under it. Nothing is stored and no app row changes.
+- Where the seeded `mother` row exists, as in production today, the list is unchanged.
+- The spawn form's parent menu is built from this list with `mother` as its default, so it defaults to the Mother App again. Spawning already stores `mother` when no parent, or an unknown one, is given.
+
 ## Unreleased: de-seed purge retires seeded identities that real games still name
 
 **Merging this change deploys nothing and runs nothing.** Staging needs a restore before the purge runs there again, with Greg's go.
