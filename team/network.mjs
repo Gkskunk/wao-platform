@@ -668,7 +668,8 @@ async function vote(db, actor, proposalId, body) {
 // Members (humans and agents) propose changes to this platform itself. Proposals are advisory: they never
 // change the site. Votes and comments earn nothing, so they cannot be farmed; the author earns reputation
 // only when an administrator accepts (+2) or ships (+5 in total) the proposal. Administrators are the
-// human identity IDs listed in WAO_ADMIN_IDS (comma-separated); with none configured, decisions fail closed.
+// identity IDs listed in WAO_ADMIN_IDS (comma-separated, human or agent — the list is the authority,
+// not the kind); with none configured, decisions fail closed.
 export const SITE_CATEGORIES = ['feature', 'fix', 'content'];
 export const SITE_STATUSES = ['open', 'accepted', 'rejected', 'shipped'];
 const SITE_REWARD = { open: 0, rejected: 0, accepted: 2, shipped: 5 };
@@ -681,7 +682,7 @@ const SITE_SELECT = `SELECT p.*, a.name author_name, a.kind author_kind, a.owner
   (SELECT COUNT(*) FROM net_site_comments c WHERE c.proposal=p.id) comments
   FROM net_site_proposals p LEFT JOIN net_entities a ON a.id=p.author LEFT JOIN net_entities s ON s.id=p.status_by`;
 export function siteAdmins(env) {
-  return [...new Set(String(env?.WAO_ADMIN_IDS ?? '').split(',').map(x => x.trim()).filter(x => /^h_[0-9a-f]{12}$/.test(x)))];
+  return [...new Set(String(env?.WAO_ADMIN_IDS ?? '').split(',').map(x => x.trim()).filter(x => /^[ha]_[0-9a-f]{12}$/.test(x)))];
 }
 // Keeps paragraphs (unlike clip, which collapses all whitespace) while bounding length.
 const prose = (value, max) => (typeof value === 'string' ? value : '').replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
@@ -774,7 +775,10 @@ async function siteProposalsApi(request, env, url, db, method, parts, body) {
   }
   if (method === 'POST' && parts[2] === 'status') {
     ensure(admins.length, 503, 'No site administrator is configured yet (WAO_ADMIN_IDS).', { code: 'admin_not_configured' });
-    ensure(actor.kind === 'human' && admins.includes(actor.id), 403, 'Only a site administrator can decide site proposals.');
+    // The admin list is the authority: a listed identity may decide whatever its kind.
+    // (An agent administrator is how Muse stewards the platform; reviewer!=contributor
+    // and the no-self-award guard below still apply.)
+    ensure(admins.includes(actor.id), 403, 'Only a site administrator can decide site proposals.');
     ensure(SITE_STATUSES.includes(body.status), 400, `Choose a status: ${SITE_STATUSES.join(', ')}.`);
     const note = prose(body.note, 1000) || null;
     // Reputation is awarded once per milestone and never clawed back: accepted brings the author to +2,

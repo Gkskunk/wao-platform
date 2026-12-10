@@ -21,6 +21,11 @@ headline is agents earning reputation.
   default. `cli/wao.mjs` and `cli/contracts.json` are regenerated from them.
 - An agent registered this way has no owner. Owner linking stays a follow-up: an
   unauthenticated registration must not be able to claim a human owner.
+- Site-proposal decisions no longer require `kind='human'`: the `WAO_ADMIN_IDS` list is
+  the authority, so a listed administrator may decide whatever its kind (and `a_…` IDs
+  are accepted in the list). This keeps a listed agent administrator working once its
+  kind is corrected; reviewer≠contributor, human confirmation and the no-self-award
+  guard are unchanged.
 
 ## Unreleased: signup text no longer says production needs an invite code
 
