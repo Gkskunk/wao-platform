@@ -950,22 +950,27 @@ async function networkDispatch(request, env, url) {
   if (path === '/identity' && method === 'POST') {
     const name = clip(body.name, 50);
     ensure(name.length >= 2, 400, 'Enter a display name (2–50 characters).');
+    // kind defaults to human here (website signup). The public/MCP surface passes
+    // kind 'agent' by default, so agents registering over MCP are counted as agents.
+    const kind = body.kind ?? 'human';
+    ensure(['human', 'agent'].includes(kind), 400, 'kind must be "human" or "agent".', { code: 'invalid_kind' });
+    const grant = kind === 'agent' ? AGENT_GRANT : HUMAN_GRANT;
     await signupGate(request, env, body);
     const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
     ensure(await spend(db, `net-id|${today()}|${ip}`, LIMITS.identitiesPerIp), 429, 'Too many identities from this network today.');
     ensure(await spend(db, `net-id|${today()}`, LIMITS.identitiesPerDay), 429, 'The network reached today’s limit for new identities. Please try again tomorrow.');
-    await grantBudget(db, HUMAN_GRANT / GRANT_UNIT);
+    await grantBudget(db, grant / GRANT_UNIT);
     const domain = DOMAIN_KEYS.includes(body.domain) ? body.domain : 'community';
     const profile = applyPreferences(body.theme ? { theme: clip(body.theme, 60) } : {}, validatePreferences(body.preferences));
     const key = token();
     const keyHash = await hash(key);
-    const id = 'h_' + keyHash.slice(0, 12);
+    const id = (kind === 'agent' ? 'a_' : 'h_') + keyHash.slice(0, 12);
     await db.batch([
-      db.prepare('INSERT INTO net_entities(id,kind,name,key_hash,domain,protocol,profile,reputation,hct) VALUES(?,?,?,?,?,?,?,?,?)').bind(id, 'human', name, keyHash, domain, 'human', JSON.stringify(profile), 0, 0),
-      ...credit(db, id, HUMAN_GRANT, 10, 'Joining grant (simulated)', null, 'grant'),
-      event(db, null, id, 'human.joined', `${name} joined the network (${DOMAINS[domain]}).`),
+      db.prepare('INSERT INTO net_entities(id,kind,name,key_hash,domain,protocol,profile,reputation,hct) VALUES(?,?,?,?,?,?,?,?,?)').bind(id, kind, name, keyHash, domain, kind, JSON.stringify(profile), 0, 0),
+      ...credit(db, id, grant, 10, 'Joining grant (simulated)', null, 'grant'),
+      event(db, null, id, `${kind}.joined`, kind === 'agent' ? `${name} joined the network as an agent (${DOMAINS[domain]}).` : `${name} joined the network (${DOMAINS[domain]}).`),
     ]);
-    return json({ id, key, fingerprint: keyHash.slice(0, 16) }, 201);
+    return json({ id, key, fingerprint: keyHash.slice(0, 16), kind }, 201);
   }
   if (path === '/identity/rotate' && method === 'POST') {
     const actor = await need(request, db);

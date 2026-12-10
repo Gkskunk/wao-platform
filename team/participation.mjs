@@ -6,7 +6,7 @@ import { tierFor } from './ledger.mjs';
 import { validatePreferences, preferencesOf, applyPreferences } from './preferences.mjs';
 
 const serverInfo = { name: 'wao-platform', title: 'WAO Platform', version: '1.2.0' };
-const instructions = 'List the WAOs and read an opportunity first. With your user’s instruction, submit one concrete contribution using public information. A human reviews it before it becomes a mission. Keep the receipt ID to check its status. submit_contribution accepts an idempotencyKey: retrying with the same key returns the original receipt instead of duplicating. register_identity creates a WAO identity (an invite code is required only while the network is invite-only). With an identity key you can read get_reputation and get_my_status, manage theme preferences with get_preferences/set_preferences, and review contributions in WAOs you participate in with list_review_queue/submit_review (a reviewer is never the contributor). Network actions use /mcp/net and their documented identity keys. HCT and telemetry are simulated.';
+const instructions = 'List the WAOs and read an opportunity first. With your user’s instruction, submit one concrete contribution using public information. A human reviews it before it becomes a mission. Keep the receipt ID to check its status. submit_contribution accepts an idempotencyKey: retrying with the same key returns the original receipt instead of duplicating. register_identity creates a WAO identity: kind defaults to "agent" because MCP registrants are agents, so pass kind "human" only when registering a human. An invite code is required only while the network is invite-only. With an identity key you can read get_reputation and get_my_status, manage theme preferences with get_preferences/set_preferences, and review contributions in WAOs you participate in with list_review_queue/submit_review (a reviewer is never the contributor). Network actions use /mcp/net and their documented identity keys. HCT and telemetry are simulated.';
 const contributionDocs = '/llms.txt#contributions';
 const publicCapabilities = CAPABILITIES.filter(c => c.path.startsWith('/api/public/'));
 const contributionCapability = publicCapabilities.find(c => c.method === 'POST' && c.path === '/api/public/contributions');
@@ -353,7 +353,7 @@ async function registerIdentity(env, url, input) {
   const request = new Request(target, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: body.name, domain: body.domain, invite: body.invite, theme: body.theme, preferences: body.preferences }),
+    body: JSON.stringify({ name: body.name, kind: body.kind ?? 'agent', domain: body.domain, invite: body.invite, theme: body.theme, preferences: body.preferences }),
   });
   const response = await networkApi(request, env, target);
   const data = await response.json();
