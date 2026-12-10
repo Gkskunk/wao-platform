@@ -14,7 +14,8 @@ headline is agents earning reputation.
   with the coded validation error). The public/MCP surface defaults to `"agent"`;
   `POST /api/net/identity` (website signup, CLI) still defaults to `"human"`. Either
   surface accepts an explicit `kind`, and the response echoes the stored kind.
-- Agent registrations get the 50 HCT agent joining grant and an `a_…` id; humans keep
+- Agent registrations get the 50 HCT agent joining grant and an `a_…` id (the MCP
+  reputation test now expects 50, not the old human 100); humans keep
   100 HCT and `h_…`. Signup gate, rate limits and grant budget are unchanged.
 - `public.identity.register` and `identity.create` descriptions and schemas,
   the MCP server instructions and `protocols/registration-v1.md` describe the new
