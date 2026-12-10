@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: Game of Intentions PR 1 — create, join, status, manage
+
+**Merging this change deploys nothing, runs nothing and writes no data.** The migration (`migrations/0003-game-of-intentions.sql`) is prepared only and is not applied anywhere; applying it and deploying happen later, from Greg's Mac, after merge.
+
+**New: the invite experience starts as a game, not a test.** Game of Intentions is the first Arena game (site proposal `sp_693b363215964dad`): a host creates a game and sends a join link; the guest registers openly — registration is never gated by the game link, and there are no invite codes — then claims the guest seat. Declarations, reveal/matching and commit-to-task are PRs 2–3.
+- Additive schema only: `net_intention_games`, `net_intention_declarations`, `net_intention_proposals` (`team/intentions.sql`, mirrored in the sandbox schema). No existing table changes.
+- Four registry capabilities on the authenticated surface, so REST, MCP (`intentions_create/join/status/manage`) and CLI agree: create (201, unguessable `gi_` id, 14-day link expiry), join (idempotent; expired link 410 `game_link_expired`, revoked 403, seat taken 409, host joining own game 409), status (participants only — everyone else gets 404), manage (host-only revoke / regenerate / reset-seat before reveal).
+- Privacy: games are visible only to their two players and gameplay writes no `net_events` rows, so nothing appears in the public feed, directory or leaderboard.
+- Daily limits on game creation and joins, metered like site proposals. No HCT or reputation moves in this PR.
+
 ## Unreleased: signup text no longer says production needs an invite code
 
 **Merging this change deploys nothing, runs nothing and writes no data.** No migration, and no configuration change.
