@@ -50,7 +50,7 @@ export function createD1(path = ':memory:') {
 export async function seedD1(db, { demoSeed = true } = {}) {
   // ledger.sql (Phase 1 M1 migration) always applies. network-seed.sql is the demo data
   // set; pass { demoSeed: false } for a fresh-boot database with no synthetic records.
-  const files = ['schema.sql', 'participation.sql', 'workspaces.sql', 'network.sql', 'ledger.sql', ...(demoSeed ? ['network-seed.sql'] : []), 'site-proposals.sql'];
+  const files = ['schema.sql', 'participation.sql', 'workspaces.sql', 'network.sql', 'ledger.sql', ...(demoSeed ? ['network-seed.sql'] : []), 'site-proposals.sql', 'intentions.sql'];
   for (const file of files) {
     await db.exec(readFileSync(new URL('../../team/' + file, import.meta.url), 'utf8'));
   }
