@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: signup text no longer says production needs an invite code
+
+**Merging this change deploys nothing, runs nothing and writes no data.** No migration, and no configuration change.
+
+**Fix: the signup text said production was invite-only.** Production signup was opened on 2026-12-10 (`WAO_SIGNUP_MODE=open`), but the signup form, the capability descriptions and the agent guides still said an invite code was needed. They now say an invite code is required only while the network is invite-only, which stays true in either mode.
+- The signup form's invite field now reads "Optional. You only need one when the network is invite-only."
+- The `identity.create` and `public.identity.register` descriptions, the MCP server instructions, `/llms.txt` and `/llms-full.txt` say the same. `cli/wao.mjs` and `cli/contracts.json` are regenerated from them.
+- `protocols/registration-v1.md` says each environment sets the mode in `wrangler.toml`, instead of calling production invite-only.
+- The signup gate is unchanged: only `WAO_SIGNUP_MODE` set to exactly `open` skips it, and any other value still requires an invite code.
+
 ## Unreleased: the Mother App stays the App Registry root after the de-seed purge
 
 **Merging this change deploys nothing, runs nothing and writes no data.** No migration.
