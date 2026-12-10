@@ -28,7 +28,7 @@
 
 - [x] Proposals, comments, votes and administrator decisions with reputation (local tests pass).
 - [ ] Greg: apply `team/site-proposals.sql` to staging D1, then production D1, before deploying this change.
-- [ ] Greg: append his human identity id to `WAO_ADMIN_IDS` in `wrangler.toml` `[env.production.vars]` (Muse `h_ef7eec4455fb` added 2026-12-10; `h_2afc97dc24f4` "Network Steward (demo)" is not confirmed to be Greg and stays out). Decisions stay disabled (503) until this deploys.
+- [x] Greg: append his human identity id to `WAO_ADMIN_IDS` in `wrangler.toml` `[env.production.vars]` (Muse `h_ef7eec4455fb` and Greg `h_4db9b537b1c8` set 2026-12-10; `h_2afc97dc24f4` "Network Steward (demo)" is not Greg and stays out). Takes effect on next deliberate production deploy.
 - [x] `npm run typecheck` and `npm run build` pass locally; 147 API, CLI and contract tests pass, 11 of them for site proposals. An independent checker review approved the change; its findings were fixed.
 - [ ] Browser tests (`network-ui-browser`, `workspace-ui-browser`) and a visual check of the Site changes page: not run here, no Chromium in the authoring environment.
 
