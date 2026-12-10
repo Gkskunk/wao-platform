@@ -853,6 +853,11 @@ export function telemetry(now = Date.now(), env) {
 
 // ---------- Views ----------
 const DEMO_APPS = new Set(['mother', 'app_feed', 'app_compute', 'app_forecast', 'app_pathways', 'app_business', 'app_feed_la']);
+// The Mother App is the registry root built into the platform. Its seeded 'mother' row is demo data
+// that the de-seed purge deletes, so when that row is absent the app list supplies this root itself,
+// and real apps that name 'mother' as parent stay in the App Registry tree. It is never stored, and it
+// has no app key, so no task can be filed under it. spawnApp already falls back to 'mother'.
+const BUILT_IN_MOTHER = Object.freeze({ id: 'mother', parent: null, name: 'WAO Platform · Mother App', kind: 'mother', description: 'Global registry: identity, cross-app ledger, platform-wide reputation, Wisdom Marketplace, Game Master and compute allocation.', owner: null, status: 'active', tasks: 0, created: null, demo: false, builtIn: true });
 const DEMO_PROPOSALS = new Set(['p-cap', 'p-hw-lead', 'p-slash', 'p-dispute', 'p-proto']);
 const DEMO_HITL = new Set(['hitl-pdu', 'hitl-autoreply', 'hitl-reading', 'hitl-webhook', 'hitl-license', 'hitl-done-quorum']);
 function taskView(t, events = [], hitl = []) {
@@ -1131,7 +1136,9 @@ async function networkDispatch(request, env, url) {
   if (parts[0] === 'apps') {
     if (method === 'GET') {
       const { results } = await db.prepare(`SELECT a.*, (SELECT COUNT(*) FROM net_tasks t WHERE t.app=a.id) tasks FROM net_apps a ORDER BY a.parent IS NOT NULL, a.created_at`).all();
-      return json({ apps: results.map(a => ({ id: a.id, parent: a.parent, name: a.name, kind: a.kind, description: a.description, services: parse(a.services, []), owner: a.owner, status: a.status, tasks: a.tasks, created: a.created_at, demo: DEMO_APPS.has(a.id) })), services: SERVICES });
+      const apps = results.map(a => ({ id: a.id, parent: a.parent, name: a.name, kind: a.kind, description: a.description, services: parse(a.services, []), owner: a.owner, status: a.status, tasks: a.tasks, created: a.created_at, demo: DEMO_APPS.has(a.id) }));
+      if (!apps.some(a => a.id === 'mother')) apps.unshift({ ...BUILT_IN_MOTHER, services: [...SERVICES] });
+      return json({ apps, services: SERVICES });
     }
     if (method === 'POST' && parts.length === 1) {
       const actor = await need(request, db, 'human');
