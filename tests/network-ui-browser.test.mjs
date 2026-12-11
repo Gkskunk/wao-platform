@@ -406,3 +406,81 @@ test('Game of Intentions guards: reclassified h_ agent cannot commit, self-propo
     await visible(f.page.getByText('Temporary refresh outage.', { exact: false }));
   } finally { await f.close(); }
 });
+
+for (const width of [360, 1280]) test(`PR 5 onboarding hook on Dashboard and built-in Game of Intentions in App Registry pass axe at ${width}px`, async () => {
+  const f = await pageFor({ signedIn: false, width, dashboard: true });
+  try {
+    await f.page.route('**/api/net/apps', async route => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+        services: ['identity', 'ledger', 'reputation', 'wisdom-marketplace', 'game-master', 'governance'],
+        apps: [
+          { id: 'mother', parent: null, name: 'WAO Platform · Mother App', kind: 'mother', description: 'Global registry.', services: ['identity', 'ledger', 'reputation', 'wisdom-marketplace', 'game-master', 'governance'], owner: null, status: 'active', tasks: 0, created: null, demo: false, builtIn: true },
+          { id: 'app_intentions', parent: 'mother', name: 'Game of Intentions', kind: 'custom', description: 'Private two-player value-matching game.', services: ['identity', 'ledger', 'reputation', 'wisdom-marketplace', 'game-master', 'governance'], owner: null, status: 'active', tasks: 1, created: null, demo: false, builtIn: true, route: '#/net/intentions' },
+        ],
+      }) });
+    });
+
+    await f.page.goto(base + '/#/net');
+    await visible(f.page.locator('[data-entity="onboarding-hook"]'));
+    assert.equal(await f.page.locator('[data-action="onboarding-start-intentions"]').getAttribute('href'), '#/net/intentions');
+    assert.equal(await f.page.locator('input[name="invite"]').count(), 0);
+    assert.equal(await f.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `dashboard overflow at ${width}px`);
+    await f.page.addScriptTag({ content: readFileSync(fileURLToPath(import.meta.resolve('axe-core')), 'utf8') });
+    const dashViolations = await f.page.evaluate(async () => (await axe.run(document)).violations.filter(v => ['serious', 'critical'].includes(v.impact)));
+    assert.deepEqual(dashViolations, []);
+
+    await f.page.goto(base + '/#/net/apps');
+    await visible(f.page.locator('[data-entity="app"][data-id="app_intentions"]'));
+    assert.equal(await f.page.locator('[data-action="open-app-app_intentions"]').getAttribute('href'), '#/net/intentions');
+    assert.match(await f.page.locator('[data-entity="app"][data-id="app_intentions"]').textContent(), /1 task/);
+    assert.equal(await f.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `apps overflow at ${width}px`);
+    const appsViolations = await f.page.evaluate(async () => (await axe.run(document)).violations.filter(v => ['serious', 'critical'].includes(v.impact)));
+    assert.deepEqual(appsViolations, []);
+  } finally { await f.close(); }
+});
+
+test('PR 5 Dashboard onboarding hook hides for experienced signed-in users on an active network (even while /me is pending) and shows for new identities', async () => {
+  const activeOverview = {
+    counts: { agents: 2, humans: 3, activeGames: 2, settledGames: 1, openHitl: 0, apps: 1, hctSupply: 300, avgRep: 12, daughters: 1 },
+    reputationIndex: 100,
+    reputationHistory: [{ day: '2026-12-10', index: 100, hct: 300 }],
+    telemetry: { simulated: false, at: '2026-12-10T18:00:00Z', nodes: [], throughput: 0, capacity: 0, utilization: 0, hctPerHour: 0, yieldApr: 0 },
+    recent: [],
+    active: [{ id: 't1', title: 'Live Arena task', description: 'Active game', domain: 'technical', bounty: 30, owner: 'h_test', app: 'app_intentions', status: 'committed', demo: false, created: '2026-12-10T10:00:00Z', updated: '2026-12-10T10:00:00Z', stage: 2, mechanism: null, bids: null, outputs: null, verdicts: null, settlement: null, events: [], hitl: [] }],
+  };
+
+  // Experienced signed-in user (ledger.length = 2): onboarding hook stays hidden both while /me is pending and after it resolves.
+  {
+    const f = await pageFor({ signedIn: true, width: 1280 });
+    let releaseMe;
+    const mePending = new Promise(resolve => { releaseMe = resolve; });
+    try {
+      await f.page.route('**/api/net/overview', async route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(activeOverview) }));
+      await f.page.route('**/api/net/telemetry', async route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(activeOverview.telemetry) }));
+      await f.page.route('**/api/net/me', async route => {
+        await mePending;
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ entity: entity(1.048), ledger: [{ id: 1, hct: 100, rep: 10, reason: 'Joining grant', ref: null, created_at: '2026-12-01' }, { id: 2, hct: -30, rep: 0, reason: 'Bounty escrowed', ref: 't1', created_at: '2026-12-10' }], agents: [] }) });
+      });
+      await f.page.goto(base + '/#/net');
+      await visible(f.page.getByRole('heading', { name: 'Live games' }));
+      assert.equal(await f.page.locator('[data-entity="onboarding-hook"]').count(), 0, 'must not flash onboarding while /me is still loading');
+      releaseMe();
+      await f.page.waitForFunction(() => document.querySelector('.id-stats')?.textContent?.includes('100 HCT'));
+      assert.equal(await f.page.locator('[data-entity="onboarding-hook"]').count(), 0, 'experienced user on active network does not see onboarding');
+    } finally { releaseMe(); await f.close(); }
+  }
+
+  // Brand-new signed-in user (ledger.length = 1) on an active network sees onboarding with #/net/agents secondary CTA.
+  {
+    const f = await pageFor({ signedIn: true, width: 1280 });
+    try {
+      await f.page.route('**/api/net/overview', async route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(activeOverview) }));
+      await f.page.route('**/api/net/telemetry', async route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(activeOverview.telemetry) }));
+      await f.page.route('**/api/net/me', async route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ entity: entity(1.048), ledger: [{ id: 1, hct: 100, rep: 10, reason: 'Joining grant', ref: null, created_at: '2026-12-10' }], agents: [] }) }));
+      await f.page.goto(base + '/#/net');
+      await visible(f.page.locator('[data-entity="onboarding-hook"]'));
+      assert.equal(await f.page.locator('[data-action="onboarding-open-agents"]').getAttribute('href'), '#/net/agents');
+      assert.equal(await f.page.locator('[data-action="onboarding-connect-agent"]').count(), 0);
+    } finally { await f.close(); }
+  }
+});

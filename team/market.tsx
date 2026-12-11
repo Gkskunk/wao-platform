@@ -173,8 +173,9 @@ export function Apps() {
   useDocumentTitle('App Registry');
   const Node = ({ a, depth }: { a: TreeApp; depth: number }): React.ReactElement => <li data-entity="app" data-id={a.id}>
     <div className={'app-node' + (depth === 0 ? ' mother' : '')}>
-      <div className="app-head">{depth === 0 ? <Boxes size={18} aria-hidden="true" /> : <GitBranch size={16} aria-hidden="true" />}<strong>{a.name}</strong><span className="tag">{depth === 0 ? 'Mother App' : a.kind}</span>{a.tasks > 0 && <span className="mono fine">{a.tasks} {plural(a.tasks, 'task')}</span>}</div>
+      <div className="app-head">{depth === 0 ? <Boxes size={18} aria-hidden="true" /> : <GitBranch size={16} aria-hidden="true" />}<strong>{a.name}</strong><span className="tag">{depth === 0 ? 'Mother App' : a.kind}</span>{depth > 0 && a.builtIn && <span className="tag mint">built-in</span>}{a.tasks > 0 && <span className="mono fine">{a.tasks} {plural(a.tasks, 'task')}</span>}</div>
       <p className="fine">{a.description}</p><div className="caps">{a.services.map(s => <span key={s} className="tag cap">{s}</span>)}</div>
+      {a.route && <div className="row-actions"><a className="button small" href={a.route} data-action={'open-app-' + a.id}>Open {a.name}</a></div>}
     </div>{!!a.children.length && <ul>{a.children.map(c => <Node key={c.id} a={c} depth={depth + 1} />)}</ul>}
   </li>;
   return <div className="builder">

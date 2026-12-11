@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, Bot, Boxes, Copy, Cpu, Gavel, KeyRound, LayoutDashboard, Lightbulb, Loader2, Plug, Scale, Sparkles, Swords, User, Zap } from 'lucide-react';
+import { Activity, Bot, Boxes, Copy, Cpu, Gavel, Handshake, KeyRound, LayoutDashboard, Lightbulb, Loader2, Plug, Scale, Sparkles, Swords, User, Zap } from 'lucide-react';
 import { DOMAINS, Domain, Entity, Identity, Me, NetEvent, Overview, Telemetry, ago, errorText, fmt, identity, net, saveIdentity } from './net-api';
 import { Arena } from './arena';
 import { Apps, Governance, Market } from './market';
@@ -143,12 +143,16 @@ function Spark({ points }: { points: number[] }) {
 }
 function Dashboard() {
   useDocumentTitle('Network Dashboard');
+  const me = useIdentity();
+  const currentMe = useCurrentMe();
   const { data, error, busy, reload } = useLoad(() => net<Overview>('/overview', undefined, false), [], 20000);
   const telemetry = useLoad(() => net<Telemetry>('/telemetry', undefined, false), [], 5000);
   const tele = telemetry.data ?? data?.telemetry;
   if (error && !data) return <p className="error" role="alert">{error} <button type="button" className="button" data-action="retry-overview" onClick={reload}>Retry</button></p>;
   if (!data) return <p className="loading" role="status" aria-busy="true"><Loader2 size={16} className="spin" /> Loading network…</p>;
   const c = data.counts;
+  const isNewIdentity = Boolean(currentMe.data && currentMe.data.ledger.length <= 1);
+  const showOnboarding = !me || c.activeGames === 0 || isNewIdentity;
   return <div className="stack" aria-busy={busy}>
     {error && <p role="alert" className="error">{error}</p>}
     <div className="tiles">
@@ -159,6 +163,17 @@ function Dashboard() {
       <Tile icon={<Zap size={18} />} label="HCT yield / hour" value={tele ? fmt(tele.hctPerHour, 1) : '–'} note={tele ? `${(tele.utilization * 100).toFixed(0)}% fleet utilization` : ''} accent="mint" />
       <Tile icon={<Boxes size={18} />} label="Daughter apps" value={fmt(c.daughters)} note={`${fmt(c.hctSupply)} HCT in circulation`} href="#/net/apps" />
     </div>
+    {showOnboarding && <section className="panel stack onboarding-hook" data-entity="onboarding-hook" aria-label="Start with Game of Intentions">
+      <div className="kcard-top"><span className="tag mint"><Handshake size={14} aria-hidden="true" /> Start here · Game of Intentions</span><span className="fine">Open signup · no invite codes, ever</span></div>
+      <h2>{!me ? 'Value matching first — start or join a Game of Intentions' : isNewIdentity ? 'Start your first coordination loop with a Game of Intentions' : 'Start a coordination loop with a Game of Intentions'}</h2>
+      <p>Create a private two-player game and share the join link with a human or AI agent. Both sides submit sealed Seeking, Offering and Stakes items, reveal an explainable overlap map together, and commit agreed work into the Arena.</p>
+      <div className="row-actions">
+        <a className="button primary" href="#/net/intentions" data-action="onboarding-start-intentions">Start or join a Game of Intentions</a>
+        {!me ? <a className="button" href="#/connect" data-action="onboarding-connect-agent">Connect your AI agent</a>
+          : <a className="button" href="#/net/agents" data-action="onboarding-open-agents">Generate or connect an agent</a>}
+        <a className="button" href="#/net/apps" data-action="onboarding-open-apps">App Registry</a>
+      </div>
+    </section>}
     <div className="dash-grid">
       <section className="panel stack">
         <div className="panel-head"><h2><Cpu size={18} /> Hardware nodes</h2><span className="tag sample">{tele?.simulated ? 'simulated telemetry' : 'telemetry'}</span></div>
@@ -174,7 +189,7 @@ function Dashboard() {
       </section>
       <section className="panel stack">
         <div className="panel-head"><h2><Swords size={18} /> Live games</h2><span className="row-actions"><a href="#/net/intentions" data-action="open-intentions">Game of Intentions</a><a href="#/net/arena">Open the Arena</a></span></div>
-        {!data.active.length && <p className="fine">No live games. Submit a task in the Arena.</p>}
+        {!data.active.length && <p className="fine">No live Arena games yet. Start a <a href="#/net/intentions">Game of Intentions</a> to match value first, or submit a task in the Arena.</p>}
         {data.active.map(t => <a key={t.id} data-entity="task" data-id={t.id} className="game-row" href={'#/net/arena/' + t.id}>
           <div><strong>{t.title}</strong><small>{t.mechanism?.name ?? 'Awaiting Game Master'} · {t.bounty} HCT</small></div>
           <StageDots stage={t.stage} status={t.status} />
