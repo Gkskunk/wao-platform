@@ -111,7 +111,7 @@ async function route(request, env, url) {
   ensure(tokenPattern.test(session), 401, 'Sign in with your team access key.');
   const sessionHash = await hash(session);
   const member = await db.prepare(`
-    SELECT m.id,m.name,m.home,m.role FROM team_members m JOIN team_sessions s ON s.member_id=m.id
+    SELECT m.id,m.name,m.home,m.role,m.net_entity_id FROM team_members m JOIN team_sessions s ON s.member_id=m.id
     WHERE m.active=1 AND s.token_hash=? AND s.expires_at>?
   `).bind(sessionHash, Date.now()).first();
   ensure(member, 401, 'Sign in with your team access key.');
@@ -219,9 +219,14 @@ async function route(request, env, url) {
   } else {
     ensure(['accepted', 'revision', 'closed'].includes(body.verdict), 400, 'Choose a review decision.');
     if (body.verdict === 'accepted') {
-      const p = await db.prepare('SELECT proposer,contributor FROM team_proposals WHERE id=?').bind(proposal).first();
+      const [p, publicOrigin] = await Promise.all([
+        db.prepare('SELECT proposer,contributor FROM team_proposals WHERE id=?').bind(proposal).first(),
+        db.prepare('SELECT id FROM public_contributions WHERE id=?').bind(proposal).first(),
+      ]);
       if (p) bridge = {
-        proposer: await ensureTeamLink(db, p.proposer),
+        // Public-origin proposals credit the contribution author on promotion, never the promoter
+        // recorded in team_proposals.proposer.
+        proposer: publicOrigin ? null : await ensureTeamLink(db, p.proposer),
         contributor: p.contributor ? await ensureTeamLink(db, p.contributor) : null,
         reviewer: await ensureTeamLink(db, member.id),
       };
@@ -235,12 +240,12 @@ async function route(request, env, url) {
   }
   ensure(result.meta.changes > 0, 409, 'This move is unavailable for your role, site, or proposal revision. Refresh and try again.');
   if (bridge) {
-    // The guarded review insert landed: record the team-room credits (proposer 1,
-    // contributor 3, reviewer 2 reputation) in the unified ledger.
+    // The guarded review insert landed: record the team-room credits (proposer 1 for
+    // team-originated proposals only, contributor 3, reviewer 2 reputation) in the unified ledger.
     const writes = [
-      ...ledgerCredit(db, bridge.proposer, 0, 1, 'Team-room review accepted: proposer credit', proposal, 'team_room'),
       ...ledgerCredit(db, bridge.reviewer, 0, 2, 'Team-room review accepted: reviewer credit', proposal, 'team_room'),
     ];
+    if (bridge.proposer) writes.unshift(...ledgerCredit(db, bridge.proposer, 0, 1, 'Team-room review accepted: proposer credit', proposal, 'team_room'));
     if (bridge.contributor) writes.push(...ledgerCredit(db, bridge.contributor, 0, 3, 'Team-room review accepted: contributor credit', proposal, 'team_room'));
     await db.batch(writes);
   }

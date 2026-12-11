@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createD1, seedD1 } from './helpers/d1.mjs';
 import { createFixtureAI } from './helpers/ai-fixture.mjs';
 import { publicParticipation } from '../team/participation.mjs';
+import { credit } from '../team/ledger.mjs';
 
 // MCP hardening + expansion (Phase 1): idempotent submissions, per-source rate limits,
 // register_identity, reputation reads, preferences, and the review tools.
@@ -160,7 +162,7 @@ test('review tools: participants see the queue, the contributor can never review
   assert.equal(selfReview.error.code, 'reviewer_is_contributor');
   const outsiderReview = await tool('submit_review', { receiptId: submitted.receiptId, decision: 'promoted' }, { key: outsider.key });
   assert.equal(outsiderReview.ok, false);
-  assert.equal(outsiderReview.error.code, 'not_a_participant');
+  assert.equal(outsiderReview.error.code, 'insufficient_reputation');
 
   const reviewed = await tool('submit_review', { receiptId: submitted.receiptId, decision: 'promoted' }, { key: reviewer.key });
   assert.equal(reviewed.ok, true, JSON.stringify(reviewed));
@@ -168,8 +170,187 @@ test('review tools: participants see the queue, the contributor can never review
   const status = await tool('contribution_status', { receiptId: submitted.receiptId });
   assert.equal(status.value.status, 'promoted');
   assert.equal(status.value.missionStatus, 'open');
+  // Author credited +1 on promotion; promoter credited 0.
+  assert.equal((await tool('get_reputation', { id: contributor.id })).value.reputation, 11);
+  assert.equal((await tool('get_reputation', { id: reviewer.id })).value.reputation, 10);
   const again = await tool('submit_review', { receiptId: submitted.receiptId, decision: 'declined' }, { key: reviewer.key });
   assert.equal(again.ok, false);
+});
+
+test('Finding #1: contributor-tier (25+ rep) public review works with FK ON, enforces reviewer != contributor & below-tier rejection, credits author +1 and promoter 0', async t => {
+  const { db, tool, rest } = await fixture(t);
+  db.sqlite.exec('PRAGMA foreign_keys = ON');
+
+  const author = (await tool('register_identity', { name: 'Author Alice', kind: 'human' })).value;
+  const newcomer = (await tool('register_identity', { name: 'Newcomer Ned' })).value;
+  const almost = (await tool('register_identity', { name: 'Almost Ada' })).value;
+  const reviewer = (await tool('register_identity', { name: 'Contributor Cora' })).value;
+  const reviewer2 = (await tool('register_identity', { name: 'Trusted Theo', kind: 'human' })).value;
+
+  // Set tiers via unified ledger helper: author=30 (contributor), almost=24.9 (newcomer), reviewer=25 (exact contributor boundary), reviewer2=80 (trusted).
+  await db.batch([
+    ...credit(db, author.id, 0, 20, 'Prior verified work', 'ref-a', 'task_settlement'),
+    ...credit(db, almost.id, 0, 14.9, 'Almost contributor', 'ref-b', 'task_settlement'),
+    ...credit(db, reviewer.id, 0, 15, 'Reached contributor tier', 'ref-c', 'task_settlement'),
+    ...credit(db, reviewer2.id, 0, 70, 'Reached trusted tier', 'ref-d', 'task_settlement'),
+  ]);
+  assert.equal((await tool('get_reputation', { id: almost.id })).value.tier, 'newcomer');
+  assert.equal((await tool('get_reputation', { id: reviewer.id })).value.tier, 'contributor');
+
+  // Author submits keyed contribution to another WAO (evervolve-wao); zero team_members rows exist!
+  const sub1 = (await tool('submit_contribution', contribution({ site: 'evervolve-wao', title: 'Public contribution 1' }), { key: author.key })).value;
+  const sub2 = (await tool('submit_contribution', contribution({ site: 'wao-platform', title: 'Public contribution 2 (decline)' }), { key: author.key })).value;
+  const subAnon = (await tool('submit_contribution', contribution({ site: 'wao-platform', title: 'Anonymous contribution' }))).value;
+  const subRace = (await tool('submit_contribution', contribution({ site: 'wao-platform', title: 'Concurrent race contribution' }), { key: author.key })).value;
+
+  // Below-tier identities (10 rep and 24.9 rep) get empty queue and 403 insufficient_reputation on submit_review.
+  for (const low of [newcomer, almost]) {
+    assert.deepEqual((await tool('list_review_queue', {}, { key: low.key })).value.reviews, []);
+    const rej = await tool('submit_review', { receiptId: sub1.receiptId, decision: 'promoted' }, { key: low.key });
+    assert.equal(rej.ok, false);
+    assert.equal(rej.error.code, 'insufficient_reputation');
+    const restRej = await rest('/api/public/reviews/' + sub1.receiptId, { method: 'POST', body: { decision: 'promoted' }, key: low.key });
+    assert.equal(restRej.status, 403);
+    assert.equal(restRej.data.error.code, 'insufficient_reputation');
+  }
+
+  // Self-review rejected even when the author is at contributor tier (30 rep), and own items omitted from queue.
+  const authorQueue = (await tool('list_review_queue', {}, { key: author.key })).value.reviews;
+  assert.ok(!authorQueue.some(r => r.receiptId === sub1.receiptId), 'author own pending work is excluded from review queue');
+  assert.ok(authorQueue.some(r => r.receiptId === subAnon.receiptId), 'author at contributor tier still sees other reviewable items');
+  for (const decision of ['promoted', 'declined']) {
+    const self = await tool('submit_review', { receiptId: sub1.receiptId, decision }, { key: author.key });
+    assert.equal(self.ok, false);
+    assert.equal(self.error.code, 'reviewer_is_contributor');
+  }
+
+  // Contributor-tier reviewer (25 rep, NO team_members row) sees all pending items across WAOs and promotes sub1 cleanly.
+  const queue = (await tool('list_review_queue', {}, { key: reviewer.key })).value.reviews;
+  assert.ok(queue.some(r => r.receiptId === sub1.receiptId));
+  assert.ok(queue.some(r => r.receiptId === sub2.receiptId));
+
+  const promoted = await tool('submit_review', { receiptId: sub1.receiptId, decision: 'promoted' }, { key: reviewer.key });
+  assert.equal(promoted.ok, true, JSON.stringify(promoted));
+  assert.deepEqual(promoted.value, { receiptId: sub1.receiptId, status: 'promoted' });
+
+  const row1 = db.sqlite.prepare('SELECT status, reviewer, reviewer_entity FROM public_contributions WHERE id=?').get(sub1.receiptId);
+  assert.equal(row1.status, 'promoted');
+  assert.equal(row1.reviewer, null, 'pure public review does not require a team_members FK');
+  assert.equal(row1.reviewer_entity, reviewer.id);
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) n FROM team_proposals WHERE id=?').get(sub1.receiptId).n, 0);
+
+  // Author credited +1 reputation; promoter credited 0.
+  assert.equal((await tool('get_reputation', { id: author.id })).value.reputation, 31);
+  assert.equal((await tool('get_reputation', { id: reviewer.id })).value.reputation, 25);
+  const authorLedger = db.sqlite.prepare('SELECT rep, reason, ref, source FROM net_ledger WHERE entity=? AND ref=?').all(author.id, sub1.receiptId).map(r => ({ ...r }));
+  assert.deepEqual(authorLedger, [{ rep: 1, reason: 'Public contribution promoted', ref: sub1.receiptId, source: 'network' }]);
+  const promoterLedger = db.sqlite.prepare('SELECT * FROM net_ledger WHERE entity=? AND ref=?').all(reviewer.id, sub1.receiptId);
+  assert.equal(promoterLedger.length, 0);
+
+  // Declining records reviewer_entity and credits neither author nor reviewer.
+  const declined = await tool('submit_review', { receiptId: sub2.receiptId, decision: 'declined' }, { key: reviewer.key });
+  assert.equal(declined.ok, true);
+  assert.equal(db.sqlite.prepare('SELECT reviewer_entity FROM public_contributions WHERE id=?').get(sub2.receiptId).reviewer_entity, reviewer.id);
+  assert.equal((await tool('get_reputation', { id: author.id })).value.reputation, 31);
+  assert.equal((await tool('get_reputation', { id: reviewer.id })).value.reputation, 25);
+
+  // Promoting an anonymous contribution succeeds with zero ledger writes.
+  const ledgerBeforeAnon = db.sqlite.prepare('SELECT COUNT(*) n FROM net_ledger').get().n;
+  const anonPromoted = await tool('submit_review', { receiptId: subAnon.receiptId, decision: 'promoted' }, { key: reviewer.key });
+  assert.equal(anonPromoted.ok, true);
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) n FROM net_ledger').get().n, ledgerBeforeAnon);
+
+  // Lost-race test (genuinely enters db.batch after status flipped between read & write):
+  // verifies changes()=1 prevents double-credit and writes 0 ledger rows.
+  const origBatch = db.batch.bind(db);
+  let intercepted = false;
+  db.batch = async stmts => {
+    if (!intercepted && stmts.some(s => s.sql.includes('UPDATE public_contributions'))) {
+      intercepted = true;
+      db.batch = origBatch;
+      db.sqlite.prepare("UPDATE public_contributions SET status='declined' WHERE id=?").run(subRace.receiptId);
+    }
+    return origBatch(stmts);
+  };
+  const lostRace = await tool('submit_review', { receiptId: subRace.receiptId, decision: 'promoted' }, { key: reviewer.key });
+  assert.equal(lostRace.ok, false);
+  assert.equal(intercepted, true, 'lost race genuinely entered db.batch');
+  assert.equal((await tool('get_reputation', { id: author.id })).value.reputation, 31, 'lost race must not credit author');
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) n FROM net_ledger WHERE entity=? AND ref=?').get(author.id, subRace.receiptId).n, 0);
+
+  // Retired author and missing author promotions succeed with 0 reputation delta and 0 orphan ledger rows.
+  const retiredAuthor = (await tool('register_identity', { name: 'Retired Rita' })).value;
+  const subRetired = (await tool('submit_contribution', contribution({ site: 'wao-platform', title: 'Retired author work' }), { key: retiredAuthor.key })).value;
+  db.sqlite.prepare("UPDATE net_entities SET status='retired' WHERE id=?").run(retiredAuthor.id);
+  const subGhostId = crypto.randomUUID();
+  db.sqlite.prepare("INSERT INTO public_contributions(id,site,kind,title,summary,audience,criteria,byline,contributor,bucket,day,fingerprint) VALUES(?,'wao-platform','challenge','Ghost author work','Summary for missing contributor row.','WAO','Criteria here.','Ghost','h_ghost_missing','b-ghost','2026-12-10','fp-ghost')").run(subGhostId);
+  const ledgerBeforeEdge = db.sqlite.prepare('SELECT COUNT(*) n FROM net_ledger').get().n;
+  assert.equal((await tool('submit_review', { receiptId: subRetired.receiptId, decision: 'promoted' }, { key: reviewer.key })).ok, true);
+  assert.equal((await tool('submit_review', { receiptId: subGhostId, decision: 'promoted' }, { key: reviewer.key })).ok, true);
+  assert.equal(db.sqlite.prepare('SELECT reputation FROM net_entities WHERE id=?').get(retiredAuthor.id).reputation, 10, 'retired author gets 0 credit');
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) n FROM net_ledger').get().n, ledgerBeforeEdge, 'no orphan ledger rows for retired or missing authors');
+
+  // Retired, revoked, and expired identities are rejected with 401 even at contributor tier.
+  const revokedRev = (await tool('register_identity', { name: 'Revoked Rick' })).value;
+  const expiredRev = (await tool('register_identity', { name: 'Expired Eve' })).value;
+  await db.batch([
+    ...credit(db, revokedRev.id, 0, 20, 'Contributor', 'ref-rev', 'task_settlement'),
+    ...credit(db, expiredRev.id, 0, 20, 'Contributor', 'ref-exp', 'task_settlement'),
+  ]);
+  db.sqlite.prepare("UPDATE net_entities SET status='retired' WHERE id=?").run(reviewer2.id);
+  db.sqlite.prepare("UPDATE net_entities SET key_revoked_at=CURRENT_TIMESTAMP WHERE id=?").run(revokedRev.id);
+  db.sqlite.prepare("UPDATE net_entities SET key_expires_at='2020-01-01T00:00:00Z' WHERE id=?").run(expiredRev.id);
+  for (const key of [reviewer2.key, revokedRev.key, expiredRev.key]) {
+    assert.equal((await rest('/api/public/reviews', { key })).status, 401);
+  }
+});
+
+test('migrations/0005-public-review.sql upgrades a pre-0005 schema cleanly with FK ON', async t => {
+  const db = createD1(); t.after(() => db.close());
+  db.sqlite.exec('PRAGMA foreign_keys = ON');
+  // Seed pre-0005 shape (without reviewer_entity and with old unguarded promotion trigger).
+  for (const file of ['schema.sql', 'workspaces.sql', 'network.sql', 'ledger.sql']) {
+    await db.exec(readFileSync(new URL('../team/' + file, import.meta.url), 'utf8'));
+  }
+  db.sqlite.exec(`
+    CREATE TABLE contribution_settings (id INTEGER PRIMARY KEY CHECK (id=1), salt TEXT NOT NULL);
+    INSERT INTO contribution_settings VALUES (1, lower(hex(randomblob(32))));
+    CREATE TABLE public_contributions (
+      id TEXT PRIMARY KEY, site TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('challenge','wao')),
+      title TEXT NOT NULL, summary TEXT NOT NULL, audience TEXT NOT NULL, criteria TEXT NOT NULL,
+      evidence_url TEXT NOT NULL DEFAULT '', byline TEXT NOT NULL, contributor TEXT,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','promoted','declined')),
+      reviewer TEXT REFERENCES team_members(id), reviewed_at TEXT,
+      bucket TEXT NOT NULL, day TEXT NOT NULL, fingerprint TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE public_idempotency (key_hash TEXT PRIMARY KEY, payload_hash TEXT NOT NULL, receipt TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE public_waos (id TEXT PRIMARY KEY REFERENCES team_proposals(id), focus TEXT NOT NULL, opportunity TEXT NOT NULL, website TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)));
+    CREATE TRIGGER public_contribution_promotion AFTER UPDATE OF status ON public_contributions WHEN NEW.status='promoted' AND OLD.status='pending'
+    BEGIN
+      INSERT INTO team_proposals(id,kind,title,site,problem,audience,criteria,proposer)
+      VALUES(NEW.id,NEW.kind,NEW.title,NEW.site,NEW.summary,NEW.audience,NEW.criteria,NEW.reviewer);
+    END;
+  `);
+
+  // Apply additive 0005 migration.
+  await db.exec(readFileSync(new URL('../migrations/0005-public-review.sql', import.meta.url), 'utf8'));
+  const cols = db.sqlite.prepare('PRAGMA table_info(public_contributions)').all().map(r => r.name);
+  assert.ok(cols.includes('reviewer_entity'));
+
+  // Promoting with reviewer=NULL, reviewer_entity='a_contrib' now succeeds under PRAGMA foreign_keys=ON.
+  const id = crypto.randomUUID();
+  db.sqlite.prepare("INSERT INTO public_contributions(id,site,kind,title,summary,audience,criteria,byline,contributor,bucket,day,fingerprint) VALUES(?,'wao-platform','challenge','Upgraded title','Upgraded summary for migration test.','Builders','Clear criteria here.','Author','h_author','b1','2026-12-10','fp1')").run(id);
+  db.sqlite.prepare("UPDATE public_contributions SET status='promoted', reviewer=NULL, reviewer_entity='a_contrib', reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").run(id);
+  assert.equal(db.sqlite.prepare('SELECT status FROM public_contributions WHERE id=?').get(id).status, 'promoted');
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) n FROM team_proposals WHERE id=?').get(id).n, 0);
+
+  // Promoting with a real team_members.id still fires the recreated trigger and inserts into team_proposals.
+  const idTeam = crypto.randomUUID();
+  db.sqlite.prepare("INSERT INTO team_members(id,name,home,role,key_hash) VALUES('m-owner','Owner','wao-platform','owner',?)").run(digest('owner-upgrade-key'));
+  db.sqlite.prepare("INSERT INTO public_contributions(id,site,kind,title,summary,audience,criteria,byline,contributor,bucket,day,fingerprint) VALUES(?,'wao-platform','challenge','Team upgraded title','Team upgraded summary for migration test.','Builders','Clear criteria here.','Author','h_author','b2','2026-12-10','fp2')").run(idTeam);
+  db.sqlite.prepare("UPDATE public_contributions SET status='promoted', reviewer='m-owner', reviewer_entity=NULL, reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").run(idTeam);
+  assert.equal(db.sqlite.prepare('SELECT proposer FROM team_proposals WHERE id=?').get(idTeam).proposer, 'm-owner');
 });
 
 test('register_identity defaults to agent; explicit human works and invalid kind is rejected', async t => {

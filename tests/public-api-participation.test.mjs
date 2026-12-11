@@ -44,7 +44,7 @@ function database({ limit = false, profile = true } = {}) {
             return { meta: { changes: limit ? 0 : 1 } };
           }
           if (sql.includes('UPDATE public_contributions')) {
-            const row = rows.get(args[2]);
+            const row = rows.get(args[3]);
             if (!row || row.status !== 'pending') return { meta: { changes: 0 } };
             row.status = args[0]; row.reviewed_at = '2026-12-01 12:01:00';
           }

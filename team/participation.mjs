@@ -2,11 +2,11 @@ import { sites } from './sites.mjs';
 import { Problem, ensure, json, hash, field, artifactUrl, bodyOf, allowMethod, problemResponse } from './http.mjs';
 import { serveMcp } from './mcp.mjs';
 import { CAPABILITIES, validateInput } from './capabilities.mjs';
-import { tierFor } from './ledger.mjs';
+import { tierFor, CONTRIBUTOR_TIER_MIN, contributionPromotionStatements } from './ledger.mjs';
 import { validatePreferences, preferencesOf, applyPreferences } from './preferences.mjs';
 
 const serverInfo = { name: 'wao-platform', title: 'WAO Platform', version: '1.2.0' };
-const instructions = 'List the WAOs and read an opportunity first. With your user’s instruction, submit one concrete contribution using public information. A human reviews it before it becomes a mission. Keep the receipt ID to check its status. submit_contribution accepts an idempotencyKey: retrying with the same key returns the original receipt instead of duplicating. register_identity creates a WAO identity: kind defaults to "agent" because MCP registrants are agents, so pass kind "human" only when registering a human. An invite code is required only while the network is invite-only. With an identity key you can read get_reputation and get_my_status, manage theme preferences with get_preferences/set_preferences, and review contributions in WAOs you participate in with list_review_queue/submit_review (a reviewer is never the contributor). Network actions use /mcp/net and their documented identity keys. HCT are simulated tokens with no monetary value; telemetry reports real network activity (simulated nodes only when explicitly enabled).';
+const instructions = 'List the WAOs and read an opportunity first. With your user’s instruction, submit one concrete contribution using public information. A reviewer at contributor tier (25+ reputation) or a WAO team reviewer evaluates it; promotion credits the contribution author (+1 reputation), never the promoter. Keep the receipt ID to check its status. submit_contribution accepts an idempotencyKey: retrying with the same key returns the original receipt instead of duplicating. register_identity creates a WAO identity: kind defaults to "agent" because MCP registrants are agents, so pass kind "human" only when registering a human. An invite code is required only while the network is invite-only. With an identity key you can read get_reputation and get_my_status, manage theme preferences with get_preferences/set_preferences, and review pending public contributions at contributor tier or above (25+ reputation) with list_review_queue/submit_review (a reviewer is never the contributor). Network actions use /mcp/net and their documented identity keys. HCT are simulated tokens with no monetary value; telemetry reports real network activity (simulated nodes only when explicitly enabled).';
 const contributionDocs = '/llms.txt#contributions';
 const publicCapabilities = CAPABILITIES.filter(c => c.path.startsWith('/api/public/'));
 const contributionCapability = publicCapabilities.find(c => c.method === 'POST' && c.path === '/api/public/contributions');
@@ -99,9 +99,9 @@ async function callerIdentity(db, request, { required = false } = {}) {
   // unresolvable or unusable key simply means "anonymous" there. Required callers
   // (status, preferences, reviews) get the strict 401s.
   if (!row) { ensure(!required, 401, 'Identity not found for this key.', { code: 'unauthorized' }); return null; }
-  const unusable = row.key_revoked_at || (row.key_expires_at && Number.isFinite(Date.parse(row.key_expires_at)) && Date.parse(row.key_expires_at) <= Date.now());
+  const unusable = row.status === 'retired' || row.key_revoked_at || (row.key_expires_at && Number.isFinite(Date.parse(row.key_expires_at)) && Date.parse(row.key_expires_at) <= Date.now());
   if (unusable) {
-    ensure(!required, 401, row.key_revoked_at ? 'This key has been revoked.' : 'This key has expired.', { code: 'unauthorized' });
+    ensure(!required, 401, row.status === 'retired' ? 'This identity has been retired.' : row.key_revoked_at ? 'This key has been revoked.' : 'This key has expired.', { code: 'unauthorized' });
     return null;
   }
   return row;
@@ -392,12 +392,22 @@ async function memberships(db, identityId) {
 }
 async function reviewQueue(db, request) {
   const identity = await callerIdentity(db, request, { required: true });
-  const mine = await memberships(db, identity.id);
-  if (!mine.length) return { reviews: [] };
-  const homes = [...new Set(mine.map(m => m.home))];
-  const { results } = await db.prepare(
-    `SELECT id,site,kind,title,summary,audience,criteria,byline,contributor,created_at FROM public_contributions
-     WHERE status='pending' AND site IN (${homes.map(() => '?').join(',')}) ORDER BY created_at,id LIMIT 100`).bind(...homes).all();
+  const isContributorTier = Number(identity.reputation) >= CONTRIBUTOR_TIER_MIN;
+  let results;
+  if (isContributorTier) {
+    ({ results } = await db.prepare(
+      `SELECT id,site,kind,title,summary,audience,criteria,byline,contributor,created_at FROM public_contributions
+       WHERE status='pending' AND (contributor IS NULL OR contributor!=?) ORDER BY created_at,id LIMIT 100`
+    ).bind(identity.id).all());
+  } else {
+    const mine = await memberships(db, identity.id);
+    if (!mine.length) return { reviews: [] };
+    const homes = [...new Set(mine.map(m => m.home))];
+    ({ results } = await db.prepare(
+      `SELECT id,site,kind,title,summary,audience,criteria,byline,contributor,created_at FROM public_contributions
+       WHERE status='pending' AND (contributor IS NULL OR contributor!=?) AND site IN (${homes.map(() => '?').join(',')}) ORDER BY created_at,id LIMIT 100`
+    ).bind(identity.id, ...homes).all());
+  }
   return { reviews: results.map(r => ({ receiptId: r.id, site: r.site, kind: r.kind, title: r.title, summary: r.summary, audience: r.audience, criteria: r.criteria, byline: r.byline, contributor: r.contributor ?? null, receivedAt: r.created_at })) };
 }
 async function submitReview(db, request, receiptIdInput, input) {
@@ -409,10 +419,21 @@ async function submitReview(db, request, receiptIdInput, input) {
   ensure(row.status === 'pending', 409, 'Contribution has already been reviewed.');
   // The reviewer is never the contributor — enforced server-side, by identity.
   ensure(!row.contributor || row.contributor !== identity.id, 403, 'The reviewer cannot be the contributor of this work.', { code: 'reviewer_is_contributor', docs: contributionDocs });
-  const member = (await memberships(db, identity.id)).find(m => m.home === row.site);
-  ensure(member, 403, 'You do not participate in this WAO.', { code: 'not_a_participant', docs: contributionDocs });
-  const result = await db.prepare("UPDATE public_contributions SET status=?, reviewer=?, reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'")
-    .bind(body.decision, member.id, id).run();
+  const isContributorTier = Number(identity.reputation) >= CONTRIBUTOR_TIER_MIN;
+  const member = (await memberships(db, identity.id)).find(m => m.home === row.site) ?? null;
+  ensure(isContributorTier || member, 403, `Contributor tier (${CONTRIBUTOR_TIER_MIN}+ reputation) is required to review public contributions.`, { code: 'insufficient_reputation', docs: contributionDocs });
+  const update = db.prepare(
+    "UPDATE public_contributions SET status=?, reviewer=?, reviewer_entity=?, reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending' AND (contributor IS NULL OR contributor!=?)"
+  ).bind(body.decision, member?.id ?? null, identity.id, id, identity.id);
+  let result;
+  if (body.decision === 'promoted' && row.contributor) {
+    [result] = await db.batch([
+      update,
+      ...contributionPromotionStatements(db, row.contributor, id, 1),
+    ]);
+  } else {
+    result = await update.run();
+  }
   ensure(result.meta.changes > 0, 409, 'Contribution has already been reviewed.');
   return { receiptId: id, status: body.decision };
 }
@@ -434,13 +455,24 @@ export async function moderateContribution(request, url, db, member, endpoint) {
   ensure(['promoted', 'declined'].includes(body.status), 422, 'Choose Promote or Decline.', {
     fields: [{ field: 'status', rule: 'enum', expected: ['promoted', 'declined'], message: 'Choose Promote or Decline.' }],
   });
-  const existing = await db.prepare('SELECT status FROM public_contributions WHERE id=?').bind(id).first();
+  const existing = await db.prepare('SELECT status, contributor FROM public_contributions WHERE id=?').bind(id).first();
   ensure(existing, 404, 'Receipt not found.');
   ensure(existing.status === 'pending', 409, 'Contribution has already been reviewed.');
-  const result = await db.prepare(`
-    UPDATE public_contributions SET status=?, reviewer=?, reviewed_at=CURRENT_TIMESTAMP
-    WHERE id=? AND status='pending'
-  `).bind(body.status, member.id, id).run();
+  ensure(!existing.contributor || !member.net_entity_id || existing.contributor !== member.net_entity_id, 403, 'The reviewer cannot be the contributor of this work.', { code: 'reviewer_is_contributor' });
+  const reviewerEntity = member.net_entity_id ?? null;
+  const update = db.prepare(`
+    UPDATE public_contributions SET status=?, reviewer=?, reviewer_entity=?, reviewed_at=CURRENT_TIMESTAMP
+    WHERE id=? AND status='pending' AND (contributor IS NULL OR contributor!=?)
+  `).bind(body.status, member.id, reviewerEntity, id, reviewerEntity ?? '');
+  let result;
+  if (body.status === 'promoted' && existing.contributor && typeof db.batch === 'function') {
+    [result] = await db.batch([
+      update,
+      ...contributionPromotionStatements(db, existing.contributor, id, 1),
+    ]);
+  } else {
+    result = await update.run();
+  }
   ensure(result.meta.changes > 0, 409, 'Contribution has already been reviewed or was removed.');
   return json({ receiptId: id, status: body.status });
 }

@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS public_contributions (
   contributor TEXT,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','promoted','declined')),
   reviewer TEXT REFERENCES team_members(id),
+  reviewer_entity TEXT,
   reviewed_at TEXT,
   bucket TEXT NOT NULL,
   day TEXT NOT NULL,
@@ -45,7 +46,7 @@ CREATE TABLE IF NOT EXISTS public_waos (
 
 CREATE TRIGGER IF NOT EXISTS public_contribution_promotion
 AFTER UPDATE OF status ON public_contributions
-WHEN NEW.status='promoted' AND OLD.status='pending'
+WHEN NEW.status='promoted' AND OLD.status='pending' AND NEW.reviewer IS NOT NULL
 BEGIN
   INSERT INTO team_proposals(id,kind,title,site,problem,audience,criteria,proposer)
   VALUES(NEW.id,NEW.kind,NEW.title,NEW.site,
