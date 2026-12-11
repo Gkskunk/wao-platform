@@ -6,6 +6,7 @@ import { createD1, seedD1 } from './helpers/d1.mjs';
 import { createFixtureAI } from './helpers/ai-fixture.mjs';
 import { publicParticipation } from '../team/participation.mjs';
 import { credit } from '../team/ledger.mjs';
+import worker from '../team/worker.mjs';
 
 // MCP hardening + expansion (Phase 1): idempotent submissions, per-source rate limits,
 // register_identity, reputation reads, preferences, and the review tools.
@@ -20,17 +21,17 @@ const contribution = (over = {}) => ({
 async function fixture(t, extra = {}) {
   const db = createD1(); await seedD1(db); t.after(() => db.close());
   const env = { TEAM_DB: db, AI: createFixtureAI(), WAO_SIGNUP_MODE: 'open', ...extra };
-  const rest = async (path, { method = 'GET', body, key, headers = {} } = {}) => {
+  const rest = async (path, { method = 'GET', body, key, headers = {}, env: restEnv } = {}) => {
     const request = new Request('https://wao.example' + path, {
       method, headers: { 'Content-Type': 'application/json', Origin: 'https://wao.example', ...(key ? { Authorization: 'Bearer ' + key } : {}), ...headers },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-    const response = await publicParticipation(request, env, new URL(request.url));
-    return { status: response.status, data: await response.json() };
+    const response = await publicParticipation(request, restEnv ?? env, new URL(request.url));
+    return { status: response.status, headers: response.headers, data: await response.json() };
   };
-  const tool = async (name, args, { key, env: toolEnv } = {}) => {
+  const tool = async (name, args, { key, env: toolEnv, headers = {} } = {}) => {
     const request = new Request('https://wao.example/mcp', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: 'Bearer ' + key } : {}) },
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: 'Bearer ' + key } : {}), ...headers },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
     });
     const response = await publicParticipation(request, toolEnv ?? env, new URL(request.url));
@@ -370,4 +371,149 @@ test('register_identity defaults to agent; explicit human works and invalid kind
   const bad = await tool('register_identity', { name: 'Bad kind', kind: 'robot' });
   assert.equal(bad.ok, false);
   assert.equal(bad.error.code, 'validation_failed');
+});
+
+test('/api/public/identity forwards caller IP into its own 10/day bucket instead of sharing local', async t => {
+  const { db, rest } = await fixture(t);
+  const today = new Date().toISOString().slice(0, 10);
+  for (let i = 0; i < 10; i++) {
+    const r = await rest('/api/public/identity', {
+      method: 'POST',
+      body: { name: `Public IP A ${i}` },
+      headers: { 'CF-Connecting-IP': '203.0.113.10' },
+    });
+    assert.equal(r.status, 201, JSON.stringify(r.data));
+  }
+  const eleventh = await rest('/api/public/identity', {
+    method: 'POST',
+    body: { name: 'Public IP A 11' },
+    headers: { 'CF-Connecting-IP': '203.0.113.10' },
+  });
+  assert.equal(eleventh.status, 429);
+  assert.equal(eleventh.data.error.code, 'rate_limited');
+  assert.ok(Number(eleventh.headers.get('Retry-After')) > 0, '429 preserves Retry-After');
+
+  // Another caller IP is completely unaffected by IP A exhausting its 10/day bucket.
+  const otherIp = await rest('/api/public/identity', {
+    method: 'POST',
+    body: { name: 'Public IP B 1' },
+    headers: { 'CF-Connecting-IP': '203.0.113.11' },
+  });
+  assert.equal(otherIp.status, 201, JSON.stringify(otherIp.data));
+  assert.equal(db.sqlite.prepare('SELECT count FROM workspace_usage WHERE key=?').get(`net-id|${today}|203.0.113.10`)?.count, 10);
+  assert.equal(db.sqlite.prepare('SELECT count FROM workspace_usage WHERE key=?').get(`net-id|${today}|203.0.113.11`)?.count, 1);
+  assert.equal(db.sqlite.prepare('SELECT count FROM workspace_usage WHERE key=?').get(`net-id|${today}|local`), undefined);
+});
+
+test('MCP register_identity forwards caller IP into its own 10/day bucket instead of sharing local', async t => {
+  const { db, tool } = await fixture(t);
+  const today = new Date().toISOString().slice(0, 10);
+  for (let i = 0; i < 10; i++) {
+    const r = await tool('register_identity', { name: `MCP IP C ${i}` }, { headers: { 'CF-Connecting-IP': '198.51.100.20' } });
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.equal(r.value.kind, 'agent');
+  }
+  const eleventh = await tool('register_identity', { name: 'MCP IP C 11' }, { headers: { 'CF-Connecting-IP': '198.51.100.20' } });
+  assert.equal(eleventh.ok, false);
+  assert.equal(eleventh.error.code, 'rate_limited');
+
+  // Another MCP caller IP is unaffected.
+  const otherIp = await tool('register_identity', { name: 'MCP IP D 1' }, { headers: { 'CF-Connecting-IP': '198.51.100.21' } });
+  assert.equal(otherIp.ok, true, JSON.stringify(otherIp));
+  assert.equal(db.sqlite.prepare('SELECT count FROM workspace_usage WHERE key=?').get(`net-id|${today}|198.51.100.20`)?.count, 10);
+  assert.equal(db.sqlite.prepare('SELECT count FROM workspace_usage WHERE key=?').get(`net-id|${today}|198.51.100.21`)?.count, 1);
+  assert.equal(db.sqlite.prepare('SELECT count FROM workspace_usage WHERE key=?').get(`net-id|${today}|local`), undefined);
+});
+
+test('worker.fetch preserves caller IP across /api/public/identity, /mcp register_identity, and /api/net/identity in one per-IP bucket', async t => {
+  const { db, env } = await fixture(t);
+  const today = new Date().toISOString().slice(0, 10);
+  const postJson = async (path, body, headers = {}, customEnv = env) => {
+    const res = await worker.fetch(new Request('https://wao.example' + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    }), customEnv);
+    return { status: res.status, headers: res.headers, data: await res.json() };
+  };
+  const mcpRegister = async (name, headers = {}, customEnv = env) => {
+    const res = await postJson('/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'register_identity', arguments: { name } } }, headers, customEnv);
+    const result = res.data.result;
+    const value = result?.structuredContent ?? JSON.parse(result.content[0].text);
+    return { status: res.status, ok: !result?.isError, value, error: value?.error ?? value };
+  };
+
+  // Same IPv6 caller alternating case across all three registration surfaces shares one 10/day bucket.
+  for (let i = 0; i < 4; i++) {
+    const r = await postJson('/api/public/identity', { name: `Cross Public ${i}` }, { 'CF-Connecting-IP': i % 2 ? '2001:DB8::1' : '2001:db8::1' });
+    assert.equal(r.status, 201, JSON.stringify(r.data));
+  }
+  for (let i = 0; i < 4; i++) {
+    const r = await mcpRegister(`Cross MCP ${i}`, { 'CF-Connecting-IP': '2001:DB8::1' });
+    assert.equal(r.ok, true, JSON.stringify(r));
+  }
+  for (let i = 0; i < 2; i++) {
+    const r = await postJson('/api/net/identity', { name: `Cross Net ${i}` }, { 'CF-Connecting-IP': '2001:db8::1' });
+    assert.equal(r.status, 201, JSON.stringify(r.data));
+  }
+  assert.equal(db.sqlite.prepare('SELECT count FROM workspace_usage WHERE key=?').get(`net-id|${today}|2001:db8::1`)?.count, 10);
+
+  // 11th registration from the same IP is blocked across every surface.
+  const blockedPublic = await postJson('/api/public/identity', { name: 'Blocked Public' }, { 'CF-Connecting-IP': '2001:db8::1' });
+  assert.equal(blockedPublic.status, 429);
+  assert.equal(blockedPublic.data.error.code, 'rate_limited');
+  assert.ok(Number(blockedPublic.headers.get('Retry-After')) > 0);
+  const blockedMcp = await mcpRegister('Blocked MCP', { 'CF-Connecting-IP': '2001:db8::1' });
+  assert.equal(blockedMcp.ok, false);
+  assert.equal(blockedMcp.error.code, 'rate_limited');
+  const blockedNet = await postJson('/api/net/identity', { name: 'Blocked Net' }, { 'CF-Connecting-IP': '2001:DB8::1' });
+  assert.equal(blockedNet.status, 429);
+  assert.equal(blockedNet.data.error.code, 'rate_limited');
+
+  // Distinct IPv6 caller still succeeds on both public REST and MCP.
+  const otherPublic = await postJson('/api/public/identity', { name: 'Other Public' }, { 'CF-Connecting-IP': '2001:db8::2' });
+  assert.equal(otherPublic.status, 201, JSON.stringify(otherPublic.data));
+  const otherMcp = await mcpRegister('Other MCP', { 'CF-Connecting-IP': '2001:db8::2' });
+  assert.equal(otherMcp.ok, true, JSON.stringify(otherMcp));
+  assert.equal(db.sqlite.prepare('SELECT count FROM workspace_usage WHERE key=?').get(`net-id|${today}|2001:db8::2`)?.count, 2);
+
+  // Missing and blank CF-Connecting-IP headers both normalize into the local fallback bucket.
+  const noIp = await postJson('/api/public/identity', { name: 'No IP Header' });
+  assert.equal(noIp.status, 201, JSON.stringify(noIp.data));
+  const blankIp = await mcpRegister('Blank IP Header', { 'CF-Connecting-IP': '   ' });
+  assert.equal(blankIp.ok, true, JSON.stringify(blankIp));
+  assert.equal(db.sqlite.prepare('SELECT count FROM workspace_usage WHERE key=?').get(`net-id|${today}|local`)?.count, 2);
+
+  // Sandbox calls through /api/public/identity and /mcp register_identity never touch production counters.
+  const prodTotalBefore = db.sqlite.prepare('SELECT count FROM workspace_usage WHERE key=?').get(`net-id|${today}`)?.count;
+  const sandboxHeaders = { 'CF-Connecting-IP': '2001:db8::99', 'X-WAO-Sandbox': 'ip-bucket-sandbox', 'X-WAO-Sandbox-Owner': 'sandbox-owner-secret-123456' };
+  assert.equal((await postJson('/api/public/identity', { name: 'Sandbox Public' }, sandboxHeaders)).status, 201);
+  assert.equal((await mcpRegister('Sandbox MCP', sandboxHeaders)).ok, true);
+  assert.equal(db.sqlite.prepare('SELECT count FROM workspace_usage WHERE key=?').get(`net-id|${today}`)?.count, prodTotalBefore);
+  assert.equal(db.sqlite.prepare('SELECT count FROM workspace_usage WHERE key=?').get(`net-id|${today}|2001:db8::99`), undefined);
+
+  // X-WAO-Invite header is forwarded when invite-only mode is explicitly configured.
+  const inviteEnv = { ...env, WAO_SIGNUP_MODE: 'invite', WAO_INVITE_CODE_HASHES: digest('header-invite-secret') };
+  const invitedRest = await postJson('/api/public/identity', { name: 'Header Invite REST' }, { 'CF-Connecting-IP': '203.0.113.50', 'X-WAO-Invite': 'header-invite-secret' }, inviteEnv);
+  assert.equal(invitedRest.status, 201, JSON.stringify(invitedRest.data));
+  const invitedMcp = await mcpRegister('Header Invite MCP', { 'CF-Connecting-IP': '203.0.113.51', 'X-WAO-Invite': 'header-invite-secret' }, inviteEnv);
+  assert.equal(invitedMcp.ok, true, JSON.stringify(invitedMcp));
+
+  // Network-wide 100/day cap and daily joining-grant budget still enforce across rotating IPs.
+  db.sqlite.prepare('INSERT INTO workspace_usage(key,count) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET count=excluded.count').run(`net-id|${today}`, 100);
+  const netCappedPublic = await postJson('/api/public/identity', { name: 'Net Capped Public' }, { 'CF-Connecting-IP': '203.0.113.60' });
+  assert.equal(netCappedPublic.status, 429);
+  assert.equal(netCappedPublic.data.error.code, 'rate_limited');
+  const netCappedMcp = await mcpRegister('Net Capped MCP', { 'CF-Connecting-IP': '203.0.113.61' });
+  assert.equal(netCappedMcp.ok, false);
+  assert.equal(netCappedMcp.error.code, 'rate_limited');
+
+  db.sqlite.prepare('UPDATE workspace_usage SET count=10 WHERE key=?').run(`net-id|${today}`);
+  db.sqlite.prepare('INSERT INTO workspace_usage(key,count) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET count=excluded.count').run(`net-grant|${today}`, 100);
+  const grantCappedPublic = await postJson('/api/public/identity', { name: 'Grant Capped Public' }, { 'CF-Connecting-IP': '203.0.113.62' });
+  assert.equal(grantCappedPublic.status, 429);
+  assert.equal(grantCappedPublic.data.error.code, 'grant_limit');
+  const grantCappedMcp = await mcpRegister('Grant Capped MCP', { 'CF-Connecting-IP': '203.0.113.63' });
+  assert.equal(grantCappedMcp.ok, false);
+  assert.equal(grantCappedMcp.error.code, 'grant_limit');
 });

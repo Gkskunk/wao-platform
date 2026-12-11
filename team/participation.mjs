@@ -121,7 +121,7 @@ export async function submitContribution(db, request, origin, input) {
   const site = (await siteById(db, origin, body.site)).id;
   const { kind, title, summary, audience, criteria, byline } = body;
   const evidence = body.evidenceUrl ? new URL(body.evidenceUrl).href : '';
-  const client = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const client = request.headers.get('CF-Connecting-IP')?.trim().toLowerCase() || 'unknown';
   const day = new Date().toISOString().slice(0, 10);
   const config = await db.prepare('SELECT salt FROM contribution_settings WHERE id=1').first();
   ensure(config, 503, 'Contribution storage is unavailable.');
@@ -234,7 +234,7 @@ async function routePublic(request, env, url) {
   }
   if (path === '/api/public/identity') {
     allowMethod(request, ['POST']);
-    return json(await registerIdentity(env, url, await bodyOf(request, url, { crossOrigin: true })), 201);
+    return json(await registerIdentity(request, env, url, await bodyOf(request, url, { crossOrigin: true })), 201);
   }
   if (path === '/api/public/me') { allowMethod(request, ['GET']); return json(await myStatus(db, request)); }
   const reputation = path.match(/^\/api\/public\/reputation\/([^/]+)$/);
@@ -262,7 +262,7 @@ async function invoke(name, args, request, env, url) {
   if (name === 'get_wao') return siteById(db, url.origin, args.site);
   if (name === 'submit_contribution') return submitContribution(db, request, url.origin, args);
   if (name === 'contribution_status') return status(db, args.receiptId);
-  if (name === 'register_identity') return registerIdentity(env, url, args);
+  if (name === 'register_identity') return registerIdentity(request, env, url, args);
   if (name === 'get_my_status') return myStatus(db, request);
   if (name === 'get_reputation') return reputationOf(db, args.id);
   if (name === 'get_preferences') return getPreferences(db, request);
@@ -346,18 +346,30 @@ function receiptId(id, name = 'receiptId') {
   return id.toLowerCase();
 }
 const registerCapability = CAPABILITIES.find(c => c.id === 'public.identity.register');
-async function registerIdentity(env, url, input) {
+async function registerIdentity(request, env, url, input) {
   const body = validated(registerCapability.requestSchema, normalizedInput(input));
   const { networkApi } = await import('./network.mjs');
   const target = new URL('/api/net/identity', url.origin);
-  const request = new Request(target, {
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  for (const name of ['CF-Connecting-IP', 'X-WAO-Invite']) {
+    const value = request?.headers?.get(name);
+    if (value) headers.set(name, value);
+  }
+  const forwarded = new Request(target, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({ name: body.name, kind: body.kind ?? 'agent', domain: body.domain, invite: body.invite, theme: body.theme, preferences: body.preferences }),
   });
-  const response = await networkApi(request, env, target);
+  const response = await networkApi(forwarded, env, target);
   const data = await response.json();
-  if (!response.ok) throw new Problem(response.status, data.error?.message ?? 'Registration failed.', { code: data.error?.code, docs: '/llms.txt#contributions' });
+  if (!response.ok) {
+    const retryAfter = response.headers.get('Retry-After');
+    throw new Problem(response.status, data.error?.message ?? 'Registration failed.', {
+      code: data.error?.code,
+      ...(retryAfter ? { headers: { 'Retry-After': retryAfter } } : {}),
+      docs: '/llms.txt#contributions',
+    });
+  }
   return data;
 }
 async function myStatus(db, request) {
