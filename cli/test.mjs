@@ -78,5 +78,20 @@ await test('schema lists all commands and confirmation flags', async () => {
   assert.equal(cmds.length, COMMANDS.length);
   assert.deepEqual(cmds.filter(c => c.requiresConfirmation).map(c => c.command).sort(), COMMANDS.filter(c => c.requiresConfirmation).map(c => c.command).sort());
 });
+await test('unreachable host appends NODE_USE_ENV_PROXY hint only when proxy env is set', async () => {
+  const dead = createServer();
+  await new Promise(r => dead.listen(0, '127.0.0.1', r));
+  const deadBase = `http://127.0.0.1:${dead.address().port}`;
+  await new Promise(r => dead.close(r));
+  const noProxy = await run(['status', '--json'], { WAO_BASE: deadBase, HTTPS_PROXY: '', https_proxy: '', HTTP_PROXY: '', http_proxy: '', NODE_USE_ENV_PROXY: '' });
+  assert.equal(noProxy.code, 1);
+  assert.doesNotMatch(noProxy.out.error.message, /NODE_USE_ENV_PROXY=1/);
+  const withProxy = await run(['status', '--json'], { WAO_BASE: deadBase, HTTPS_PROXY: 'http://127.0.0.1:9', NODE_USE_ENV_PROXY: '' });
+  assert.equal(withProxy.code, 1);
+  assert.match(withProxy.out.error.message, /NODE_USE_ENV_PROXY=1/);
+  const alreadyEnabled = await run(['status', '--json'], { WAO_BASE: deadBase, HTTPS_PROXY: 'http://127.0.0.1:9', NODE_USE_ENV_PROXY: '1' });
+  assert.equal(alreadyEnabled.code, 1);
+  assert.doesNotMatch(alreadyEnabled.out.error.message, /NODE_USE_ENV_PROXY=1/);
+});
 server.close();
 console.log(`\n${passed} tests passed`);

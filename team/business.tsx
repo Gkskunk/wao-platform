@@ -450,6 +450,7 @@ function AgentsTab({ workspace, saved, reload, agentId }: { workspace: Workspace
   if (agentId && !agent) return <NotFound path={location.hash} message="This workspace agent does not exist." />;
   return <div className="agents-layout" aria-busy={pending}>
     <aside className="stack" aria-label="Workspace agents">
+      <p className="muted">Workspace agents stay private to this workspace and advise or draft from its Knowledge. Public <a href="#/net/arena">Arena games</a> are separate, require a network identity, and escrow simulated HCT.</p>
       {workspace.agents.map(item => <a key={item.id} href={'#/w/' + workspace.id + '/agents/' + item.id} className={'agent-card' + (item.id === agent?.id ? ' active' : '')} aria-current={item.id === agent?.id ? 'page' : undefined} data-entity="workspace-agent" data-id={item.id} data-action="open-workspace-agent">
         <Bot size={18} /><span><strong>{item.name}</strong><small>{item.role}{item.id === defaultId ? ' · Default' : ''}</small></span></a>)}
       {agent && agent.id !== defaultId && <button type="button" className="button small" data-action="set-default-agent" onClick={() => {

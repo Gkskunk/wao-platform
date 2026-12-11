@@ -301,7 +301,11 @@ async function api(ctx, method, path, body, needKey = false) {
         ...(ctx.confirmed ? { 'X-WAO-Human-Confirmed': 'true' } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(120_000),
     });
-  } catch (e) { throw new CliError(`Cannot reach ${ctx.base}: ${e.message}`); }
+  } catch (e) {
+    const proxySet = Boolean(process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy);
+    const hint = proxySet && process.env.NODE_USE_ENV_PROXY !== '1' ? ' Behind a proxy? Re-run with NODE_USE_ENV_PROXY=1.' : '';
+    throw new CliError(`Cannot reach ${ctx.base}: ${e.message}${hint}`);
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const code = res.status === 401 || res.status === 403 ? EXIT.auth : res.status === 429 ? EXIT.limit : res.status === 404 ? EXIT.notFound : res.status < 500 ? EXIT.usage : EXIT.error;
@@ -563,7 +567,7 @@ function help(prefix = []) {
   for (const cmd of matches) out.push(`  ${(cmd.path.join(' ') + (cmd.args ? ' <' + cmd.args.join('> <') + '>' : '')).padEnd(26)} ${cmd.summary}`);
   if (matches.length === 1 && matches[0].flags) { out.push('', bold('Flags')); for (const fl of matches[0].flags) out.push(`  --${fl.name.padEnd(13)} ${fl.description}${fl.required ? ' (required)' : ''}`); }
   out.push('', bold('Global flags')); for (const fl of GLOBAL_FLAGS) out.push(`  --${fl.name.padEnd(13)} ${fl.description}`);
-  out.push('', dim('Agents: run `wao schema` for the machine-readable command tree. HCT are simulated credits with no monetary value.'));
+  out.push('', dim('Agents: run `wao schema` for the machine-readable command tree. HCT are simulated credits with no monetary value. Behind an HTTP/HTTPS proxy, run with NODE_USE_ENV_PROXY=1.'));
   return out.join('\n');
 }
 
