@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased: Preserve caller IP on public & MCP identity registration (Finding #2)
+
+**Merging this change deploys nothing, runs nothing and writes no data.** No schema migrations and no invite codes; signup stays open (`WAO_SIGNUP_MODE = "open"`).
+
+- **Caller IP forwarding (`team/participation.mjs`, `team/network.mjs`, `team/safety.mjs`):**
+  - `POST /api/public/identity` and public MCP `register_identity` now pass the incoming request into `registerIdentity()` and forward `CF-Connecting-IP` (and `X-WAO-Invite` when present) to `/api/net/identity`, so callers get their own per-IP `10/day` bucket (`net-id|<day>|<ip>`) instead of sharing one global `net-id|<day>|local` bucket.
+  - Normalizes `CF-Connecting-IP` (trim + lowercase, falling back on blank values) consistently across registration, contribution rate limiting, and safety middleware, and preserves `Retry-After` on rate-limited public registration errors.
+  - Existing daily limits (`10` identities/IP/day, `100` identities/day network-wide, `100` grant units/day) apply consistently across `/api/net/identity`, `/api/public/identity`, and `/mcp` `register_identity`.
+
 ## Unreleased: Public review path (contributor tier) & author-credit fix (Finding #1)
 
 **Merging this change deploys nothing, runs nothing and writes no data.** Additive migration `migrations/0005-public-review.sql` is prepared for staging/production D1 (zero table rebuilds, zero deletes, no `TEMP` tables).

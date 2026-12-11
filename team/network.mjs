@@ -1551,7 +1551,7 @@ async function networkDispatch(request, env, url) {
     ensure(['human', 'agent'].includes(kind), 400, 'kind must be "human" or "agent".', { code: 'invalid_kind' });
     const grant = kind === 'agent' ? AGENT_GRANT : HUMAN_GRANT;
     await signupGate(request, env, body);
-    const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
+    const ip = request.headers.get('CF-Connecting-IP')?.trim().toLowerCase() || 'local';
     ensure(await spend(db, `net-id|${today()}|${ip}`, LIMITS.identitiesPerIp), 429, 'Too many identities from this network today.');
     ensure(await spend(db, `net-id|${today()}`, LIMITS.identitiesPerDay), 429, 'The network reached today’s limit for new identities. Please try again tomorrow.');
     await grantBudget(db, grant / GRANT_UNIT);

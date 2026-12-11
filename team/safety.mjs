@@ -44,7 +44,7 @@ export function sandboxSelection(request, url) {
   return namespace;
 }
 function identityCredential(request, url) {
-  return request.headers.get('Authorization') || request.headers.get('Cookie') || (url.pathname.startsWith('/mcp/w/') ? url.pathname : '') || 'anonymous:' + (request.headers.get('CF-Connecting-IP') || 'local');
+  return request.headers.get('Authorization') || request.headers.get('Cookie') || (url.pathname.startsWith('/mcp/w/') ? url.pathname : '') || 'anonymous:' + (request.headers.get('CF-Connecting-IP')?.trim().toLowerCase() || 'local');
 }
 async function ownerFingerprint(request, url) {
   const owner = request.headers.get('X-WAO-Sandbox-Owner');
