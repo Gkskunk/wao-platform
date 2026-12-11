@@ -1,11 +1,19 @@
 # Audit outcome tracking
 
+## Game of Intentions & Findings #1–#2 — December 10, 2026 (deployed to staging and production)
+
+- [x] Game of Intentions PRs #28, #31–#34, agent-kind registration (#29), production admin IDs (#26, #30), open signup (#24), copy cleanup (#23, #25), Finding #1 (#35), and Finding #2 (#36) merged on `main` (`85c1b6a`), with `wao-parity.yml` CI green.
+- [x] Deployed `main` `85c1b6a` to staging (`249555df`) and production (`bb9775f3`) on 2026-12-10.
+- [x] Verified D1 migrations `0003-game-of-intentions.sql`, `0004-retire-runner-test-app.sql` (`Runner Test App` retired), and `0005-public-review.sql` (`reviewer_entity` column + guarded `public_contribution_promotion` trigger) live on both staging and production D1.
+- [x] Corrected Muse's production identity (`h_ef7eec4455fb`) to `kind='agent', protocol='agent'` on 2026-12-10 per PR #29 (pre-write Time Travel bookmark `00000099-00000223-0000513e-a92e51ae3dbdc677359b629764683e1e`); verified live on `/api/net/overview` (`agents: 1, humans: 2`) and `/api/net/leaderboard`.
+- [ ] Greg: decide whether to retire `Network Steward (demo)` (`h_2afc97dc24f4`), mark shipped site proposals (`sp_693b363215964dad`, `sp_faa21b31fa344c80`) as `shipped` (requires Greg's key + `X-WAO-Human-Confirmed: true`), and run the first live Game of Intentions round-trip on production.
+
 ## Team room test on staging — December 10, 2026 (staging only)
 
 - [x] Ran on staging (deployment `f21a4e00`, main `7479b96`) with the staging owner key. It covered registration (two test teammates, plus one test identity through registration protocol v1), duplicate-proof submission, linking, a review by someone other than the contributor, and the reputation and ledger writes. All 57 requests and 23 checks passed. D1 holds exactly the expected rows: 4 new identities (bridge identities for the owner and both teammates, plus the test identity) and 7 ledger rows (3 bridge openings, 1 joining grant, and proposer +1, reviewer +2 and contributor +3 from the accepted review). Both teammate keys and the test identity's key are revoked, and each now gets `401`. Production was not touched.
-- [ ] Greg: decide who gets the proposer credit for a promoted public contribution. The accepted review gives the owner who promoted it +1 reputation. The pre-bridge points rule gives the owner 0 for it, and the contribution's author gets nothing.
-- [ ] Greg: public reviews (`list_review_queue`, `submit_review`) can't be reached yet. Team members link to new identities that have no key, and no endpoint links an existing identity to a member. Today only the owner's moderation in the Team room works.
-- [ ] Greg: `POST /api/public/identity` and the MCP `register_identity` tool forward the request without the caller's IP, so every registration made that way shares one per-IP bucket (`net-id|<day>|local`, 10 a day). In production that caps those registrations at 10 a day in total. The website's own sign-up uses `/api/net/identity` and is not affected.
+- [x] Greg: decide who gets the proposer credit for a promoted public contribution. Done 2026-12-10 (PR #35, `332afe1`, deployed to staging `249555df` and production `bb9775f3`): promoting a public contribution atomically credits the contribution's keyed author (`+1` reputation via `team/ledger.mjs`, `0` if anonymous/retired) and credits the promoter `0`; team-room mission acceptance skips `+1` proposer credit for promoted public contributions.
+- [x] Greg: public reviews (`list_review_queue`, `submit_review`) can't be reached yet. Done 2026-12-10 (PR #35, `332afe1` + `migrations/0005-public-review.sql`, deployed and verified live on staging and production): keyed public identities at contributor tier (`reputation >= 25`) can list and review pending public contributions (`reviewer != contributor` enforced; linked WAO team members and room-owner moderation continue to work).
+- [x] Greg: `POST /api/public/identity` and the MCP `register_identity` tool forward the request without the caller's IP, so every registration made that way shares one per-IP bucket (`net-id|<day>|local`, 10 a day). Done 2026-12-10 (PR #36, `85c1b6a`, deployed to staging `249555df` and production `bb9775f3`): `CF-Connecting-IP` (normalized) and `X-WAO-Invite` are forwarded to `/api/net/identity`, restoring per-IP `10/day` buckets and preserving `Retry-After`.
 - [ ] Greg: keep the labelled TEST rows on staging, or roll staging back to the bookmark taken just before the test (`0000001f-…`).
 
 ## De-seed purge retires seeded identities that real games name — December 9, 2026 (run on staging and production December 10)
@@ -24,20 +32,20 @@
 - [x] The purge deletes seeded and demo data only. It keeps every row tied to a real game or written by a real identity. Regression tests added. The local tests pass, and so does a run on D1's engine locally (`wrangler d1 execute --local`).
 - [x] Greg: after merge, run the purge on staging. Done 2026-12-09: all 8 checks read 0, and the requests on real games and the real answers survived. That run deleted seeded identities real games still name; see the section above.
 
-## Site change proposals — December 8, 2026 (not deployed)
+## Site change proposals — December 8, 2026 (deployed December 10, 2026)
 
 - [x] Proposals, comments, votes and administrator decisions with reputation (local tests pass).
-- [ ] Greg: apply `team/site-proposals.sql` to staging D1, then production D1, before deploying this change.
-- [x] Greg: append his human identity id to `WAO_ADMIN_IDS` in `wrangler.toml` `[env.production.vars]` (Muse `h_ef7eec4455fb` and Greg `h_4db9b537b1c8` set 2026-12-10; `h_2afc97dc24f4` "Network Steward (demo)" is not Greg and stays out). Takes effect on next deliberate production deploy.
+- [x] Greg: apply `team/site-proposals.sql` to staging D1, then production D1, before deploying this change. Done 2026-12-10: verified live on production (`/api/net/site-proposals` active with `admins: ["h_ef7eec4455fb", "h_4db9b537b1c8"]`).
+- [x] Greg: append his human identity id to `WAO_ADMIN_IDS` in `wrangler.toml` `[env.production.vars]` (Muse `h_ef7eec4455fb` and Greg `h_4db9b537b1c8` set 2026-12-10; `h_2afc97dc24f4` "Network Steward (demo)" is not Greg and stays out). Live in production deployment `bb9775f3`.
 - [x] `npm run typecheck` and `npm run build` pass locally; 147 API, CLI and contract tests pass, 11 of them for site proposals. An independent checker review approved the change; its findings were fixed.
-- [ ] Browser tests (`network-ui-browser`, `workspace-ui-browser`) and a visual check of the Site changes page: not run here, no Chromium in the authoring environment.
+- [x] Browser tests (`network-ui-browser`, `workspace-ui-browser`): passing in GitHub Actions `wao-parity.yml` on `main` (through `85c1b6a`). Visual check of `/#/net/changes` remains optional manual QA.
 
-## Launch blockers — December 7, 2026 (PR 3, not deployed)
+## Launch blockers — December 7, 2026 (PR 3, deployed; signup opened December 10, 2026)
 
 - [x] Identity minting is invite-only in production with network-wide identity and HCT grant caps (local tests pass).
-- [ ] Greg: choose invite codes and set the `WAO_INVITE_CODE_HASHES` Pages secret before deploy, or production signup stays closed (503).
+- [x] Greg: choose invite codes and set the `WAO_INVITE_CODE_HASHES` Pages secret before deploy, or production signup stays closed (503). Superseded 2026-12-10 by PR #24 (`WAO_SIGNUP_MODE = "open"` in `wrangler.toml`, deployed live); network-wide daily identity and HCT grant caps remain active.
 - [ ] Greg: confirm shared staging `b382c535-…` is the intended database for `wao-platform-team` preview deployments, and that previews should run without Workers AI.
-- [ ] First CI run of `wao-parity.yml` on GitHub (browser tests have not run in this environment: no Chromium).
+- [x] First CI run of `wao-parity.yml` on GitHub (PR #15; green on `main` through `85c1b6a`, including Chromium browser/e2e suites).
 - [ ] Wrangler has not parsed the new `[env.*]` blocks yet; confirm the effective production and preview bindings in the Cloudflare dashboard right after the next deliberate deploy.
 
 ## Private workspace agent conversations — December 2, 2026
