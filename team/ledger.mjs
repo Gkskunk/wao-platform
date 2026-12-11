@@ -50,6 +50,18 @@ export function lock(db, entity, amount, { reason, ref, source = 'network' } = {
   return statements;
 }
 
+// Race-guarded lock chained behind a prior single-row claim in the same db.batch():
+// executes only when the immediately preceding DML changed exactly 1 row (changes()=1).
+export function lockIfChanged(db, entity, amount, { reason, ref, source = 'network' } = {}) {
+  const amt = round(amount);
+  const statements = [
+    db.prepare('UPDATE net_entities SET hct=MAX(0,hct-?), locked=locked+? WHERE id=? AND changes()=1').bind(amt, amt, entity),
+  ];
+  if (reason) statements.push(
+    db.prepare('INSERT INTO net_ledger(entity,hct,rep,reason,ref,source) SELECT ?,?,0,?,?,? WHERE changes()=1').bind(entity, -amt, reason, ref ?? null, source));
+  return statements;
+}
+
 // Release locked HCT without returning it to the available balance (settlement consumes
 // the stake lock; the payout itself is a separate credit()).
 export function unlock(db, entity, amount) {
@@ -67,6 +79,36 @@ export function refundEscrow(db, entity, lockedAmount, refund, { reason, ref, so
   ];
   if (amount) statements.push(
     db.prepare('INSERT INTO net_ledger(entity,hct,rep,reason,ref,source) VALUES(?,?,0,?,?,?)').bind(entity, amount, reason, ref ?? null, source));
+  return statements;
+}
+
+// Claim-guarded task settlement helpers: inside a single atomic db.batch(), Statement 1 claims
+// the task with a unique transient status (`settling:<uuid>`) via WHERE status='verified'.
+// Every balance and ledger statement below runs only while that exact claim holds, and the
+// final batch statement transitions the task to 'settled', preventing double settlement/credits.
+export function creditWhenTaskClaimed(db, taskId, claim, entity, hctDelta, repDelta, reason, ref, source = 'task_settlement') {
+  return [
+    db.prepare('UPDATE net_entities SET hct=MAX(0,hct+?), reputation=MAX(0,reputation+?) WHERE id=? AND EXISTS (SELECT 1 FROM net_tasks WHERE id=? AND status=?)')
+      .bind(hctDelta, repDelta, entity, taskId, claim),
+    db.prepare('INSERT INTO net_ledger(entity,hct,rep,reason,ref,source) SELECT ?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM net_tasks WHERE id=? AND status=?)')
+      .bind(entity, round(hctDelta), round(repDelta, 2), reason, ref ?? null, source, taskId, claim),
+  ];
+}
+export function unlockWhenTaskClaimed(db, taskId, claim, entity, amount) {
+  return [
+    db.prepare('UPDATE net_entities SET locked=MAX(0,locked-?) WHERE id=? AND EXISTS (SELECT 1 FROM net_tasks WHERE id=? AND status=?)')
+      .bind(round(amount), entity, taskId, claim),
+  ];
+}
+export function refundEscrowWhenTaskClaimed(db, taskId, claim, entity, lockedAmount, refund, { reason, ref, source = 'task_settlement' } = {}) {
+  const amount = round(refund);
+  const statements = [
+    db.prepare('UPDATE net_entities SET locked=MAX(0,locked-?), hct=hct+? WHERE id=? AND EXISTS (SELECT 1 FROM net_tasks WHERE id=? AND status=?)')
+      .bind(round(lockedAmount), amount, entity, taskId, claim),
+  ];
+  if (amount) statements.push(
+    db.prepare('INSERT INTO net_ledger(entity,hct,rep,reason,ref,source) SELECT ?,?,0,?,?,? WHERE EXISTS (SELECT 1 FROM net_tasks WHERE id=? AND status=?)')
+      .bind(entity, amount, reason, ref ?? null, source, taskId, claim));
   return statements;
 }
 

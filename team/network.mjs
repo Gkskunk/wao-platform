@@ -1,7 +1,7 @@
 import { Problem, ensure, json, hash, bodyOf } from './http.mjs';
 import { runAi, parseJson, spend, publicUrl, token, clip, today } from './workspaces.mjs';
 import { normalizedError, requireHumanConfirmation, validateCapabilityBody, capabilityRegistry } from './safety.mjs';
-import { credit, lock, unlock, refundEscrow, siteAwardStatements, tierFor } from './ledger.mjs';
+import { credit, lock, lockIfChanged, unlock, refundEscrow, creditWhenTaskClaimed, unlockWhenTaskClaimed, refundEscrowWhenTaskClaimed, siteAwardStatements, tierFor } from './ledger.mjs';
 import { matchCapability } from './capabilities.mjs';
 import { validatePreferences, applyPreferences } from './preferences.mjs';
 import { normalizeDeclaration, computeCommitmentHash, matchDeclarations } from './intentions.mjs';
@@ -352,14 +352,36 @@ async function candidates(db, task) {
     ORDER BY (domain=?) DESC, reputation DESC LIMIT 10`).bind(task.domain).all();
   return results;
 }
+async function intentionLinkForTask(db, taskId) {
+  try {
+    return await db.prepare(`SELECT p.id proposal_id, p.game, p.proposer, g.host, g.guest
+      FROM net_intention_proposals p
+      JOIN net_intention_games g ON g.id=p.game
+      WHERE p.task_id=? AND p.status='committed' LIMIT 1`).bind(taskId).first();
+  } catch (err) {
+    // Protect regular Arena tasks across deploy ordering if intentions tables are not yet created.
+    if (/no such table/i.test(String(err?.message ?? err))) return null;
+    throw err;
+  }
+}
 async function design(env, db, task) {
+  const link = await intentionLinkForTask(db, task.id);
   const pool = await candidates(db, task);
+  let participantAgents = [];
+  if (link) {
+    const { results } = await db.prepare(
+      "SELECT * FROM net_entities WHERE id IN (?,?) AND kind='agent' AND status='active' AND id!='a_gamemaster'"
+    ).bind(link.host, link.guest ?? '').all();
+    participantAgents = results ?? [];
+    const seen = new Set(pool.map(a => a.id));
+    for (const a of participantAgents) if (!seen.has(a.id)) { pool.unshift(a); seen.add(a.id); }
+  }
   ensure(pool.length >= 2, 409, 'At least two active agents are needed to run a game.');
   const raw = await ai(env, GM_SYSTEM,
     `TASK (${DOMAINS[task.domain]}), bounty ${task.bounty} HCT:\nTitle: ${task.title}\nDescription: ${task.description}\n\nCANDIDATE AGENTS:\n${candidateText(pool)}\n\nChoose the single best mechanism from: ${Object.entries(MECHANISMS).map(([k, m]) => `${k} = ${m.name}`).join('; ')}.\nAssign 2–4 agents from the candidates with roles that fit the mechanism (for example prover/verifier, bidder, contributor, staker, validator). Set a per-agent stake in HCT (5–${Math.max(5, Math.round(task.bounty / 2))}) and a confidence threshold (0.55–0.85) below which agents must escalate to humans. Give 3–5 concise rules and a success criterion.`,
     designSchema, 1200);
   const ids = new Set(pool.map(a => a.id));
-  let mechanism = raw && MECHANISMS[raw.mechanism] ? raw.mechanism : pickMechanism(task);
+  let mechanism = link ? 'verification' : (raw && MECHANISMS[raw.mechanism] ? raw.mechanism : pickMechanism(task));
   let roles = (raw?.roles ?? []).filter(r => ids.has(r.agentId)).filter((r, i, all) => all.findIndex(x => x.agentId === r.agentId) === i).slice(0, 4)
     .map(r => ({ agentId: r.agentId, role: clip(r.role, 40) || 'participant', why: clip(r.why, 200) }));
   const simulated = !raw || roles.length < 2;
@@ -367,7 +389,30 @@ async function design(env, db, task) {
     const defaults = { cooperative: ['contributor', 'contributor', 'integrator'], verification: ['prover', 'verifier'], auction: ['bidder', 'bidder', 'bidder'], staking: ['staker', 'staker', 'validator'] }[mechanism];
     roles = pool.slice(0, defaults.length).map((a, i) => ({ agentId: a.id, role: defaults[i], why: `${a.role} with reputation ${round(a.reputation, 1)} in ${DOMAINS[a.domain]}.` }));
   }
-  if (['verification', 'staking'].includes(mechanism) && !roles.some(r => isChecker(r.role)) && roles.length) roles[roles.length - 1].role = mechanism === 'verification' ? 'verifier' : 'validator';
+  if (link) {
+    // Committed Game of Intentions tasks always run prover-verifier with reviewer != contributor.
+    // If a game player is an active agent, assign them as prover and select a strictly distinct
+    // independent verifier (handling null owners so unowned MCP agents are treated as independent,
+    // and keeping task.owner / game-participant-owned agents excluded whenever an independent agent exists).
+    const participantIds = new Set(participantAgents.map(a => a.id));
+    const proverAgent = participantAgents[0] ?? pool.find(a => roles.some(r => r.agentId === a.id && !isChecker(r.role))) ?? pool[0];
+    const notSameOwner = (a, ownerId) => !ownerId || a.owner !== ownerId;
+    const verifierAgent =
+      pool.find(a => a.id !== proverAgent.id && !participantIds.has(a.id) && notSameOwner(a, proverAgent.owner) && a.owner !== task.owner && a.owner !== link.host && a.owner !== link.guest)
+      ?? pool.find(a => a.id !== proverAgent.id && !participantIds.has(a.id) && notSameOwner(a, proverAgent.owner) && a.owner !== task.owner)
+      ?? pool.find(a => a.id !== proverAgent.id && !participantIds.has(a.id) && a.owner !== task.owner)
+      ?? pool.find(a => a.id !== proverAgent.id && !participantIds.has(a.id))
+      ?? pool.find(a => a.id !== proverAgent.id);
+    ensure(verifierAgent && verifierAgent.id !== proverAgent.id, 409, 'At least two distinct active agents are needed for independent verification.');
+    const existingProver = roles.find(r => r.agentId === proverAgent.id);
+    const existingVerifier = roles.find(r => r.agentId === verifierAgent.id);
+    roles = [
+      { agentId: proverAgent.id, role: 'prover', why: existingProver?.why || `${proverAgent.name} committed to deliver this task.` },
+      { agentId: verifierAgent.id, role: 'verifier', why: existingVerifier?.why || `${verifierAgent.name} independently verifies the deliverable (reviewer != contributor).` },
+    ];
+  } else if (['verification', 'staking'].includes(mechanism) && !roles.some(r => isChecker(r.role)) && roles.length) {
+    roles[roles.length - 1].role = mechanism === 'verification' ? 'verifier' : 'validator';
+  }
   const plan = {
     mechanism, name: MECHANISMS[mechanism].name, summary: MECHANISMS[mechanism].summary,
     rationale: clip(raw?.rationale, 600) || `Selected ${MECHANISMS[mechanism].name} from the task's characteristics.`,
@@ -497,7 +542,9 @@ async function execute(env, db, task, plan, bidState) {
 }
 async function verify(env, db, task, plan, bidState, outputs) {
   const { results: humanInput } = await db.prepare("SELECT agent,response,grade FROM net_hitl WHERE task=? AND status='resolved'").bind(task.id).all();
-  const verifiers = bidState.bids.filter(b => isChecker(b.role));
+  const outputIds = new Set(outputs.map(o => o.agentId));
+  // Enforce reviewer != contributor: a prover who produced an output is never recorded as its verifier.
+  const verifiers = bidState.bids.filter(b => isChecker(b.role) && !outputIds.has(b.agentId));
   const raw = await ai(env, GM_SYSTEM,
     `Act as ${verifiers.length ? verifiers.map(v => v.name).join(' and ') + ' (independent verifiers)' : 'the independent verification committee'}. Judge each output strictly against the success criteria. Fail outputs that present invented measurements or sources as fact. Account for any human Wisdom Marketplace guidance. pass=true only if the output is correct and usable; score 0–1. Use the exact agentId values given.\nTASK: ${task.title}. ${task.description}\nSUCCESS CRITERIA: ${plan.successCriteria}\n${networkContext(task, env)}\nOUTPUTS:\n${outputs.map(o => `- ${o.agentId} (${o.name}, confidence ${o.confidence}): ${o.summary}`).join('\n')}\nHUMAN GUIDANCE:\n${humanInput.map(h => `- for ${h.agent}: ${clip(h.response, 600)}`).join('\n') || 'none'}`,
     verifySchema, 1000);
@@ -560,15 +607,40 @@ function settlementPlan(task, plan, bidState, verdictState) {
 }
 async function settle(db, task, plan, bidState, verdictState, actor) {
   const result = settlementPlan(task, plan, bidState, verdictState);
+  // Check whether this task originated from a committed Game of Intentions before opening
+  // the single atomic settlement batch (so zero async waits occur after the claim).
+  const link = await intentionLinkForTask(db, task.id);
+  const anyPassed = (verdictState?.verdicts ?? []).some(v => v.pass);
+  let humanCounterpartyId = null;
+  if (link && anyPassed) {
+    const counterpartyId = link.host === task.owner ? link.guest : link.host;
+    const creditedIds = new Set(result.lines.map(l => l.agentId));
+    if (counterpartyId && counterpartyId !== task.owner && !creditedIds.has(counterpartyId)) {
+      const cp = await db.prepare("SELECT id, kind FROM net_entities WHERE id=? AND status='active'").bind(counterpartyId).first();
+      if (cp && cp.kind === 'human') humanCounterpartyId = cp.id;
+    }
+  }
+  // Claim a unique transient status inside one atomic db.batch(): every unlock, credit, refund
+  // and event runs only if Statement 1 claimed status='verified', preventing double settlement.
+  const claim = 'settling:' + crypto.randomUUID();
   const writes = [
-    db.prepare("UPDATE net_tasks SET status='settled', settlement=?, updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(JSON.stringify({ ...result, approvedBy: actor.id }), task.id),
+    db.prepare("UPDATE net_tasks SET status=?, settlement=?, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='verified' RETURNING id")
+      .bind(claim, JSON.stringify({ ...result, approvedBy: actor.id }), task.id),
   ];
-  for (const b of bidState.bids) writes.push(...unlock(db, b.agentId, b.stake));
-  for (const line of result.lines) writes.push(...credit(db, line.agentId, line.hct, line.rep, `Task settlement: ${line.notes.join(', ')}`, task.id, 'task_settlement'));
-  writes.push(...refundEscrow(db, task.owner, task.bounty, result.refund, { reason: 'Unspent bounty returned', ref: task.id, source: 'task_settlement' }));
-  writes.push(...credit(db, task.owner, 0, 1, 'Approved a task settlement', task.id, 'task_settlement'));
-  writes.push(event(db, task.id, actor.id, 'game.settled', `${actor.name} approved settlement. Paid ${result.paid} HCT, returned ${result.refund} HCT. Reputation updated for ${result.lines.length} agents.`));
-  await db.batch(writes);
+  for (const b of bidState.bids) writes.push(...unlockWhenTaskClaimed(db, task.id, claim, b.agentId, b.stake));
+  for (const line of result.lines) writes.push(...creditWhenTaskClaimed(db, task.id, claim, line.agentId, line.hct, line.rep, `Task settlement: ${line.notes.join(', ')}`, task.id, 'task_settlement'));
+  writes.push(...refundEscrowWhenTaskClaimed(db, task.id, claim, task.owner, task.bounty, result.refund, { reason: 'Unspent bounty returned', ref: task.id, source: 'task_settlement' }));
+  writes.push(...creditWhenTaskClaimed(db, task.id, claim, task.owner, 0, 1, 'Approved a task settlement', task.id, 'task_settlement'));
+  if (humanCounterpartyId) {
+    writes.push(...creditWhenTaskClaimed(db, task.id, claim, humanCounterpartyId, 0, 1, 'Completed committed task', task.id, 'task_settlement'));
+  }
+  writes.push(
+    db.prepare("INSERT INTO net_events(task,actor,type,message,data) SELECT ?,?,'game.settled',?,NULL WHERE EXISTS (SELECT 1 FROM net_tasks WHERE id=? AND status=?)")
+      .bind(task.id, actor.id, `${actor.name} approved settlement. Paid ${result.paid} HCT, returned ${result.refund} HCT. Reputation updated for ${result.lines.length} agents.`, task.id, claim),
+    db.prepare("UPDATE net_tasks SET status='settled' WHERE id=? AND status=?").bind(task.id, claim),
+  );
+  const [claimed] = await db.batch(writes);
+  ensure(claimed.results.length, 409, 'This game is already settled.');
 }
 async function advance(env, db, task, actor) {
   const plan = parse(task.mechanism, null);
@@ -807,12 +879,16 @@ async function siteProposalsApi(request, env, url, db, method, parts, body) {
 // join link; the guest registers openly (registration is never gated by the game link — no invite
 // codes, ever) and claims the guest seat. Each side submits sealed Seeking/Offering/Stakes with a
 // SHA-256 commitment receipt; once both sides submit, declarations reveal automatically with a
-// deterministic explainable overlap map (Offering x Seeking weighted highest). Propose/commit land in PR 3.
+// deterministic explainable overlap map (Offering x Seeking weighted highest). Either side can
+// propose turning an overlap into a concrete task; the other accepts or passes; a human commits
+// an accepted proposal into the existing Arena task escrow + review + unified reputation ledger,
+// or either side closes cleanly with no penalty.
 // Privacy: a game is visible only to its two players, so gameplay writes no net_events rows (the
-// public overview feed reads them) and nothing here appears in any public surface.
-const INTENTION_LIMITS = { gamesPerEntity: 10, gamesPerDay: 100, joinsPerEntity: 50, declarationsPerEntity: 40 };
+// public overview feed reads them) and nothing private appears in any public surface.
+const INTENTION_LIMITS = { gamesPerEntity: 10, gamesPerDay: 100, joinsPerEntity: 50, declarationsPerEntity: 40, proposalsPerEntity: 30, proposalsPerGame: 20 };
 const INTENTION_LINK_DAYS = 14;
 const intentionId = () => 'gi_' + crypto.randomUUID().replaceAll('-', '');
+const intentionProposalId = () => 'ip_' + crypto.randomUUID().replaceAll('-', '').slice(0, 16);
 const intentionExpired = g => !g.guest && (g.status === 'open' || g.status === 'declared') && Date.parse(g.link_expires_at) <= Date.now();
 function parseDeclarationRow(row) {
   if (!row) return null;
@@ -826,7 +902,31 @@ function parseDeclarationRow(row) {
     submittedAt: row.submitted_at,
   };
 }
-function intentionView(g, actor, origin, declarationRows = []) {
+function parseProposalRow(row, g) {
+  const raw = parse(row.terms, null);
+  const terms = raw && typeof raw === 'object' ? raw : { title: clip(row.terms, 120), description: String(row.terms ?? ''), domain: 'technical', bounty: 40 };
+  const proposerRole = row.proposer === g.host ? 'host' : 'guest';
+  const proposerName = proposerRole === 'host' ? (g.host_name ?? 'Former identity') : (g.guest_name ?? 'Former identity');
+  return {
+    id: row.id,
+    game: row.game,
+    proposer: row.proposer,
+    proposerRole,
+    proposerName,
+    matchedPair: row.matched_pair ?? null,
+    title: terms.title ?? '',
+    description: terms.description ?? '',
+    domain: DOMAIN_KEYS.includes(terms.domain) ? terms.domain : 'technical',
+    bounty: Number.isFinite(Number(terms.bounty)) ? round(Number(terms.bounty)) : 40,
+    stake: row.stake ?? null,
+    status: row.status,
+    response: terms.response ?? null,
+    taskId: row.task_id ?? null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+function intentionView(g, actor, origin, declarationRows = [], proposalRows = []) {
   // Defense in depth: only the game's currently seated host or guest may render a view.
   ensure(g && (actor.id === g.host || (g.guest && actor.id === g.guest)), 404, 'Intention game not found.');
   const hostName = g.host_name ?? 'Former identity';
@@ -874,6 +974,8 @@ function intentionView(g, actor, origin, declarationRows = []) {
       };
 
   const overlapMap = revealed ? matchDeclarations(hostDecl, guestDecl, { hostName, guestName }) : null;
+  const proposals = revealed ? proposalRows.map(r => parseProposalRow(r, g)) : [];
+  const committedTaskId = proposals.find(p => p.status === 'committed' && p.taskId)?.taskId ?? null;
 
   return {
     id: g.id, status,
@@ -886,6 +988,8 @@ function intentionView(g, actor, origin, declarationRows = []) {
     revealed, revealedAt,
     declarations,
     overlapMap,
+    proposals,
+    committedTaskId,
     createdAt: g.created_at, updatedAt: g.updated_at,
   };
 }
@@ -895,6 +999,10 @@ async function intentionRead(db, id) {
 }
 async function intentionDeclarations(db, id) {
   const { results } = await db.prepare('SELECT game, identity, items, commitment_hash, submitted_at FROM net_intention_declarations WHERE game=?').bind(id).all();
+  return results ?? [];
+}
+async function intentionProposals(db, id) {
+  const { results } = await db.prepare('SELECT id, game, proposer, matched_pair, terms, stake, status, task_id, created_at, updated_at FROM net_intention_proposals WHERE game=? ORDER BY created_at ASC, id ASC').bind(id).all();
   return results ?? [];
 }
 async function intentionsApi(request, env, url, db, method, parts, body) {
@@ -907,20 +1015,25 @@ async function intentionsApi(request, env, url, db, method, parts, body) {
     const id = intentionId();
     const expires = new Date(Date.now() + INTENTION_LINK_DAYS * 86_400_000).toISOString();
     await db.prepare('INSERT INTO net_intention_games(id,host,link_expires_at) VALUES(?,?,?)').bind(id, actor.id, expires).run();
-    return json(intentionView(await intentionRead(db, id), actor, url.origin, []), 201);
+    return json(intentionView(await intentionRead(db, id), actor, url.origin, [], []), 201);
   }
   const game = await intentionRead(db, parts[1]);
   if (method === 'GET' && parts.length === 2) {
     // Participants only; everyone else gets the same 404 as a game that does not exist.
     ensure(game && (game.host === actor.id || game.guest === actor.id), 404, 'Intention game not found.');
-    return json(intentionView(game, actor, url.origin, await intentionDeclarations(db, game.id)));
+    const [decls, props] = await Promise.all([intentionDeclarations(db, game.id), intentionProposals(db, game.id)]);
+    return json(intentionView(game, actor, url.origin, decls, props));
   }
   ensure(game, 404, 'Intention game not found.');
   if (method === 'POST' && parts[2] === 'join') {
     ensure(game.host !== actor.id, 409, 'You host this game; send the join link to your guest.', { code: 'game_host_cannot_join' });
-    if (game.guest === actor.id) return json(intentionView(game, actor, url.origin, await intentionDeclarations(db, game.id))); // Duplicate join is idempotent.
+    if (game.guest === actor.id) {
+      const [decls, props] = await Promise.all([intentionDeclarations(db, game.id), intentionProposals(db, game.id)]);
+      return json(intentionView(game, actor, url.origin, decls, props)); // Duplicate join is idempotent.
+    }
     ensure(!game.link_revoked_at, 403, 'The host revoked this game link. Ask them for a fresh one.', { code: 'game_link_revoked' });
     ensure(!game.guest, 409, 'The guest seat in this game is already taken.', { code: 'game_seat_taken' });
+    ensure(game.status !== 'closed', 409, 'This game is closed.', { code: 'game_closed' });
     ensure(!intentionExpired(game) && (game.status === 'open' || game.status === 'declared'), 410, 'This game link expired. Ask the host for a fresh one; registration itself is always open.', { code: 'game_link_expired' });
     ensure(await spend(db, `net-intentions-join|${day}|${actor.id}`, INTENTION_LIMITS.joinsPerEntity), 429, 'You reached today’s limit for joining intention games. It resets at midnight UTC.');
     const [claimed] = await db.batch([
@@ -929,12 +1042,17 @@ async function intentionsApi(request, env, url, db, method, parts, body) {
     if (!claimed.results.length) {
       const fresh = await intentionRead(db, game.id);
       ensure(fresh, 404, 'Intention game not found.');
-      if (fresh.guest === actor.id) return json(intentionView(fresh, actor, url.origin, await intentionDeclarations(db, game.id)));
+      if (fresh.guest === actor.id) {
+        const [decls, props] = await Promise.all([intentionDeclarations(db, game.id), intentionProposals(db, game.id)]);
+        return json(intentionView(fresh, actor, url.origin, decls, props));
+      }
       ensure(!fresh.link_revoked_at, 403, 'The host revoked this game link. Ask them for a fresh one.', { code: 'game_link_revoked' });
       ensure(!fresh.guest, 409, 'The guest seat in this game is already taken.', { code: 'game_seat_taken' });
+      ensure(fresh.status !== 'closed', 409, 'This game is closed.', { code: 'game_closed' });
       throw new Problem(410, 'This game link expired. Ask the host for a fresh one; registration itself is always open.', { code: 'game_link_expired' });
     }
-    return json(intentionView(await intentionRead(db, game.id), actor, url.origin, await intentionDeclarations(db, game.id)));
+    const [freshGame, decls, props] = await Promise.all([intentionRead(db, game.id), intentionDeclarations(db, game.id), intentionProposals(db, game.id)]);
+    return json(intentionView(freshGame, actor, url.origin, decls, props));
   }
   if (method === 'POST' && parts[2] === 'declare') {
     // Participants only; non-participants receive the same 404 as an unknown game.
@@ -991,9 +1109,8 @@ async function intentionsApi(request, env, url, db, method, parts, body) {
       ensure(!freshDecls.some(d => d.identity === actor.id), 409, 'Your declaration is already locked for this game. Sealed declarations cannot be changed after submission.', { code: 'declaration_locked' });
       throw new Problem(409, 'Declarations are closed for this game.', { code: 'game_not_declarable' });
     }
-    const finalGame = await intentionRead(db, game.id);
-    const finalDecls = await intentionDeclarations(db, game.id);
-    const view = intentionView(finalGame, actor, url.origin, finalDecls);
+    const [finalGame, finalDecls, finalProps] = await Promise.all([intentionRead(db, game.id), intentionDeclarations(db, game.id), intentionProposals(db, game.id)]);
+    const view = intentionView(finalGame, actor, url.origin, finalDecls, finalProps);
     return json({
       ...view,
       receipt: {
@@ -1009,6 +1126,186 @@ async function intentionsApi(request, env, url, db, method, parts, body) {
       },
     }, 201);
   }
+  if (method === 'POST' && parts[2] === 'propose') {
+    ensure(game.host === actor.id || game.guest === actor.id, 404, 'Intention game not found.');
+    ensure(!intentionExpired(game) && game.status !== 'expired', 410, 'This game link expired.', { code: 'game_link_expired' });
+    ensure(game.status !== 'committed', 409, 'This game has already committed to an Arena task.', { code: 'game_already_committed' });
+    ensure(game.status !== 'closed', 409, 'This game is closed.', { code: 'game_closed' });
+    ensure(game.status === 'revealed' || game.status === 'proposing', 409, 'Proposals open only after both players declare and reveal.', { code: 'game_not_revealed' });
+    const title = clip(body.title, 120);
+    const description = clip(body.description, 2000);
+    ensure(title.length >= 5 && description.length >= 20, 400, 'Give the proposal a title (5+ characters) and description (20+ characters).');
+    const domain = DOMAIN_KEYS.includes(body.domain) ? body.domain : 'technical';
+    const bounty = round(clamp(Number(body.bounty ?? 40), 10, 500));
+    const stake = clip(body.stake, 200) || null;
+    const matchedPair = body.matchedPair ? clip(body.matchedPair, 80) : null;
+    const decls = await intentionDeclarations(db, game.id);
+    if (matchedPair) {
+      const preView = intentionView(game, actor, url.origin, decls, []);
+      ensure(preView.overlapMap?.opportunities?.some(o => o.pairId === matchedPair), 400, 'matchedPair must match an opportunity in this game’s overlap map.', { code: 'invalid_matched_pair' });
+    }
+    const existingProps = await intentionProposals(db, game.id);
+    ensure(existingProps.length < INTENTION_LIMITS.proposalsPerGame, 429, 'This game reached the maximum number of proposals.');
+    ensure(await spend(db, `net-intentions-propose|${day}|${actor.id}`, INTENTION_LIMITS.proposalsPerEntity), 429, 'You reached today’s limit for intention proposals. It resets at midnight UTC.');
+    const proposalId = intentionProposalId();
+    const termsJson = JSON.stringify({ title, description, domain, bounty });
+    const [inserted] = await db.batch([
+      db.prepare(`INSERT INTO net_intention_proposals(id,game,proposer,matched_pair,terms,stake,status)
+        SELECT ?,?,?,?,?,?,'proposed' FROM net_intention_games
+        WHERE id=? AND (host=? OR guest=?) AND status IN ('revealed','proposing')
+          AND (SELECT COUNT(*) FROM net_intention_proposals WHERE game=?) < ?
+        RETURNING id`)
+        .bind(proposalId, game.id, actor.id, matchedPair, termsJson, stake, game.id, actor.id, actor.id, game.id, INTENTION_LIMITS.proposalsPerGame),
+      db.prepare("UPDATE net_intention_games SET status='proposing', updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='revealed' AND EXISTS (SELECT 1 FROM net_intention_proposals WHERE id=?)")
+        .bind(game.id, proposalId),
+    ]);
+    if (!inserted.results.length) {
+      const fresh = await intentionRead(db, game.id);
+      ensure(fresh && (fresh.host === actor.id || fresh.guest === actor.id), 404, 'Intention game not found.');
+      ensure(fresh.status !== 'committed', 409, 'This game has already committed to an Arena task.', { code: 'game_already_committed' });
+      ensure(fresh.status !== 'closed', 409, 'This game is closed.', { code: 'game_closed' });
+      const count = (await intentionProposals(db, game.id)).length;
+      ensure(count < INTENTION_LIMITS.proposalsPerGame, 429, 'This game reached the maximum number of proposals.');
+      throw new Problem(409, 'Proposals open only after both players declare and reveal.', { code: 'game_not_revealed' });
+    }
+    const [finalGame, finalDecls, finalProps] = await Promise.all([intentionRead(db, game.id), intentionDeclarations(db, game.id), intentionProposals(db, game.id)]);
+    const view = intentionView(finalGame, actor, url.origin, finalDecls, finalProps);
+    const proposal = view.proposals.find(p => p.id === proposalId);
+    return json({ ...view, proposal }, 201);
+  }
+  if (method === 'POST' && parts[2] === 'respond') {
+    ensure(game.host === actor.id || game.guest === actor.id, 404, 'Intention game not found.');
+    ensure(!intentionExpired(game) && game.status !== 'expired', 410, 'This game link expired.', { code: 'game_link_expired' });
+    ensure(game.status !== 'committed', 409, 'This game has already committed to an Arena task.', { code: 'game_already_committed' });
+    ensure(game.status !== 'closed', 409, 'This game is closed.', { code: 'game_closed' });
+    ensure(game.status === 'revealed' || game.status === 'proposing', 409, 'This game is not in the proposal stage.', { code: 'game_not_revealed' });
+    const proposalId = String(body.proposalId ?? '').trim();
+    const target = await db.prepare('SELECT * FROM net_intention_proposals WHERE id=? AND game=?').bind(proposalId, game.id).first();
+    ensure(target, 404, 'Proposal not found.');
+    ensure(target.proposer !== actor.id, 403, 'Only the other player can accept or pass on a proposal.', { code: 'self_response_forbidden' });
+    ensure(target.status === 'proposed', 409, `Proposal is already ${target.status}.`, { code: 'proposal_already_decided' });
+    ensure(['accept', 'pass'].includes(body.decision), 400, 'Choose a decision: accept or pass.');
+    const nextStatus = body.decision === 'accept' ? 'accepted' : 'passed';
+    const baseTerms = parse(target.terms, {});
+    const updatedTerms = JSON.stringify({
+      ...(baseTerms && typeof baseTerms === 'object' ? baseTerms : { title: clip(target.terms, 120), description: String(target.terms ?? ''), domain: 'technical', bounty: 40 }),
+      response: { decision: body.decision, note: clip(body.note, 500) || null, by: actor.id, at: new Date().toISOString() },
+    });
+    const [upd] = await db.batch([
+      db.prepare(`UPDATE net_intention_proposals
+        SET status=?, terms=?, updated_at=CURRENT_TIMESTAMP
+        WHERE id=? AND game=? AND proposer<>? AND status='proposed'
+          AND EXISTS (SELECT 1 FROM net_intention_games WHERE id=? AND (host=? OR guest=?) AND status IN ('revealed','proposing'))
+        RETURNING id`)
+        .bind(nextStatus, updatedTerms, target.id, game.id, actor.id, game.id, actor.id, actor.id),
+    ]);
+    if (!upd.results.length) {
+      const [freshGame, freshProp] = await Promise.all([
+        intentionRead(db, game.id),
+        db.prepare('SELECT * FROM net_intention_proposals WHERE id=? AND game=?').bind(target.id, game.id).first(),
+      ]);
+      ensure(freshGame && (freshGame.host === actor.id || freshGame.guest === actor.id), 404, 'Intention game not found.');
+      ensure(freshGame.status !== 'committed', 409, 'This game has already committed to an Arena task.', { code: 'game_already_committed' });
+      ensure(freshGame.status !== 'closed', 409, 'This game is closed.', { code: 'game_closed' });
+      ensure(freshProp, 404, 'Proposal not found.');
+      throw new Problem(409, `Proposal is already ${freshProp.status}.`, { code: 'proposal_already_decided' });
+    }
+    const [finalGame, finalDecls, finalProps] = await Promise.all([intentionRead(db, game.id), intentionDeclarations(db, game.id), intentionProposals(db, game.id)]);
+    const view = intentionView(finalGame, actor, url.origin, finalDecls, finalProps);
+    const proposal = view.proposals.find(p => p.id === target.id);
+    return json({ ...view, proposal });
+  }
+  if (method === 'POST' && parts[2] === 'commit') {
+    ensure(game.host === actor.id || game.guest === actor.id, 404, 'Intention game not found.');
+    ensure(actor.kind === 'human', 403, 'Only a human participant can commit a proposal into an escrowed Arena task.');
+    ensure(!intentionExpired(game) && game.status !== 'expired', 410, 'This game link expired.', { code: 'game_link_expired' });
+    ensure(game.status !== 'committed', 409, 'This game has already committed to an Arena task.', { code: 'game_already_committed' });
+    ensure(game.status !== 'closed', 409, 'This game is closed.', { code: 'game_closed' });
+    ensure(game.status === 'revealed' || game.status === 'proposing', 409, 'This game is not ready to commit.', { code: 'game_not_committable' });
+    const proposalId = String(body.proposalId ?? '').trim();
+    const target = await db.prepare('SELECT * FROM net_intention_proposals WHERE id=? AND game=?').bind(proposalId, game.id).first();
+    ensure(target, 404, 'Proposal not found.');
+    ensure(target.status === 'accepted', 409, 'Both players must agree before committing: wait for the other player to accept this proposal.', { code: 'proposal_not_accepted' });
+    const parsedProposal = parseProposalRow(target, game);
+    const title = clip(parsedProposal.title, 120);
+    const description = clip(parsedProposal.description, 2000);
+    ensure(title.length >= 5 && description.length >= 20, 400, 'Proposal terms need a title (5+ characters) and description (20+ characters).');
+    const domain = parsedProposal.domain;
+    const bounty = round(clamp(parsedProposal.bounty || 40, 10, 500));
+    const owner = await db.prepare('SELECT * FROM net_entities WHERE id=?').bind(actor.id).first();
+    ensure(owner && owner.hct >= bounty, 400, `Escrowing the bounty needs ${bounty} HCT; you have ${round(owner?.hct ?? 0)}.`);
+    ensure(await spend(db, `net-task|${day}|${actor.id}`, LIMITS.tasksPerEntity), 429, 'You reached today’s task limit.');
+    const taskId = crypto.randomUUID();
+    // Single atomic D1 transaction chained on changes()=1: claim the game transition, mark the
+    // accepted proposal committed with task_id, create the real Arena task in net_tasks, escrow
+    // bounty via the unified ledger, and write only the standard public task.submitted event
+    // (never leaking private Game of Intentions declarations or game ID).
+    const [claimed] = await db.batch([
+      db.prepare(`UPDATE net_intention_games
+        SET status='committed', updated_at=CURRENT_TIMESTAMP
+        WHERE id=? AND (host=? OR guest=?) AND status IN ('revealed','proposing')
+          AND EXISTS (SELECT 1 FROM net_intention_proposals WHERE id=? AND game=? AND status='accepted')
+          AND EXISTS (SELECT 1 FROM net_entities WHERE id=? AND kind='human' AND hct>=?)
+        RETURNING id`)
+        .bind(game.id, actor.id, actor.id, target.id, game.id, actor.id, bounty),
+      db.prepare(`UPDATE net_intention_proposals
+        SET status='committed', task_id=?, updated_at=CURRENT_TIMESTAMP
+        WHERE id=? AND game=? AND status='accepted' AND changes()=1
+        RETURNING id`)
+        .bind(taskId, target.id, game.id),
+      db.prepare('INSERT INTO net_tasks(id,title,description,domain,bounty,owner,app) SELECT ?,?,?,?,?,?,? WHERE changes()=1')
+        .bind(taskId, title, description, domain, bounty, actor.id, null),
+      ...lockIfChanged(db, actor.id, bounty, { reason: 'Bounty escrowed', ref: taskId, source: 'task_settlement' }),
+      db.prepare("INSERT INTO net_events(task,actor,type,message,data) SELECT ?,?,'task.submitted',?,? WHERE changes()=1")
+        .bind(taskId, actor.id, `${actor.name} submitted “${title}” with a ${bounty} HCT bounty.`, null),
+    ]);
+    if (!claimed.results.length) {
+      const [freshGame, freshProp, freshOwner] = await Promise.all([
+        intentionRead(db, game.id),
+        db.prepare('SELECT * FROM net_intention_proposals WHERE id=? AND game=?').bind(target.id, game.id).first(),
+        db.prepare('SELECT hct FROM net_entities WHERE id=?').bind(actor.id).first(),
+      ]);
+      ensure(freshGame && (freshGame.host === actor.id || freshGame.guest === actor.id), 404, 'Intention game not found.');
+      ensure(freshGame.status !== 'committed', 409, 'This game has already committed to an Arena task.', { code: 'game_already_committed' });
+      ensure(freshGame.status !== 'closed', 409, 'This game is closed.', { code: 'game_closed' });
+      ensure(freshProp && freshProp.status === 'accepted', 409, 'Both players must agree before committing: wait for the other player to accept this proposal.', { code: 'proposal_not_accepted' });
+      ensure(freshOwner && freshOwner.hct >= bounty, 400, `Escrowing the bounty needs ${bounty} HCT; you have ${round(freshOwner?.hct ?? 0)}.`);
+      throw new Problem(409, 'This game could not be committed in its current state.', { code: 'game_not_committable' });
+    }
+    const [finalGame, finalDecls, finalProps] = await Promise.all([intentionRead(db, game.id), intentionDeclarations(db, game.id), intentionProposals(db, game.id)]);
+    const view = intentionView(finalGame, actor, url.origin, finalDecls, finalProps);
+    const proposal = view.proposals.find(p => p.id === target.id);
+    return json({
+      ...view,
+      proposal,
+      task: { id: taskId, title, domain, bounty, owner: actor.id, status: 'submitted' },
+    }, 201);
+  }
+  if (method === 'POST' && parts[2] === 'close') {
+    ensure(game.host === actor.id || game.guest === actor.id, 404, 'Intention game not found.');
+    if (game.status === 'closed') {
+      const [decls, props] = await Promise.all([intentionDeclarations(db, game.id), intentionProposals(db, game.id)]);
+      return json(intentionView(game, actor, url.origin, decls, props));
+    }
+    ensure(game.status !== 'committed', 409, 'A committed game cannot be closed; its Arena task is already live.', { code: 'game_already_committed' });
+    ensure(!intentionExpired(game) && game.status !== 'expired', 410, 'This game link already expired.', { code: 'game_link_expired' });
+    const [upd] = await db.batch([
+      db.prepare("UPDATE net_intention_games SET status='closed', updated_at=CURRENT_TIMESTAMP WHERE id=? AND (host=? OR guest=?) AND status IN ('open','declared','revealed','proposing') RETURNING id")
+        .bind(game.id, actor.id, actor.id),
+    ]);
+    if (!upd.results.length) {
+      const fresh = await intentionRead(db, game.id);
+      ensure(fresh && (fresh.host === actor.id || fresh.guest === actor.id), 404, 'Intention game not found.');
+      if (fresh.status === 'closed') {
+        const [decls, props] = await Promise.all([intentionDeclarations(db, game.id), intentionProposals(db, game.id)]);
+        return json(intentionView(fresh, actor, url.origin, decls, props));
+      }
+      ensure(fresh.status !== 'committed', 409, 'A committed game cannot be closed; its Arena task is already live.', { code: 'game_already_committed' });
+      throw new Problem(409, 'This game cannot be closed in its current state.');
+    }
+    const [finalGame, finalDecls, finalProps] = await Promise.all([intentionRead(db, game.id), intentionDeclarations(db, game.id), intentionProposals(db, game.id)]);
+    return json(intentionView(finalGame, actor, url.origin, finalDecls, finalProps));
+  }
   if (method === 'POST' && parts[2] === 'manage') {
     ensure(game.host === actor.id, 403, 'Only the host can manage this game link.');
     ensure(['revoke', 'regenerate', 'reset-seat'].includes(body.action), 400, 'Choose an action: revoke, regenerate, reset-seat.');
@@ -1023,7 +1320,8 @@ async function intentionsApi(request, env, url, db, method, parts, body) {
         ensure(fresh && fresh.host === actor.id, 404, 'Intention game not found.');
         throw new Problem(409, 'The link can only be revoked before reveal.');
       }
-      return json(intentionView(await intentionRead(db, game.id), actor, url.origin, await intentionDeclarations(db, game.id)));
+      const [freshGame, decls, props] = await Promise.all([intentionRead(db, game.id), intentionDeclarations(db, game.id), intentionProposals(db, game.id)]);
+      return json(intentionView(freshGame, actor, url.origin, decls, props));
     }
     if (body.action === 'regenerate') {
       const declared = await db.prepare('SELECT COUNT(*) n FROM net_intention_declarations WHERE game=?').bind(game.id).first();
@@ -1042,7 +1340,7 @@ async function intentionsApi(request, env, url, db, method, parts, body) {
           .bind(id, expires, game.id, actor.id, game.id, game.id),
       ]);
       ensure(upd.results.length, 409, 'The link can only be regenerated before any declaration.');
-      return json(intentionView(await intentionRead(db, id), actor, url.origin, []));
+      return json(intentionView(await intentionRead(db, id), actor, url.origin, [], []));
     }
     // reset-seat: before reveal, the host clears the guest seat (and any non-host declaration) and
     // reopens the link, refreshing an elapsed link expiry while preserving the host's sealed declaration.
@@ -1065,7 +1363,8 @@ async function intentionsApi(request, env, url, db, method, parts, body) {
         .bind(freshExpires, game.id, actor.id),
     ]);
     ensure(upd.results.length, 409, 'The guest seat can only be reset before reveal.');
-    return json(intentionView(await intentionRead(db, game.id), actor, url.origin, await intentionDeclarations(db, game.id)));
+    const [freshGame, decls, props] = await Promise.all([intentionRead(db, game.id), intentionDeclarations(db, game.id), intentionProposals(db, game.id)]);
+    return json(intentionView(freshGame, actor, url.origin, decls, props));
   }
   throw new Problem(404, 'Unknown network endpoint.');
 }
@@ -1199,7 +1498,7 @@ async function networkDispatch(request, env, url) {
     ['GET, POST', /^\/api\/net\/site-proposals$/], ['GET', /^\/api\/net\/site-proposals\/[^/]+$/],
     ['POST', /^\/api\/net\/site-proposals\/[^/]+\/(comments|vote|status)$/],
     ['POST', /^\/api\/net\/intentions$/], ['GET', /^\/api\/net\/intentions\/[^/]+$/],
-    ['POST', /^\/api\/net\/intentions\/[^/]+\/(join|manage|declare)$/],
+    ['POST', /^\/api\/net\/intentions\/[^/]+\/(join|manage|declare|propose|respond|commit|close)$/],
   ];
   const route = routes.find(([, pattern]) => pattern.test(url.pathname));
   if (!route) return json({ error: { code: 'not_found', message: 'Unknown network endpoint.', docs: '/llms-full.txt#network' } }, 404);
@@ -1211,7 +1510,7 @@ async function networkDispatch(request, env, url) {
   const parts = path.split('/').filter(Boolean);
   const body = method === 'POST' ? await bodyOf(request, url, { crossOrigin: true, max: 16_000 }) : null;
   if (method === 'POST') await validateCapabilityBody(method, url.pathname, body);
-  if (method === 'POST' && (path === '/tasks' || /^\/tasks\/[^/]+\/advance$/.test(path) || /^\/hitl\/[^/]+\/respond$/.test(path) || /^\/proposals\/[^/]+\/vote$/.test(path) || /^\/site-proposals\/[^/]+\/status$/.test(path))) requireHumanConfirmation(request);
+  if (method === 'POST' && (path === '/tasks' || /^\/tasks\/[^/]+\/advance$/.test(path) || /^\/hitl\/[^/]+\/respond$/.test(path) || /^\/proposals\/[^/]+\/vote$/.test(path) || /^\/site-proposals\/[^/]+\/status$/.test(path) || /^\/intentions\/[^/]+\/commit$/.test(path))) requireHumanConfirmation(request);
   await enforceScope(request, env, db, method, url.pathname);
 
   if (method === 'GET' && path === '/') {

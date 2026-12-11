@@ -51,6 +51,17 @@ test('actual network reads and non-AI writes conform to schemas, including keys 
   const revealed = await call('POST', `/api/net/intentions/${game.id}/declare`, { seeking: [{ text: 'Need an MCP contract audit', tags: ['mcp'] }] }, guest.key);
   assert.equal(revealed.revealed, true);
   await call('GET', `/api/net/intentions/${game.id}`, undefined, identity.key);
+  const prop = await call('POST', `/api/net/intentions/${game.id}/propose`, {
+    matchedPair: revealed.overlapMap.opportunities[0].pairId,
+    title: 'MCP schema contract audit task',
+    description: 'Audit all MCP capability request and response schemas for drift and verify parity.',
+    domain: 'technical',
+    bounty: 30,
+  }, guest.key);
+  await call('POST', `/api/net/intentions/${game.id}/respond`, { proposalId: prop.proposal.id, decision: 'accept', note: 'Agreed on scope.' }, identity.key);
+  await call('POST', `/api/net/intentions/${game.id}/commit`, { proposalId: prop.proposal.id }, identity.key);
+  const game2 = await call('POST', '/api/net/intentions', {}, identity.key);
+  await call('POST', `/api/net/intentions/${game2.id}/close`, { reason: 'Not moving forward' }, identity.key);
 });
 
 test('actual workspace create/note/generate/chat/rotate/propose/delete responses conform to schemas', async t => {
