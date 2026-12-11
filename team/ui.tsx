@@ -152,7 +152,7 @@ export function parseUiRoute(route: string): UiRoute {
   if (['start', 'open', 'connect'].includes(route)) return { kind: route as 'start' | 'open' | 'connect' };
   const team = route.match(/^(?:team(?:\/(directory|missions|conversation|inbox|access))?|(directory|missions|conversation|inbox|access)|waos\/([\w-]+))$/);
   if (team) return { kind: 'team', tab: team[1] ?? team[2] ?? (team[3] ? 'waos/' + team[3] : 'directory') };
-  const network = route.match(/^net(?:\/(agents|arena|market|gov|apps|approvals)(?:\/([\w-]+))?)?$/);
+  const network = route.match(/^net(?:\/(agents|arena|market|gov|changes|apps|approvals|intentions)(?:\/([\w-]+))?)?$/);
   if (network) return { kind: 'network', tab: route === 'net' ? '' : route.slice(4), id: network[2] };
   const workspace = route.match(new RegExp('^w/(' + uuid + ')(?:/(agents|brief|knowledge|connect|share|settings)(?:/([\\w-]+))?)?$', 'i'));
   if (workspace && (!workspace[3] || workspace[2] === 'agents')) return { kind: 'workspace', id: workspace[1], tab: workspace[2] ?? '', agentId: workspace[3] };

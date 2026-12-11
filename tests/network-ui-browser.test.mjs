@@ -165,3 +165,244 @@ for(const width of [360,1280])test(`maintenance node text remains readable with 
     const violations=await f.page.evaluate(async()=> (await axe.run(document)).violations.filter(v=>['serious','critical'].includes(v.impact)));assert.deepEqual(violations,[]);
   }finally{await f.close()}
 });
+
+test('Game of Intentions: open-signup landing (no invite codes) -> join -> sealed declare -> reveal overlap -> propose -> confirmed commit', async () => {
+  const gameId = 'gi_0123456789abcdef0123456789abcdef';
+  const commitHash = 'b'.repeat(64);
+  const hostHash = 'c'.repeat(64);
+  const pairId = 'host:o1<->guest:s1';
+  const baseMeta = () => ({
+    id: gameId, host: 'h_host', hostName: 'Ada Host', guest: null, guestName: null, role: 'guest',
+    joinLink: base + '/#/net/intentions/' + gameId, linkExpiresAt: '2027-01-15T00:00:00Z', linkRevoked: false,
+    joinedAt: null, revealed: false, revealedAt: null, overlapMap: null, proposals: [], committedTaskId: null,
+    createdAt: '2026-12-10T10:00:00Z', updatedAt: '2026-12-10T10:00:00Z',
+  });
+  let joined = false;
+  let stage = 'open'; // open -> declared -> revealed -> proposed -> accepted -> committed
+  let myDecl = null;
+  let proposals = [];
+  let committedTaskId = null;
+
+  const makeGame = () => {
+    const g = { ...baseMeta(), guest: 'h_test', guestName: 'Invited Guest', joinedAt: '2026-12-10T10:05:00Z', status: stage === 'proposed' || stage === 'accepted' ? 'proposing' : stage, proposals, committedTaskId };
+    if (stage === 'open') {
+      g.declarations = {
+        mine: { identity: 'h_test', name: 'Invited Guest', role: 'guest', declared: false, submittedAt: null },
+        counterparty: { declared: true, submittedAt: '2026-12-10T10:02:00Z' },
+      };
+    } else if (stage === 'declared') {
+      g.declarations = {
+        mine: { identity: 'h_test', name: 'Invited Guest', role: 'guest', declared: true, submittedAt: '2026-12-10T10:06:00Z', commitmentHash: commitHash, ...myDecl },
+        counterparty: { declared: false, submittedAt: null },
+      };
+    } else {
+      g.revealed = true;
+      g.revealedAt = '2026-12-10T10:07:00Z';
+      const hostDecl = {
+        identity: 'h_host', name: 'Ada Host', role: 'host', declared: true, submittedAt: '2026-12-10T10:02:00Z', commitmentHash: hostHash,
+        seeking: [{ id: 's1', text: 'Playwright accessibility review', tags: ['playwright', 'a11y'], stake: null }],
+        offering: [{ id: 'o1', text: 'Cloudflare D1 security audit', tags: ['cloudflare-d1', 'security'], stake: '40 HCT' }],
+        stakes: 'Escrow via Arena.',
+      };
+      const guestDecl = { identity: 'h_test', name: 'Invited Guest', role: 'guest', declared: true, submittedAt: '2026-12-10T10:06:00Z', commitmentHash: commitHash, ...myDecl };
+      g.declarations = { mine: guestDecl, counterparty: hostDecl, host: hostDecl, guest: guestDecl };
+      g.overlapMap = {
+        algorithm: 'deterministic-v1',
+        weights: { offeringSeeking: 1, sharedSeeking: 0.6 },
+        summary: { totalOpportunities: 1, offeringSeekingCount: 1, hostOffersGuestSeeksCount: 1, guestOffersHostSeeksCount: 0, sharedSeekingCount: 0, bidirectionalValue: false, topScore: 95 },
+        opportunities: [{
+          rank: 1, pairId, matchType: 'host_offers_guest_seeks', score: 95,
+          hostItem: { id: 'o1', bucket: 'offering', text: 'Cloudflare D1 security audit', tags: ['cloudflare-d1', 'security'], stake: '40 HCT' },
+          guestItem: { id: 's1', bucket: 'seeking', text: 'Need a Cloudflare D1 security audit', tags: ['cloudflare-d1', 'security'], stake: '40 HCT' },
+          breakdown: { matchType: 'host_offers_guest_seeks', typeWeight: 1, tagWeight: 0.6, keywordWeight: 0.4, tagScore: 1, keywordScore: 0.72, combinedSimilarity: 0.89, stakeState: 'both', stakeBonus: 5, matchedTags: ['cloudflare-d1', 'security'], matchedKeywords: ['cloudflare', 'd1', 'security', 'audit'] },
+          explanation: 'Ada Host offers what Invited Guest seeks (score 95/100; tags: cloudflare-d1, security; both sides noted stakes).',
+        }],
+      };
+    }
+    return g;
+  };
+
+  for (const width of [360, 1280]) {
+    const f = await pageFor({ signedIn: false, width });
+    try {
+      await f.page.goto(base + '/#/net/intentions/' + gameId);
+      await visible(f.page.locator('[data-entity="intentions-landing"]'));
+      assert.equal(await f.page.locator('input[name="invite"]').count(), 0, 'Game of Intentions landing must never show an invite-code field');
+      assert.equal(await f.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `no horizontal overflow at ${width}px`);
+      await f.page.addScriptTag({ content: readFileSync(fileURLToPath(import.meta.resolve('axe-core')), 'utf8') });
+      const landingViolations = await f.page.evaluate(async () => (await axe.run(document)).violations.filter(v => ['serious', 'critical'].includes(v.impact)));
+      assert.deepEqual(landingViolations, []);
+    } finally { await f.close(); }
+  }
+
+  const f = await pageFor({ signedIn: false, width: 1280 });
+  try {
+    await f.page.route('**/api/net/identity', async route => {
+      const req = route.request(); const body = req.postDataJSON();
+      f.calls.push({ path: '/identity', method: req.method(), headers: req.headers(), body });
+      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ id: 'h_test', key: humanKey, fingerprint: 'f'.repeat(64), kind: 'human' }) });
+    });
+    await f.page.route(`**/api/net/intentions/${gameId}**`, async route => {
+      const req = route.request(); const path = new URL(req.url()).pathname.replace('/api/net', '');
+      const call = { path, method: req.method(), headers: req.headers(), body: req.postDataJSON() }; f.calls.push(call);
+      if (path === `/intentions/${gameId}` && req.method() === 'GET') {
+        if (!joined) return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: { code: 'not_found', message: 'Game not found.' } }) });
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(makeGame()) });
+      }
+      if (path === `/intentions/${gameId}/join`) {
+        joined = true;
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(makeGame()) });
+      }
+      if (path === `/intentions/${gameId}/declare`) {
+        stage = 'declared';
+        myDecl = {
+          seeking: (call.body.seeking ?? []).map((x, i) => ({ id: 's' + (i + 1), text: x.text, tags: x.tags ?? [], stake: x.stake ?? null })),
+          offering: (call.body.offering ?? []).map((x, i) => ({ id: 'o' + (i + 1), text: x.text, tags: x.tags ?? [], stake: x.stake ?? null })),
+          stakes: call.body.stakes ?? null,
+        };
+        const game = makeGame();
+        return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ ...game, receipt: { game: gameId, identity: 'h_test', role: 'guest', commitmentHash: commitHash, algorithm: 'sha256', canonicalVersion: 1, submittedAt: '2026-12-10T10:06:00Z', sealed: true, revealed: false } }) });
+      }
+      if (path === `/intentions/${gameId}/propose`) {
+        stage = 'proposed';
+        const p = { id: 'gip_1', game: gameId, proposer: 'h_host', proposerRole: 'host', proposerName: 'Ada Host', matchedPair: call.body.matchedPair ?? null, title: call.body.title, description: call.body.description, domain: call.body.domain ?? 'technical', bounty: call.body.bounty ?? 40, stake: call.body.stake ?? null, status: 'proposed', response: null, taskId: null, createdAt: '2026-12-10T10:08:00Z', updatedAt: '2026-12-10T10:08:00Z' };
+        proposals = [p];
+        return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ ...makeGame(), proposal: p }) });
+      }
+      if (path === `/intentions/${gameId}/respond`) {
+        stage = 'accepted';
+        proposals = proposals.map(p => p.id === call.body.proposalId ? { ...p, status: 'accepted', response: { decision: 'accept', note: call.body.note ?? null, by: 'h_test', at: '2026-12-10T10:09:00Z' } } : p);
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...makeGame(), proposal: proposals[0] }) });
+      }
+      if (path === `/intentions/${gameId}/commit`) {
+        stage = 'committed';
+        committedTaskId = 'task-committed-1';
+        proposals = proposals.map(p => p.id === call.body.proposalId ? { ...p, status: 'committed', taskId: committedTaskId } : p);
+        return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ ...makeGame(), proposal: proposals[0], task: { id: committedTaskId, title: proposals[0].title, domain: proposals[0].domain, bounty: proposals[0].bounty, owner: 'h_test', status: 'submitted' } }) });
+      }
+      return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: { code: 'not_found', message: 'Not found' } }) });
+    });
+
+    await f.page.goto(base + '/?sandbox=network-ui-run#/net/intentions/' + gameId);
+    await visible(f.page.locator('[data-entity="intentions-landing"]'));
+    assert.equal(await f.page.locator('input[name="invite"]').count(), 0);
+    await f.page.locator('#gi-signup-name').fill('Invited Guest');
+    await f.page.locator('[data-action="intentions-signup-submit"]').click();
+
+    // Open signup sent zero invite code and brought user straight to the private game join gate.
+    await visible(f.page.locator('[data-entity="intention-join-gate"]'));
+    const signupCall = f.calls.find(c => c.path === '/identity');
+    assert.equal(signupCall.body.invite, undefined);
+
+    await f.page.locator('[data-action="intentions-join"]').click();
+    await visible(f.page.locator('[data-action="intentions-declare-form"]'));
+    await f.page.setViewportSize({ width: 360, height: 1000 });
+    assert.equal(await f.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'declare form has no horizontal overflow at 360px');
+    await f.page.setViewportSize({ width: 1280, height: 1000 });
+
+    await f.page.getByLabel('Seeking item 1').fill('Need a Cloudflare D1 security audit');
+    await f.page.getByLabel('Tags (comma-separated, optional)').first().fill('cloudflare-d1, security');
+    await f.page.getByLabel('Offering item 1').fill('Playwright accessibility review');
+    await f.page.locator('[data-action="intentions-declare"]').click();
+
+    await visible(f.page.locator('[data-entity="intention-receipt"]'));
+    assert.equal(await f.page.locator('[data-entity="commitment-hash"]').textContent(), commitHash);
+
+    // Counterparty finishes declaring -> refresh reveals overlap map.
+    stage = 'revealed';
+    await f.page.getByRole('button', { name: 'Refresh game' }).click();
+    await visible(f.page.locator('[data-entity="intention-overlap-map"]'));
+    assert.equal(await f.page.locator('[data-entity="intention-opportunity-count"]').textContent(), '1 opportunity');
+    assert.equal(await f.page.locator('[data-entity="intention-opportunity"]').count(), 1);
+
+    await f.page.addScriptTag({ content: readFileSync(fileURLToPath(import.meta.resolve('axe-core')), 'utf8') });
+    const revealedViolations = await f.page.evaluate(async () => (await axe.run(document)).violations.filter(v => ['serious', 'critical'].includes(v.impact)));
+    assert.deepEqual(revealedViolations, []);
+    await f.page.setViewportSize({ width: 360, height: 1000 });
+    assert.equal(await f.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'revealed game has no horizontal overflow at 360px');
+    const mobileViolations = await f.page.evaluate(async () => (await axe.run(document)).violations.filter(v => ['serious', 'critical'].includes(v.impact)));
+    assert.deepEqual(mobileViolations, []);
+    await f.page.setViewportSize({ width: 1280, height: 1000 });
+
+    // Pick overlap pair -> prefills proposal -> submit -> accept -> human-confirmed commit.
+    await f.page.locator('[data-action="intentions-pick-pair"]').first().click();
+    await f.page.locator('[data-action="intentions-propose"]').click();
+    await visible(f.page.locator('[data-action="intentions-respond-accept"]'));
+    await f.page.locator('[data-action="intentions-respond-accept"]').click();
+    await visible(f.page.locator('[data-action="intentions-commit"]'));
+
+    await f.page.locator('[data-action="intentions-commit"]').click();
+    assert.equal(f.calls.filter(c => c.path.endsWith('/commit')).length, 0, 'commit waits for explicit human confirmation dialog');
+    await f.page.getByRole('alertdialog').locator('[data-action="confirm-action"]').click();
+    await visible(f.page.locator('[data-entity="intention-committed-banner"]'));
+    assert.equal(await f.page.locator('[data-action="open-committed-task"]').getAttribute('href'), '#/net/arena/task-committed-1');
+    const commitCall = f.calls.find(c => c.path.endsWith('/commit'));
+    assert.equal(commitCall.headers['x-wao-human-confirmed'], 'true');
+    assert.equal(commitCall.headers['x-wao-sandbox'], 'network-ui-run');
+    assert.ok(commitCall.headers['idempotency-key']);
+  } finally { await f.close(); }
+});
+
+test('invalid Game of Intentions route ID resolves to NotFound before fetching', async () => {
+  const f = await pageFor();
+  try {
+    await f.page.goto(base + '/#/net/intentions/not-a-valid-game');
+    await visible(f.page.locator('[data-entity="not-found"]'));
+    assert.equal(f.calls.filter(c => c.path.startsWith('/intentions')).length, 0);
+  } finally { await f.close(); }
+});
+
+test('Game of Intentions guards: reclassified h_ agent cannot commit, self-proposal cannot self-accept, revoked unjoined link hides share/declare and refresh errors show', async () => {
+  const gameId = 'gi_fedcba9876543210fedcba9876543210';
+  const f = await pageFor({ width: 1280 });
+  let mode = 'agent-proposals'; // 'agent-proposals' | 'revoked-host' | 'refresh-error'
+  try {
+    await f.page.route('**/api/net/me', async route => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ entity: { ...entity(1.048), kind: 'agent' }, ledger: [], agents: [] }) });
+    });
+    await f.page.route(`**/api/net/intentions/${gameId}**`, async route => {
+      if (mode === 'refresh-error') {
+        return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'unavailable', message: 'Temporary refresh outage.' } }) });
+      }
+      if (mode === 'revoked-host') {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+          id: gameId, status: 'declared', host: 'h_test', hostName: 'Host', guest: null, guestName: null, role: 'host',
+          joinLink: base + '/#/net/intentions/' + gameId, linkExpiresAt: '2027-01-15T00:00:00Z', linkRevoked: true,
+          joinedAt: null, revealed: false, revealedAt: null, overlapMap: null, proposals: [], committedTaskId: null,
+          declarations: { mine: { identity: 'h_test', name: 'Host', role: 'host', declared: false, submittedAt: null }, counterparty: { declared: false, submittedAt: null } },
+          createdAt: '2026-12-10T10:00:00Z', updatedAt: '2026-12-10T10:00:00Z',
+        }) });
+      }
+      const hostDecl = { identity: 'h_test', name: 'Muse Agent', role: 'host', declared: true, submittedAt: '2026-12-10T10:00:00Z', commitmentHash: 'a'.repeat(64), seeking: [{ id: 's1', text: 'Need review', tags: ['mcp'], stake: null }], offering: [], stakes: null };
+      const guestDecl = { identity: 'h_other', name: 'Guest', role: 'guest', declared: true, submittedAt: '2026-12-10T10:01:00Z', commitmentHash: 'b'.repeat(64), seeking: [], offering: [{ id: 'o1', text: 'Offering review', tags: ['mcp'], stake: null }], stakes: null };
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+        id: gameId, status: 'proposing', host: 'h_test', hostName: 'Muse Agent', guest: 'h_other', guestName: 'Guest', role: 'host',
+        joinLink: base + '/#/net/intentions/' + gameId, linkExpiresAt: '2027-01-15T00:00:00Z', linkRevoked: false,
+        joinedAt: '2026-12-10T10:00:00Z', revealed: true, revealedAt: '2026-12-10T10:01:00Z',
+        declarations: { mine: hostDecl, counterparty: guestDecl, host: hostDecl, guest: guestDecl },
+        overlapMap: { algorithm: 'deterministic-v1', weights: { offeringSeeking: 1, sharedSeeking: 0.6 }, summary: { totalOpportunities: 0, offeringSeekingCount: 0, hostOffersGuestSeeksCount: 0, guestOffersHostSeeksCount: 0, sharedSeekingCount: 0, bidirectionalValue: false, topScore: 0 }, opportunities: [] },
+        proposals: [
+          { id: 'gip_self', game: gameId, proposer: 'h_test', proposerRole: 'host', proposerName: 'Muse Agent', matchedPair: null, title: 'My own proposal', description: 'Waiting for counterparty review and decision.', domain: 'technical', bounty: 30, stake: null, status: 'proposed', response: null, taskId: null, createdAt: '2026-12-10T10:02:00Z', updatedAt: '2026-12-10T10:02:00Z' },
+          { id: 'gip_acc', game: gameId, proposer: 'h_other', proposerRole: 'guest', proposerName: 'Guest', matchedPair: null, title: 'Accepted overlap task', description: 'Ready for human escrow commit.', domain: 'technical', bounty: 40, stake: null, status: 'accepted', response: { decision: 'accept', note: null, by: 'h_test', at: '2026-12-10T10:03:00Z' }, taskId: null, createdAt: '2026-12-10T10:02:00Z', updatedAt: '2026-12-10T10:03:00Z' },
+        ],
+        committedTaskId: null, createdAt: '2026-12-10T10:00:00Z', updatedAt: '2026-12-10T10:03:00Z',
+      }) });
+    });
+
+    await f.page.goto(base + '/#/net/intentions/' + gameId);
+    await visible(f.page.locator('[data-entity="intention-human-commit-only"]'));
+    assert.equal(await f.page.locator('[data-action="intentions-commit"]').count(), 0, 'reclassified h_ agent must not see Commit button');
+    assert.equal(await f.page.locator('[data-action="intentions-respond-accept"]').count(), 0, 'proposer must not see Accept button on own proposal');
+
+    mode = 'revoked-host';
+    await f.page.getByRole('button', { name: 'Refresh game' }).click();
+    await visible(f.page.getByText('link revoked', { exact: true }));
+    assert.equal(await f.page.locator('#gi-join-link').count(), 0, 'revoked link hides share box');
+    assert.equal(await f.page.locator('[data-action="intentions-declare-form"]').count(), 0, 'revoked unjoined link hides declare form');
+    assert.equal(await f.page.locator('.intentions-manage').count(), 0, 'no empty host link controls disclosure when zero actions apply');
+
+    mode = 'refresh-error';
+    await f.page.getByRole('button', { name: 'Refresh game' }).click();
+    await visible(f.page.getByText('Temporary refresh outage.', { exact: false }));
+  } finally { await f.close(); }
+});

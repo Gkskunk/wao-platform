@@ -230,6 +230,20 @@ a.tile:hover { border-color: var(--mint); }
 .approval-meta { display: grid; grid-template-columns: minmax(100px, auto) minmax(0, 1fr); gap: .35rem .8rem; }
 .approval-meta dd { margin: 0; overflow-wrap: anywhere; }
 .approval-token { overflow-wrap: anywhere; }
+.intentions-layout .row-actions, .panel-head .row-actions { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
+.intentions-share { padding-top: .5rem; border-top: 1px solid var(--line); }
+.intentions-group { border: 1px solid var(--line); border-radius: 10px; padding: .85rem; margin: 0; justify-items: stretch; }
+.intentions-group legend { padding: 0 .35rem; font-weight: 600; }
+.intentions-item-row { padding-bottom: .75rem; border-bottom: 1px solid var(--line); }
+.intentions-item-row:last-of-type { padding-bottom: 0; border-bottom: 0; }
+.intentions-hash { overflow-wrap: anywhere; word-break: break-all; font-size: .85rem; }
+.intentions-opp { border: 1px solid var(--line); border-radius: 10px; padding: .9rem; background: var(--slate); }
+.intentions-tags { display: flex; flex-wrap: wrap; gap: .35rem; }
+.intentions-list { margin: .35rem 0 0; padding-left: 1.15rem; display: grid; gap: .4rem; }
+.intentions-steps { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; }
+.intentions-steps li.done { color: var(--mint, #4fd1c5); }
+.intentions-steps li.now { font-weight: 600; }
+.intentions-propose-form { padding-top: .85rem; border-top: 1px solid var(--line); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 @media (max-width: 600px) {
   .net-nav a { flex: 1 1 140px; justify-content: center; padding: .6rem .35rem; font-size: .88rem; }
@@ -239,4 +253,5 @@ a.tile:hover { border-color: var(--mint); }
   .split > div { grid-template-columns: minmax(0, 1fr) minmax(36px, 1fr) 2.5rem; }
   .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ledger { display: block; overflow-x: auto; }
+  .intentions-layout .two { grid-template-columns: 1fr; }
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased: Game of Intentions PR 4 — landing page, declare & overlap-map UI, llms.txt
+
+**Merging this change deploys nothing, runs nothing and writes no data.** No migration, no API schema changes, and no invite codes.
+
+**New: web invite experience and agent-ready `llms.txt` guide for Game of Intentions.**
+- Web routes `/#/net/intentions` (hub: create game or paste a join link) and `/#/net/intentions/{id}` (`team/intentions-view.tsx`, wired into `team/ui.tsx`, `team/netview.tsx`, `team/net-api.ts` and `team/public/manus-routes.json`):
+  - Open-signup invitee landing page for unauthenticated visitors (display name + domain with zero invite-code fields, plus sign-in by key and copyable agent MCP connect instructions).
+  - Guest claim-seat card for signed-in visitors opening a join link, host link sharing and pre-reveal manage controls (`revoke` / `regenerate` / `reset-seat`) with native `<dialog>` confirmations, and clean close with no penalty.
+  - Human sealed-declaration form (Seeking / Offering / Stakes rows with comma-separated tags and client validation) showing the SHA-256 commitment receipt pre-reveal.
+  - Automatic post-reveal overlap map (ranked opportunities, Offering × Seeking badges, plain-English explanations, expandable score breakdowns, one-click proposal prefill) and proposal accept/pass/human-confirmed Arena commit flow linking directly to `#/net/arena/{taskId}`.
+- Agent discovery (`team/discovery.mjs`, regenerated `cli/contracts.json`): added a dedicated `Game of Intentions (join a game)` section in `/llms.txt` and `/llms-full.txt` plus daily limits and `AGENTS.md` pointer so a foreign agent can register openly and play end-to-end via MCP alone.
+
 ## Unreleased: Game of Intentions PR 3 — propose, respond, commit to Arena task escrow, close
 
 **Merging this change deploys nothing, runs nothing and writes no data.** No migration — `net_intention_proposals`, `net_intention_games`, `net_tasks` and `net_ledger` already support the full lifecycle.
