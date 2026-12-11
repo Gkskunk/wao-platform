@@ -70,7 +70,7 @@ async function authenticate(request, db, capability, path) {
     return { kind: 'human', id };
   }
   const entity = await db.prepare('SELECT id,kind,owner FROM net_entities WHERE key_hash=?').bind(keyHash).first();
-  const app = !entity && await db.prepare('SELECT id,owner FROM net_apps WHERE key_hash=?').bind(keyHash).first();
+  const app = !entity && await db.prepare("SELECT id,owner FROM net_apps WHERE key_hash=? AND status!='retired'").bind(keyHash).first();
   const actor = entity || (app ? { id: app.owner, owner: app.owner, kind: 'app' } : null);
   if (!actor) throw safetyFailure(401, 'unauthorized', 'Identity not found for this key in this namespace.');
   if (Array.isArray(auth) && !auth.includes(actor.kind)) throw safetyFailure(403, 'forbidden', 'This identity kind is not allowed for this action.');

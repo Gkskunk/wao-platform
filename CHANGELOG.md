@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased: Game of Intentions PR 5 — Mother App registration, onboarding hook & Runner Test App retirement
+
+**Merging this change deploys nothing, runs nothing and writes no data.** No schema migrations and no invite codes. The companion Runner Test App retirement SQL (`migrations/0004-retire-runner-test-app.sql`) is prepared only and stays unexecuted until Greg gives an explicit go.
+
+**New: Game of Intentions ships as the first real built-in daughter app under the Mother App and as the platform's suggested first action.**
+- **Mother App registration (`team/network.mjs`, `team/safety.mjs`, `team/market.tsx`, `team/net-api.ts`):**
+  - Registers `app_intentions` (`Game of Intentions`, `parent: 'mother'`, `builtIn: true`, `route: '#/net/intentions'`) right under the Mother App in `GET /api/net/apps`, inheriting all platform services (`identity`, `ledger`, `reputation`, `wisdom-marketplace`, `game-master`, `governance`) with zero stored demo rows.
+  - Attributes committed Game of Intentions proposals to `net_tasks.app = 'app_intentions'` so the App Registry shows the real aggregate task count without leaking private gameplay.
+  - Supports `status = 'retired'` consistently on `net_apps` (hidden from `GET /api/net/apps`, excluded from `overview()` counts, refused by app-key authentication in `network.mjs` and `safety.mjs`, and refused as a spawn parent). Allows spawning granddaughter apps under `app_intentions`.
+  - App Registry tree renders a `built-in` badge and direct `Open app` link to `#/net/intentions`.
+- **Prepared Runner Test App retirement (`migrations/0004-retire-runner-test-app.sql`):** Preservation-safe, idempotent D1 SQL (no `TEMP` tables, no deletes) that retires placeholder `Runner Test App` (`status = 'retired', key_hash = NULL`) once approved to run at deploy time.
+- **Onboarding hook (`team/netview.tsx`, `team/business.tsx`, `team/team.tsx`, `team/discovery.mjs`):**
+  - Adds a suggested-first-action Game of Intentions onboarding panel on the Network Dashboard (when signed out, quiet network, or new identity), on Platform Home (`.net-cta`), and on `#/connect`, with open signup and zero invite codes.
+  - Updates `/llms.txt` & `/llms-full.txt` (`cli/contracts.json` regenerated) to document the `app_intentions` daughter app registration under the Mother App.
+
 ## Unreleased: Game of Intentions PR 4 — landing page, declare & overlap-map UI, llms.txt
 
 **Merging this change deploys nothing, runs nothing and writes no data.** No migration, no API schema changes, and no invite codes.

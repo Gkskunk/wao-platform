@@ -230,7 +230,8 @@ a.tile:hover { border-color: var(--mint); }
 .approval-meta { display: grid; grid-template-columns: minmax(100px, auto) minmax(0, 1fr); gap: .35rem .8rem; }
 .approval-meta dd { margin: 0; overflow-wrap: anywhere; }
 .approval-token { overflow-wrap: anywhere; }
-.intentions-layout .row-actions, .panel-head .row-actions { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
+.intentions-layout .row-actions, .panel-head .row-actions, .onboarding-hook .row-actions, .app-node .row-actions { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
+.onboarding-hook { border-color: #2c5c52; background: linear-gradient(135deg, rgba(118, 239, 208, .06), var(--panel) 60%); }
 .intentions-share { padding-top: .5rem; border-top: 1px solid var(--line); }
 .intentions-group { border: 1px solid var(--line); border-radius: 10px; padding: .85rem; margin: 0; justify-items: stretch; }
 .intentions-group legend { padding: 0 .35rem; font-weight: 600; }

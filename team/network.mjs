@@ -92,7 +92,7 @@ async function who(request, db) {
     }
     return entity;
   }
-  const app = await db.prepare('SELECT * FROM net_apps WHERE key_hash=?').bind(keyHash).first();
+  const app = await db.prepare("SELECT * FROM net_apps WHERE key_hash=? AND status!='retired'").bind(keyHash).first();
   if (app) return { id: app.owner, appId: app.id, kind: 'app', name: app.name };
   return null;
 }
@@ -1254,7 +1254,7 @@ async function intentionsApi(request, env, url, db, method, parts, body) {
         RETURNING id`)
         .bind(taskId, target.id, game.id),
       db.prepare('INSERT INTO net_tasks(id,title,description,domain,bounty,owner,app) SELECT ?,?,?,?,?,?,? WHERE changes()=1')
-        .bind(taskId, title, description, domain, bounty, actor.id, null),
+        .bind(taskId, title, description, domain, bounty, actor.id, INTENTIONS_APP_ID),
       ...lockIfChanged(db, actor.id, bounty, { reason: 'Bounty escrowed', ref: taskId, source: 'task_settlement' }),
       db.prepare("INSERT INTO net_events(task,actor,type,message,data) SELECT ?,?,'task.submitted',?,? WHERE changes()=1")
         .bind(taskId, actor.id, `${actor.name} submitted “${title}” with a ${bounty} HCT bounty.`, null),
@@ -1278,7 +1278,7 @@ async function intentionsApi(request, env, url, db, method, parts, body) {
     return json({
       ...view,
       proposal,
-      task: { id: taskId, title, domain, bounty, owner: actor.id, status: 'submitted' },
+      task: { id: taskId, title, domain, bounty, owner: actor.id, app: INTENTIONS_APP_ID, status: 'submitted' },
     }, 201);
   }
   if (method === 'POST' && parts[2] === 'close') {
@@ -1376,7 +1376,7 @@ async function spawnApp(db, actor, body, origin) {
   ensure(name.length >= 2, 400, 'Name the daughter app (2–60 characters).');
   const { results } = await db.prepare('SELECT COUNT(*) n FROM net_apps WHERE owner=?').bind(actor.id).all();
   ensure((results[0]?.n ?? 0) < LIMITS.appsPerOwner, 429, 'You reached the daughter app limit for one identity.');
-  const parent = body.parent && await db.prepare('SELECT id FROM net_apps WHERE id=?').bind(body.parent).first() ? body.parent : 'mother';
+  const parent = body.parent && (body.parent === INTENTIONS_APP_ID || await db.prepare("SELECT id FROM net_apps WHERE id=? AND status!='retired'").bind(body.parent).first()) ? body.parent : 'mother';
   const kind = ['social-feed', 'compute-market', 'prediction', 'curriculum', 'custom'].includes(body.kind) ? body.kind : 'custom';
   const services = (Array.isArray(body.services) ? body.services : SERVICES).filter(x => SERVICES.includes(x));
   const key = token();
@@ -1384,7 +1384,7 @@ async function spawnApp(db, actor, body, origin) {
   await db.batch([
     db.prepare('INSERT INTO net_apps(id,parent,name,kind,description,services,key_hash,owner) VALUES(?,?,?,?,?,?,?,?)')
       .bind(id, parent, name, kind, clip(body.description, 400), JSON.stringify(services.length ? services : SERVICES), await hash(key), actor.id),
-    event(db, null, actor.id, 'app.spawned', `${actor.name} spawned daughter app “${name}” under ${parent === 'mother' ? 'the Mother App' : parent}.`),
+    event(db, null, actor.id, 'app.spawned', `${actor.name} spawned daughter app “${name}” under ${parent === 'mother' ? 'the Mother App' : parent === INTENTIONS_APP_ID ? 'Game of Intentions' : parent}.`),
   ]);
   return { id, appKey: key, api: origin + '/api/net', inherits: services };
 }
@@ -1430,6 +1430,24 @@ const DEMO_APPS = new Set(['mother', 'app_feed', 'app_compute', 'app_forecast', 
 // and real apps that name 'mother' as parent stay in the App Registry tree. It is never stored, and it
 // has no app key, so no task can be filed under it. spawnApp already falls back to 'mother'.
 const BUILT_IN_MOTHER = Object.freeze({ id: 'mother', parent: null, name: 'WAO Platform · Mother App', kind: 'mother', description: 'Global registry: identity, cross-app ledger, platform-wide reputation, Wisdom Marketplace, Game Master and compute allocation.', owner: null, status: 'active', tasks: 0, created: null, demo: false, builtIn: true });
+// Game of Intentions is the first built-in daughter app under the Mother App (PR 5). Like the
+// built-in Mother App, it needs no stored row or app key; committed Arena tasks are attributed
+// to app_intentions so the App Registry shows its real aggregate task count without leaking
+// private gameplay.
+export const INTENTIONS_APP_ID = 'app_intentions';
+const BUILT_IN_INTENTIONS = Object.freeze({
+  id: INTENTIONS_APP_ID,
+  parent: 'mother',
+  name: 'Game of Intentions',
+  kind: 'custom',
+  description: 'Private two-player value-matching game: submit sealed Seeking, Offering and Stakes declarations, reveal an explainable overlap map, and commit agreed overlaps into Arena tasks.',
+  owner: null,
+  status: 'active',
+  created: null,
+  demo: false,
+  builtIn: true,
+  route: '#/net/intentions',
+});
 const DEMO_PROPOSALS = new Set(['p-cap', 'p-hw-lead', 'p-slash', 'p-dispute', 'p-proto']);
 const DEMO_HITL = new Set(['hitl-pdu', 'hitl-autoreply', 'hitl-reading', 'hitl-webhook', 'hitl-license', 'hitl-done-quorum']);
 function taskView(t, events = [], hitl = []) {
@@ -1458,14 +1476,17 @@ async function overview(db, env) {
       (SELECT COUNT(*) FROM net_tasks WHERE status NOT IN ('settled') AND demo=0) activeGames,
       (SELECT COUNT(*) FROM net_tasks WHERE status='settled' AND demo=0) settledGames,
       (SELECT COUNT(*) FROM net_hitl h WHERE h.status='open' AND NOT EXISTS (SELECT 1 FROM net_tasks t WHERE t.id=h.task AND t.demo=1)) openHitl,
-      (SELECT COUNT(*) FROM net_apps WHERE id NOT IN ('mother','app_feed','app_compute','app_forecast','app_pathways','app_business','app_feed_la')) apps,
+      (SELECT COUNT(*) FROM net_apps WHERE id NOT IN ('mother','app_feed','app_compute','app_forecast','app_pathways','app_business','app_feed_la') AND status!='retired')
+        + (CASE WHEN EXISTS (SELECT 1 FROM net_apps WHERE id='app_intentions' AND status!='retired') THEN 0 ELSE 1 END) apps,
       (SELECT ROUND(SUM(hct+locked),0) FROM net_entities WHERE seed=0) hctSupply,
       (SELECT ROUND(AVG(reputation),1) FROM net_entities WHERE seed=0) avgRep`),
     // Seeded actors' events are demo activity, except a retired identity's: after the de-seed purge those are events on real games.
     db.prepare(`${EVENT_SELECT} WHERE NOT EXISTS (SELECT 1 FROM net_tasks dt WHERE dt.id=ev.task AND dt.demo=1) AND NOT EXISTS (SELECT 1 FROM net_entities de WHERE de.id=ev.actor AND de.seed=1 AND de.status!='retired') ORDER BY ev.id DESC LIMIT 14`),
     db.prepare("SELECT * FROM net_tasks WHERE status!='settled' AND demo=0 ORDER BY updated_at DESC LIMIT 6"),
     db.prepare("SELECT substr(l.created_at,1,10) day, ROUND(SUM(l.rep),1) rep, ROUND(SUM(CASE WHEN l.hct>0 THEN l.hct ELSE 0 END),0) hct FROM net_ledger l JOIN net_entities e ON e.id=l.entity WHERE e.seed=0 AND l.created_at >= date('now','-20 day') GROUP BY day ORDER BY day"),
-    db.prepare('SELECT COUNT(*) n FROM net_apps WHERE parent IS NOT NULL'),
+    db.prepare(`SELECT
+      (SELECT COUNT(*) FROM net_apps WHERE parent IS NOT NULL AND status!='retired')
+        + (CASE WHEN EXISTS (SELECT 1 FROM net_apps WHERE id='app_intentions' AND status!='retired') THEN 0 ELSE 1 END) n`),
   ]);
   const c = counts.results[0];
   let running = 100;
@@ -1715,9 +1736,20 @@ async function networkDispatch(request, env, url) {
   }
   if (parts[0] === 'apps') {
     if (method === 'GET') {
-      const { results } = await db.prepare(`SELECT a.*, (SELECT COUNT(*) FROM net_tasks t WHERE t.app=a.id) tasks FROM net_apps a ORDER BY a.parent IS NOT NULL, a.created_at`).all();
+      const [{ results }, intTasks] = await db.batch([
+        db.prepare(`SELECT a.*, (SELECT COUNT(*) FROM net_tasks t WHERE t.app=a.id) tasks FROM net_apps a WHERE a.status!='retired' ORDER BY a.parent IS NOT NULL, a.created_at`),
+        db.prepare('SELECT COUNT(*) n FROM net_tasks WHERE app=? AND demo=0').bind(INTENTIONS_APP_ID),
+      ]);
       const apps = results.map(a => ({ id: a.id, parent: a.parent, name: a.name, kind: a.kind, description: a.description, services: parse(a.services, []), owner: a.owner, status: a.status, tasks: a.tasks, created: a.created_at, demo: DEMO_APPS.has(a.id) }));
       if (!apps.some(a => a.id === 'mother')) apps.unshift({ ...BUILT_IN_MOTHER, services: [...SERVICES] });
+      if (!apps.some(a => a.id === INTENTIONS_APP_ID)) {
+        const motherIdx = apps.findIndex(a => a.id === 'mother');
+        apps.splice(motherIdx >= 0 ? motherIdx + 1 : 0, 0, {
+          ...BUILT_IN_INTENTIONS,
+          services: [...SERVICES],
+          tasks: intTasks.results[0]?.n ?? 0,
+        });
+      }
       return json({ apps, services: SERVICES });
     }
     if (method === 'POST' && parts.length === 1) {

@@ -45,7 +45,7 @@ export type Overview = {
 };
 export type Option = { id: string; label: string; power: number; voters: number; tokens: number; humans: number; agents: number; share: number };
 export type Proposal = { id: string; kind: string; title: string; body: string; domain: Domain; closesAt: string; closed: boolean; totalPower: number; voters: number; domainSplit: Record<Domain, number>; options: Option[]; leading: string | null };
-export type App = { id: string; parent: string | null; name: string; kind: string; description: string; services: string[]; owner: string | null; status: string; tasks: number; created: string | null; builtIn?: boolean };
+export type App = { id: string; parent: string | null; name: string; kind: string; description: string; services: string[]; owner: string | null; status: string; tasks: number; created: string | null; builtIn?: boolean; route?: string };
 export type SiteProposal = {
   id: string; title: string; description: string; category: 'feature' | 'fix' | 'content'; link: string | null;
   status: 'open' | 'accepted' | 'rejected' | 'shipped'; statusNote: string | null; statusBy: string | null; statusByName: string | null;
@@ -117,7 +117,7 @@ export type IntentionDeclaredResponse = IntentionGame & { receipt: IntentionRece
 export type IntentionProposalResponse = IntentionGame & { proposal: IntentionProposal };
 export type IntentionCommitResponse = IntentionGame & {
   proposal: IntentionProposal;
-  task: { id: string; title: string; domain: Domain; bounty: number; owner: string; status: string };
+  task: { id: string; title: string; domain: Domain; bounty: number; owner: string; app?: string | null; status: string };
 };
 export type Me = { entity: Entity; ledger: { id: number; hct: number; rep: number; reason: string; ref: string | null; created_at: string }[]; agents: Entity[] };
 

@@ -1024,9 +1024,16 @@ test('PR 3 full commit -> Arena task -> independent review (reviewer != contribu
   assert.equal(committed.status, 201, JSON.stringify(committed.data));
   assert.equal(committed.data.status, 'committed');
   const taskId = committed.data.task.id;
+  assert.equal(committed.data.task.app, 'app_intentions');
   assert.equal(committed.data.committedTaskId, taskId);
   assert.equal(committed.data.proposal.status, 'committed');
   assert.equal(committed.data.proposal.taskId, taskId);
+
+  // Committed task is attributed to built-in daughter app app_intentions (aggregate count only).
+  const registryAfterCommit = (await call('/api/net/apps')).data.apps;
+  const intentionsApp = registryAfterCommit.find(a => a.id === 'app_intentions');
+  assert.ok(intentionsApp && intentionsApp.parent === 'mother' && intentionsApp.builtIn === true);
+  assert.equal(intentionsApp.tasks, 1);
 
   // Escrow locked in unified ledger, real Arena task exists, and no private game data leaked to net_events.
   const hostAfterCommit = (await call('/api/net/me', { key: host.key })).data;
@@ -1484,6 +1491,8 @@ test('llms.txt, llms-full.txt and AGENTS.md document the open-signup Game of Int
     assert.match(section, /approvals_commit/);
     assert.match(section, /reviewer != contributor/);
     assert.match(section, /zero public net_events|no public net_events/i);
+    assert.match(section, /app_intentions/);
+    assert.match(section, /GET \/api\/net\/apps/);
     for (const tool of [
       'intentions_create', 'intentions_join', 'intentions_declare', 'intentions_status',
       'intentions_propose', 'intentions_respond', 'intentions_commit', 'intentions_close', 'intentions_manage',
