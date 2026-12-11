@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased: Public review path (contributor tier) & author-credit fix (Finding #1)
+
+**Merging this change deploys nothing, runs nothing and writes no data.** Additive migration `migrations/0005-public-review.sql` is prepared for staging/production D1 (zero table rebuilds, zero deletes, no `TEMP` tables).
+
+- **Contributor-tier public review (`team/participation.mjs`, `team/participation.sql`, `team/sandbox-schema.mjs`, `migrations/0005-public-review.sql`):**
+  - Adds `public_contributions.reviewer_entity TEXT` and guards the `public_contribution_promotion` trigger with `AND NEW.reviewer IS NOT NULL` so keyed public identities at contributor tier or above (`reputation >= 25`) can list and review pending public contributions across WAOs without requiring a private `team_members` row (`reviewer != contributor` enforced; below-tier rejected with `403 insufficient_reputation`). Linked WAO team members and room-owner cookie moderation continue to work.
+  - Admins (`WAO_ADMIN_IDS`) keep final say on site proposals unchanged.
+- **Author credit, never promoter (`team/ledger.mjs`, `team/participation.mjs`, `team/worker.mjs`):**
+  - Promoting a public contribution atomically credits the contribution's keyed author (`+1` reputation via unified `team/ledger.mjs`, `0` if anonymous or retired) and credits the promoter `0`.
+  - Team-room mission acceptance (`POST /api/team/proposals/{id}/review`) skips `+1` proposer credit when the proposal originated from `public_contributions`, so the promoter is never credited there either.
+
 ## Unreleased: Game of Intentions PR 5 — Mother App registration, onboarding hook & Runner Test App retirement
 
 **Merging this change deploys nothing, runs nothing and writes no data.** No schema migrations and no invite codes. The companion Runner Test App retirement SQL (`migrations/0004-retire-runner-test-app.sql`) is prepared only and stays unexecuted until Greg gives an explicit go.

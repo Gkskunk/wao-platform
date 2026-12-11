@@ -105,3 +105,70 @@ test('team-room bridge: sign-in links a network identity and an accepted review 
   assert.equal(points['Reviewer'], 12);
   assert.equal(points['Proposer'], 11);
 });
+
+test('Finding #1 team-room promotion + mission acceptance credits contribution author (+1 on promotion), NEVER the promoter', async t => {
+  const db = createD1(); await seedD1(db, { demoSeed: false }); t.after(() => db.close());
+  db.sqlite.exec('PRAGMA foreign_keys = ON');
+  teamEnv = { TEAM_DB: db, WAO_SIGNUP_MODE: 'open' };
+  const keys = { owner: memberKey('1'), builder: memberKey('2'), reviewer: memberKey('3') };
+  const insert = db.sqlite.prepare('INSERT INTO team_members(id,name,home,role,key_hash) VALUES(?,?,?,?,?)');
+  insert.run('m-owner', 'Room Owner', 'wao-platform', 'owner', keyHash(keys.owner));
+  insert.run('m-builder', 'Team Builder', 'evervolve-wao', 'member', keyHash(keys.builder));
+  insert.run('m-reviewer', 'Team Reviewer', 'wao-platform', 'member', keyHash(keys.reviewer));
+
+  const signInAs = async k => {
+    const res = await teamCall('/api/team/sign-in', { method: 'POST', body: { key: k } });
+    assert.equal(res.status, 200);
+    return (res.headers.getSetCookie?.()[0] ?? res.headers.get('set-cookie') ?? '').split(';')[0];
+  };
+  const ownerCookie = await signInAs(keys.owner);
+  const builderCookie = await signInAs(keys.builder);
+  const reviewerCookie = await signInAs(keys.reviewer);
+  const ownerEntityId = db.sqlite.prepare("SELECT net_entity_id FROM team_members WHERE id='m-owner'").get().net_entity_id;
+
+  // Register a keyed public author and submit a public contribution.
+  const regRes = await worker.fetch(new Request('https://wao.example/api/public/identity', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Public Author' }),
+  }), teamEnv, {});
+  assert.equal(regRes.status, 201);
+  const author = await regRes.json();
+
+  const submitRes = await worker.fetch(new Request('https://wao.example/api/public/contributions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + author.key },
+    body: JSON.stringify({
+      site: 'wao-platform', kind: 'challenge', title: 'Public idea promoted to mission',
+      summary: 'A concrete public contribution that becomes a team mission and completes review.',
+      audience: 'WAO contributors', criteria: 'Independent reviewer accepts delivered evidence.', byline: 'Public Author',
+    }),
+  }), teamEnv, {});
+  assert.equal(submitRes.status, 202);
+  const { receiptId } = await submitRes.json();
+
+  // Room owner promotes via /api/team/contributions/:id -> author gets +1 rep immediately; promoter gets 0; team mission opens.
+  const promoteRes = await teamCall('/api/team/contributions/' + receiptId, { method: 'POST', cookie: ownerCookie, body: { status: 'promoted' } });
+  assert.equal(promoteRes.status, 200);
+  assert.equal((await balanceOf(db, author.id)).reputation, 11);
+  assert.equal((await balanceOf(db, ownerEntityId)).reputation, 10, 'promoter receives 0 on promotion');
+
+  // Team builder claims & submits; team reviewer accepts -> promoter STILL gets 0 proposer credit!
+  assert.equal((await teamCall(`/api/team/proposals/${receiptId}/claim`, { method: 'POST', cookie: builderCookie, body: {} })).status, 200);
+  assert.equal((await teamCall(`/api/team/proposals/${receiptId}/submit`, { method: 'POST', cookie: builderCookie, body: { revision: 0, evidence: 'Complete verified evidence for the promoted public contribution.' } })).status, 200);
+  assert.equal((await teamCall(`/api/team/proposals/${receiptId}/review`, { method: 'POST', cookie: reviewerCookie, body: { revision: 1, verdict: 'accepted', notes: 'Evidence verified independently and accepted.' } })).status, 200);
+
+  // Verify final unified ledger balances: promoter got 0, author kept +1 (not double-credited), builder +3, reviewer +2.
+  const builderEntityId = db.sqlite.prepare("SELECT net_entity_id FROM team_members WHERE id='m-builder'").get().net_entity_id;
+  const reviewerEntityId = db.sqlite.prepare("SELECT net_entity_id FROM team_members WHERE id='m-reviewer'").get().net_entity_id;
+  assert.equal((await balanceOf(db, ownerEntityId)).reputation, 10, 'promoter must NOT receive proposer credit on mission acceptance');
+  assert.equal((await balanceOf(db, author.id)).reputation, 11, 'author retains +1 reputation from promotion');
+  assert.equal((await balanceOf(db, builderEntityId)).reputation, 13);
+  assert.equal((await balanceOf(db, reviewerEntityId)).reputation, 12);
+  assert.equal(db.sqlite.prepare("SELECT COUNT(*) n FROM net_ledger WHERE entity=? AND ref=?").get(ownerEntityId, receiptId).n, 0);
+
+  // Self-review guard on team-room owner moderation when owner's net_entity_id === contribution.contributor.
+  const ownerSelfId = crypto.randomUUID();
+  db.sqlite.prepare("INSERT INTO public_contributions(id,site,kind,title,summary,audience,criteria,byline,contributor,bucket,day,fingerprint) VALUES(?,'wao-platform','challenge','Owner own submission','Owner submitted with own linked identity.','WAO','Criteria here.','Owner',?,'b2','2026-12-10','fp-self')").run(ownerSelfId, ownerEntityId);
+  const selfMod = await teamCall('/api/team/contributions/' + ownerSelfId, { method: 'POST', cookie: ownerCookie, body: { status: 'promoted' } });
+  assert.equal(selfMod.status, 403);
+  assert.equal((await selfMod.json()).error.code, 'reviewer_is_contributor');
+});

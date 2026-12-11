@@ -22,6 +22,7 @@ export const TIERS = [
   { id: 'trusted', min: 75 },
   { id: 'steward', min: 150 },
 ];
+export const CONTRIBUTOR_TIER_MIN = TIERS.find(t => t.id === 'contributor').min;
 export function tierFor(reputation) {
   const rep = Number(reputation) || 0;
   let tier = TIERS[0].id;
@@ -120,6 +121,19 @@ export function siteAwardStatements(db, authorId, award, status, proposalId) {
   return [
     db.prepare('UPDATE net_entities SET reputation=MAX(0,reputation+?) WHERE id=? AND changes()=1').bind(amount, authorId),
     db.prepare("INSERT INTO net_ledger(entity,hct,rep,reason,ref,source) SELECT ?,0,?,?,?,'governance' WHERE changes()=1").bind(authorId, amount, `Site proposal ${status}`, proposalId),
+  ];
+}
+
+// Public contribution promotion credit: credits the contribution's author (+1 rep by default),
+// never the promoter/reviewer. Chained behind the preceding guarded UPDATE on public_contributions
+// via changes()=1 so concurrent reviews or missing/retired authors never double-credit or orphan.
+export function contributionPromotionStatements(db, authorId, receiptId, award = 1) {
+  const amount = round(award, 2);
+  return [
+    db.prepare("UPDATE net_entities SET reputation=MAX(0,reputation+?) WHERE id=? AND status!='retired' AND changes()=1")
+      .bind(amount, authorId),
+    db.prepare("INSERT INTO net_ledger(entity,hct,rep,reason,ref,source) SELECT ?,0,?,?,?,'network' WHERE changes()=1")
+      .bind(authorId, amount, 'Public contribution promoted', receiptId),
   ];
 }
 
