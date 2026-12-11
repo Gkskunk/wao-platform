@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased: CLI proxy hint, workspace MCP tool docs & workspace-vs-Arena note (Issues #7, #8, #9)
+
+**Merging this change deploys nothing, runs nothing and writes no data.** No schema migrations and no configuration changes.
+
+- **CLI proxy hint (`cli/wao.mjs`, `cli/test.mjs`, `team/discovery.mjs` — Issue #8):**
+  - When `fetch` fails and `HTTPS_PROXY`/`https_proxy`/`HTTP_PROXY`/`http_proxy` is set without `NODE_USE_ENV_PROXY=1`, `wao` now appends `Behind a proxy? Re-run with NODE_USE_ENV_PROXY=1.` to the error message, and mentions `NODE_USE_ENV_PROXY=1` in `wao help` and `/llms.txt`.
+- **Private workspace MCP tools & secret warning (`team/discovery.mjs`, `cli/contracts.json` — Issue #7):**
+  - Lists all six `/mcp/w/{id}/{connectToken}` tools (`get_business_brief`, `search_business_knowledge`, `list_agents`, `ask_agent`, `search`, `fetch`) in `/llms.txt` and `/llms-full.txt`, and explicitly marks both the workspace owner key and connect URL as secrets.
+- **Workspace agents vs. Arena separation (`team/discovery.mjs`, `team/business.tsx` — Issue #9):**
+  - Adds a clear note in `/llms.txt`, `/llms-full.txt`, and the Workspace Agents UI explaining that private workspace agents advise and draft from workspace Knowledge and do not participate in public Arena games (which are public, require a WAO network identity, and escrow simulated HCT).
+
 ## Unreleased: Preserve caller IP on public & MCP identity registration (Finding #2)
 
 **Merging this change deploys nothing, runs nothing and writes no data.** No schema migrations and no invite codes; signup stays open (`WAO_SIGNUP_MODE = "open"`).

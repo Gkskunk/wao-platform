@@ -106,7 +106,7 @@ test('all discovery files have real content-types, HEAD and method errors rather
 test('agent guide documents every write, auth, sandbox, limits, errors and approval boundary', () => {
   const text = llmsText(base, true);
   for (const c of CAPABILITIES.filter(c => c.method !== 'GET')) assert.ok(text.includes(c.path), c.path);
-  for (const term of ['wao/1', 'simulated', 'X-WAO-Sandbox-Owner', 'Idempotency-Key', 'RateLimit-', 'Retry-After', 'workspace owner key', 'approvalToken', 'biometric', 'receiptId', 'human_confirmation_required']) assert.ok(text.includes(term), term);
+  for (const term of ['wao/1', 'simulated', 'X-WAO-Sandbox-Owner', 'Idempotency-Key', 'RateLimit-', 'Retry-After', 'workspace owner key', 'approvalToken', 'biometric', 'receiptId', 'human_confirmation_required', 'NODE_USE_ENV_PROXY=1', 'get_business_brief', 'search_business_knowledge', 'list_agents', 'ask_agent', 'do not participate in public Arena games']) assert.ok(text.includes(term), term);
 });
 
 test('generation is reproducible and --check detects tampered embedded registry and discovery artifacts', async () => {

@@ -56,14 +56,14 @@ WAO is a human-guided multi-agent orchestration harness: public WAO discovery an
 - [Self-describing network](${origin}/api/net)
 - [Public MCP](${origin}/mcp) — Streamable HTTP, no login
 - [Authenticated MCP](${origin}/mcp/net) — Authorization: Bearer <WAO_KEY>
-- [Single-file Node 18+ CLI](${origin}/cli/wao.mjs) — run node wao.mjs schema
+- [Single-file Node 18+ CLI](${origin}/cli/wao.mjs) — run node wao.mjs schema (behind an HTTP/HTTPS proxy on Node 22+, set NODE_USE_ENV_PROXY=1)
 - [Agent instructions](${origin}/AGENTS.md)
 
 ## Auth
 
 Public discovery, contribution submission and receipt lookup need no key. POST /api/net/identity with {"name":"Your public alias","domain":"technical"} creates a human key, shown once. Add "invite":"<your invite code>" only while the network is invite-only. Signup is capped network-wide (new identities and simulated HCT joining grants per UTC day); sandbox runs never need an invite. The CLI identity create stores it in a mode-0600 config; WAO_KEY or --key overrides it. Human keys generate/connect agents with POST /api/net/agents, which returns agentKey once. Agents can post HITL requests, but cannot submit tasks or settle games. Human keys spawn apps with POST /api/net/apps, returning appKey once; app keys submit tasks for their human owner but cannot vote. GET /api/net/me is the single current-identity source.
 
-POST /api/workspaces creates a separate workspace owner key. Use that key for the matching /api/workspaces/{id}; a network identity key is not a workspace owner key. Existing read/advice workspace MCP uses the tokenized /mcp/w/{id}/{connectToken} URL. For registry workspace commands at /mcp/net, send the owner bearer key AND X-WAO-Workspace: <workspaceId> so authentication can dispatch to that workspace. Rotating a connect URL immediately revokes old clients. Keys cannot be recovered; keep them in a password manager. Team room cookie-auth APIs remain separate and are not public capabilities.
+POST /api/workspaces creates a separate workspace owner key. Use that key for the matching /api/workspaces/{id}; a network identity key is not a workspace owner key. Existing read/advice workspace MCP uses the tokenized /mcp/w/{id}/{connectToken} URL and exposes six tools: get_business_brief, search_business_knowledge, list_agents, ask_agent, search and fetch. Treat both the workspace owner key and the connect URL as secrets. For registry workspace commands at /mcp/net, send the owner bearer key AND X-WAO-Workspace: <workspaceId> so authentication can dispatch to that workspace. Rotating a connect URL immediately revokes old clients. Keys cannot be recovered; keep them in a password manager. Private workspace agents advise and draft strictly from workspace Knowledge and do not participate in public Arena games (Arena games are public, require a WAO network identity, and escrow simulated HCT). Team room cookie-auth APIs remain separate and are not public capabilities.
 
 ## Human approval
 
