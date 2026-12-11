@@ -54,6 +54,71 @@ export type SiteProposal = {
   comments: number; reputationAwarded: number; created: string; updated: string;
 };
 export type SiteComment = { id: number; author: string; authorName: string; authorKind: string | null; body: string; created: string };
+export type IntentionItem = { id: string; text: string; tags: string[]; stake: string | null };
+export type IntentionSideDeclaration = {
+  identity: string; name: string; role: 'host' | 'guest'; declared: boolean;
+  submittedAt: string | null; commitmentHash?: string;
+  seeking?: IntentionItem[]; offering?: IntentionItem[]; stakes?: string | null;
+};
+export type IntentionCounterpartySealed = { declared: boolean; submittedAt: string | null };
+export type IntentionOpportunity = {
+  rank: number; pairId: string;
+  matchType: 'host_offers_guest_seeks' | 'guest_offers_host_seeks' | 'shared_seeking';
+  score: number;
+  hostItem: IntentionItem & { bucket: 'offering' | 'seeking' };
+  guestItem: IntentionItem & { bucket: 'offering' | 'seeking' };
+  breakdown: {
+    matchType: string; typeWeight: number; tagWeight: number; keywordWeight: number;
+    tagScore: number; keywordScore: number; combinedSimilarity: number;
+    stakeState: 'both' | 'one' | 'none'; stakeBonus: number;
+    matchedTags: string[]; matchedKeywords: string[];
+  };
+  explanation: string;
+};
+export type IntentionOverlapMap = {
+  algorithm: string;
+  weights: Record<string, number>;
+  summary: {
+    totalOpportunities: number; offeringSeekingCount: number;
+    hostOffersGuestSeeksCount: number; guestOffersHostSeeksCount: number;
+    sharedSeekingCount: number; bidirectionalValue: boolean; topScore: number;
+  };
+  opportunities: IntentionOpportunity[];
+};
+export type IntentionProposal = {
+  id: string; game: string; proposer: string; proposerRole: 'host' | 'guest'; proposerName: string;
+  matchedPair: string | null; title: string; description: string; domain: Domain; bounty: number;
+  stake: string | null; status: 'proposed' | 'accepted' | 'passed' | 'committed';
+  response: { decision: 'accept' | 'pass'; note: string | null; by: string; at: string } | null;
+  taskId: string | null; createdAt: string; updatedAt: string;
+};
+export type IntentionReceipt = {
+  game: string; identity: string; role: 'host' | 'guest'; commitmentHash: string;
+  algorithm: 'sha256'; canonicalVersion: number; submittedAt: string;
+  sealed: boolean; revealed: boolean;
+};
+export type IntentionGame = {
+  id: string; status: 'open' | 'declared' | 'revealed' | 'proposing' | 'committed' | 'closed' | 'expired';
+  host: string; hostName: string; guest: string | null; guestName: string | null;
+  role: 'host' | 'guest'; joinLink: string; linkExpiresAt: string; linkRevoked: boolean;
+  joinedAt: string | null; revealed: boolean; revealedAt: string | null;
+  declarations: {
+    mine: IntentionSideDeclaration;
+    counterparty: IntentionSideDeclaration | IntentionCounterpartySealed;
+    host?: IntentionSideDeclaration;
+    guest?: IntentionSideDeclaration;
+  };
+  overlapMap: IntentionOverlapMap | null;
+  proposals: IntentionProposal[];
+  committedTaskId: string | null;
+  createdAt: string; updatedAt: string;
+};
+export type IntentionDeclaredResponse = IntentionGame & { receipt: IntentionReceipt };
+export type IntentionProposalResponse = IntentionGame & { proposal: IntentionProposal };
+export type IntentionCommitResponse = IntentionGame & {
+  proposal: IntentionProposal;
+  task: { id: string; title: string; domain: Domain; bounty: number; owner: string; status: string };
+};
 export type Me = { entity: Entity; ledger: { id: number; hct: number; rep: number; reason: string; ref: string | null; created_at: string }[]; agents: Entity[] };
 
 const ID_KEY = 'wao-net-identity';
@@ -192,6 +257,14 @@ export const ago = (iso: string) => {
 };
 export const qvMultiplier = (rep: number) => Math.min(3, 1 + Math.log1p(Math.max(0, rep) / 100) / 2);
 export const STAGES = ['Submitted', 'Mechanism', 'Commitments', 'Execution', 'Verification', 'Settlement'];
+export function parseIntentionId(raw: string): string | null {
+  const clean = String(raw ?? '').trim();
+  if (!clean) return null;
+  const direct = clean.match(/^gi_[0-9a-f]{32}$/i);
+  if (direct) return direct[0].toLowerCase();
+  const fromLink = clean.match(/\/intentions\/(gi_[0-9a-f]{32})(?:[/?#]|$)/i);
+  return fromLink ? fromLink[1].toLowerCase() : null;
+}
 export function networkRoute(route: string): { view: string; selected: string } | null {
   const clean = route.split('?')[0];
   if (clean === '') return { view: '', selected: '' };
@@ -199,8 +272,9 @@ export function networkRoute(route: string): { view: string; selected: string } 
   const [view, selected = ''] = parts;
   if (selected && !/^[A-Za-z0-9_-]+$/.test(selected)) return null;
   if (view === 'approvals' && !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(selected)) return null;
-  if (!['agents', 'arena', 'market', 'gov', 'changes', 'apps', 'approvals'].includes(view) || parts.length > 2 || (parts.length === 2 && !selected) || (view === 'apps' && selected) || (view === 'approvals' && !selected)) return null;
-  return { view, selected };
+  if (view === 'intentions' && selected && !/^gi_[0-9a-f]{32}$/i.test(selected)) return null;
+  if (!['agents', 'arena', 'market', 'gov', 'changes', 'apps', 'approvals', 'intentions'].includes(view) || parts.length > 2 || (parts.length === 2 && !selected) || (view === 'apps' && selected) || (view === 'approvals' && !selected)) return null;
+  return { view, selected: view === 'intentions' && selected ? selected.toLowerCase() : selected };
 }
 
 /** Native modal with automatic focus trap/Escape plus focus restoration. */

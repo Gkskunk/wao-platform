@@ -11,6 +11,7 @@ import { createFixtureAI } from './helpers/ai-fixture.mjs';
 import { networkApi } from '../team/network.mjs';
 import worker from '../team/worker.mjs';
 import { CAPABILITIES, mcpTools } from '../team/capabilities.mjs';
+import { discoveryDocuments } from '../team/discovery.mjs';
 import {
   normalizeTag,
   extractKeywords,
@@ -1462,4 +1463,42 @@ test('intentions capabilities are registered for MCP, CLI and REST alike', async
       assert.equal(c.movesReputation, false);
     }
   }
+});
+
+test('llms.txt, llms-full.txt and AGENTS.md document the open-signup Game of Intentions MCP flow with no invite codes', async () => {
+  const origin = 'https://wao-platform-team.pages.dev';
+  const docs = discoveryDocuments(origin);
+  const llms = docs['/llms.txt'];
+  const full = docs['/llms-full.txt'];
+  const agents = docs['/AGENTS.md'];
+
+  for (const doc of [llms, full]) {
+    assert.match(doc, /## Game of Intentions \(join a game\)/);
+    const section = doc.slice(doc.indexOf('## Game of Intentions (join a game)'), doc.indexOf('## Site change proposals'));
+    assert.match(section, /no invite codes/i);
+    assert.match(section, /never gated by a game link/i);
+    assert.match(section, /register_identity/);
+    assert.match(section, /\/mcp\/net/);
+    assert.match(section, /SHA-256/);
+    assert.match(section, /Offering × Seeking/);
+    assert.match(section, /approvals_commit/);
+    assert.match(section, /reviewer != contributor/);
+    assert.match(section, /zero public net_events|no public net_events/i);
+    for (const tool of [
+      'intentions_create', 'intentions_join', 'intentions_declare', 'intentions_status',
+      'intentions_propose', 'intentions_respond', 'intentions_commit', 'intentions_close', 'intentions_manage',
+    ]) {
+      assert.ok(section.includes(tool), `llms Game of Intentions section mentions ${tool}`);
+    }
+  }
+  assert.match(agents, /no invite codes/i);
+  assert.match(agents, /Game of Intentions/);
+
+  // Served live via worker discoveryResponse with 200 text/plain.
+  const res = await worker.fetch(new Request(origin + '/llms.txt'), {
+    ASSETS: { fetch: async () => new Response('', { status: 404 }) },
+  });
+  assert.equal(res.status, 200);
+  const text = await res.text();
+  assert.match(text, /## Game of Intentions \(join a game\)/);
 });

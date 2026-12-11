@@ -4,6 +4,7 @@ import { DOMAINS, Domain, Entity, Identity, Me, NetEvent, Overview, Telemetry, a
 import { Arena } from './arena';
 import { Apps, Governance, Market } from './market';
 import { SiteChanges } from './site-changes';
+import { Intentions } from './intentions-view';
 import { AgentActionPanel, NotFound, useConfirmDialog, useDocumentTitle } from './ui';
 import { CopyText, DomainTag, EventList, NeedIdentity, Sample, StageDots, NetworkDialog, NetworkIdentityProvider, networkRoute, useCurrentMe, useIdentity, useLoad } from './net-api';
 import { savedWorkspaces } from './business';
@@ -42,6 +43,7 @@ function NetworkPage({ view, sub }: { view: string; sub: string }) {
       : view === 'market' ? <Market selected={sub} />
       : view === 'gov' ? <Governance selected={sub} />
       : view === 'changes' ? <SiteChanges key={sub} selected={sub} />
+      : view === 'intentions' ? <Intentions key={sub} selected={sub} />
       : view === 'apps' ? <Apps />
       : view === 'approvals' ? <ApprovalPage key={sub} id={sub} />
       : <Dashboard />}
@@ -171,7 +173,7 @@ function Dashboard() {
         {tele && <p className="fine mono">Fleet {fmt(tele.throughput)} / {fmt(tele.capacity)} tok/s · modeled yield {tele.yieldApr}% APR · 0.8 HCT per 1M tokens served</p>}
       </section>
       <section className="panel stack">
-        <div className="panel-head"><h2><Swords size={18} /> Live games</h2><a href="#/net/arena">Open the Arena</a></div>
+        <div className="panel-head"><h2><Swords size={18} /> Live games</h2><span className="row-actions"><a href="#/net/intentions" data-action="open-intentions">Game of Intentions</a><a href="#/net/arena">Open the Arena</a></span></div>
         {!data.active.length && <p className="fine">No live games. Submit a task in the Arena.</p>}
         {data.active.map(t => <a key={t.id} data-entity="task" data-id={t.id} className="game-row" href={'#/net/arena/' + t.id}>
           <div><strong>{t.title}</strong><small>{t.mechanism?.name ?? 'Awaiting Game Master'} · {t.bounty} HCT</small></div>
