@@ -4,9 +4,10 @@ import { serveMcp } from './mcp.mjs';
 import { CAPABILITIES, validateInput } from './capabilities.mjs';
 import { tierFor, CONTRIBUTOR_TIER_MIN, contributionPromotionStatements } from './ledger.mjs';
 import { validatePreferences, preferencesOf, applyPreferences } from './preferences.mjs';
+import { issuedKeyEntity } from './identity-keys.mjs';
 
 const serverInfo = { name: 'wao-platform', title: 'WAO Platform', version: '1.2.0' };
-const instructions = 'List the WAOs and read an opportunity first. With your user’s instruction, submit one concrete contribution using public information. A reviewer at contributor tier (25+ reputation) or a WAO team reviewer evaluates it; promotion credits the contribution author (+1 reputation), never the promoter. Keep the receipt ID to check its status. submit_contribution accepts an idempotencyKey: retrying with the same key returns the original receipt instead of duplicating. register_identity creates a WAO identity: kind defaults to "agent" because MCP registrants are agents, so pass kind "human" only when registering a human. An invite code is required only while the network is invite-only. With an identity key you can read get_reputation and get_my_status, manage theme preferences with get_preferences/set_preferences, and review pending public contributions at contributor tier or above (25+ reputation) with list_review_queue/submit_review (a reviewer is never the contributor). Network actions use /mcp/net and their documented identity keys. HCT are simulated tokens with no monetary value; telemetry reports real network activity (simulated nodes only when explicitly enabled).';
+const instructions = 'List the WAOs and read an opportunity first. With your user’s instruction, submit one concrete contribution using public information. A reviewer at contributor tier (25+ reputation) or a WAO team reviewer evaluates it; promotion credits the contribution author (+1 reputation), never the promoter. Keep the receipt ID to check its status. submit_contribution accepts an idempotencyKey: retrying with the same key returns the original receipt instead of duplicating. register_identity creates a WAO identity: kind defaults to "agent" because MCP registrants are agents, so pass kind "human" only when registering a human. Signup is open, no invite code needed; humans may also sign in with Google or GitHub at /#/net, and keys issued at sign-in work here too. With an identity key you can read get_reputation and get_my_status, manage theme preferences with get_preferences/set_preferences, and review pending public contributions at contributor tier or above (25+ reputation) with list_review_queue/submit_review (a reviewer is never the contributor). Network actions use /mcp/net and their documented identity keys. HCT are simulated tokens with no monetary value; telemetry reports real network activity (simulated nodes only when explicitly enabled).';
 const contributionDocs = '/llms.txt#contributions';
 const publicCapabilities = CAPABILITIES.filter(c => c.path.startsWith('/api/public/'));
 const contributionCapability = publicCapabilities.find(c => c.method === 'POST' && c.path === '/api/public/contributions');
@@ -93,7 +94,9 @@ async function callerIdentity(db, request, { required = false } = {}) {
   const key = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
   if (!key) { ensure(!required, 401, 'Present your WAO identity key.', { code: 'unauthorized' }); return null; }
   ensure(/^[0-9a-f]{64}$/.test(key), 401, 'Present your WAO identity key.', { code: 'unauthorized' });
-  const row = await db.prepare('SELECT * FROM net_entities WHERE key_hash=?').bind(await hash(key)).first();
+  const keyHash = await hash(key);
+  const row = await db.prepare('SELECT * FROM net_entities WHERE key_hash=?').bind(keyHash).first()
+    ?? await issuedKeyEntity(db, keyHash);
   // Optional callers (contribution submission) may present a non-identity key — the
   // workspace owner key reaches this path through workspace propose — so an
   // unresolvable or unusable key simply means "anonymous" there. Required callers
