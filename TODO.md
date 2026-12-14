@@ -1,5 +1,13 @@
 # Audit outcome tracking
 
+## Google and GitHub sign-in — December 8, 2026 (PR #16, not deployed)
+
+- [x] OAuth signup, single-use session handoff, identity linking and caps implemented; local Node tests pass.
+- [ ] Greg: create the Google OAuth client and GitHub OAuth app with callbacks `https://wao-platform-team.pages.dev/auth/{google,github}/callback`, and set the four client ID/secret Pages secrets (docs/oauth-signup.md).
+- [ ] Greg: apply `team/migrations/2026-12-08-oauth-signup.sql` to staging D1, verify, then production D1 before the deploy. Production signup stays open; no invite codes.
+- [x] Typecheck, Vite build, contracts, CLI and Node tests run locally 2026-12-14 (browser tests need Playwright Chromium; CI installs it).
+- [ ] First live sign-in with each provider after deploy.
+- [ ] Follow-ups from review: give issued browser keys an expiry (now they last until sign-out or the 10-key limit), and consider a server-side pepper for stored email hashes.
 ## Team room test on staging — December 10, 2026 (staging only)
 
 - [x] Ran on staging (deployment `f21a4e00`, main `7479b96`) with the staging owner key. It covered registration (two test teammates, plus one test identity through registration protocol v1), duplicate-proof submission, linking, a review by someone other than the contributor, and the reputation and ledger writes. All 57 requests and 23 checks passed. D1 holds exactly the expected rows: 4 new identities (bridge identities for the owner and both teammates, plus the test identity) and 7 ledger rows (3 bridge openings, 1 joining grant, and proposer +1, reviewer +2 and contributor +3 from the accepted review). Both teammate keys and the test identity's key are revoked, and each now gets `401`. Production was not touched.
