@@ -14,8 +14,10 @@ CREATE TABLE IF NOT EXISTS public_contributions (
   criteria TEXT NOT NULL,
   evidence_url TEXT NOT NULL DEFAULT '',
   byline TEXT NOT NULL,
+  contributor TEXT,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','promoted','declined')),
   reviewer TEXT REFERENCES team_members(id),
+  reviewer_entity TEXT,
   reviewed_at TEXT,
   bucket TEXT NOT NULL,
   day TEXT NOT NULL,
@@ -24,6 +26,15 @@ CREATE TABLE IF NOT EXISTS public_contributions (
 );
 CREATE INDEX IF NOT EXISTS public_contributions_day_bucket ON public_contributions(day,bucket);
 CREATE INDEX IF NOT EXISTS public_contributions_status ON public_contributions(status,created_at);
+
+-- Client idempotency keys for public contribution submissions (MCP hardening):
+-- a retried submission with the same key returns the original receipt.
+CREATE TABLE IF NOT EXISTS public_idempotency (
+  key_hash TEXT PRIMARY KEY,
+  payload_hash TEXT NOT NULL,
+  receipt TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 
 CREATE TABLE IF NOT EXISTS public_waos (
   id TEXT PRIMARY KEY REFERENCES team_proposals(id),
@@ -35,7 +46,7 @@ CREATE TABLE IF NOT EXISTS public_waos (
 
 CREATE TRIGGER IF NOT EXISTS public_contribution_promotion
 AFTER UPDATE OF status ON public_contributions
-WHEN NEW.status='promoted' AND OLD.status='pending'
+WHEN NEW.status='promoted' AND OLD.status='pending' AND NEW.reviewer IS NOT NULL
 BEGIN
   INSERT INTO team_proposals(id,kind,title,site,problem,audience,criteria,proposer)
   VALUES(NEW.id,NEW.kind,NEW.title,NEW.site,

@@ -2,9 +2,12 @@ import { sites } from './sites.mjs';
 import { Problem, ensure, json, hash, field, artifactUrl, bodyOf, allowMethod, problemResponse } from './http.mjs';
 import { serveMcp } from './mcp.mjs';
 import { CAPABILITIES, validateInput } from './capabilities.mjs';
+import { tierFor, CONTRIBUTOR_TIER_MIN, contributionPromotionStatements } from './ledger.mjs';
+import { validatePreferences, preferencesOf, applyPreferences } from './preferences.mjs';
+import { issuedKeyEntity } from './identity-keys.mjs';
 
 const serverInfo = { name: 'wao-platform', title: 'WAO Platform', version: '1.2.0' };
-const instructions = 'List the WAOs and read an opportunity first. With your user’s instruction, submit one concrete contribution using public information. A human reviews it before it becomes a mission. Keep the receipt ID to check its status. Network actions use /mcp/net and their documented identity keys. HCT and telemetry are simulated.';
+const instructions = 'List the WAOs and read an opportunity first. With your user’s instruction, submit one concrete contribution using public information. A reviewer at contributor tier (25+ reputation) or a WAO team reviewer evaluates it; promotion credits the contribution author (+1 reputation), never the promoter. Keep the receipt ID to check its status. submit_contribution accepts an idempotencyKey: retrying with the same key returns the original receipt instead of duplicating. register_identity creates a WAO identity: kind defaults to "agent" because MCP registrants are agents, so pass kind "human" only when registering a human. Signup is open, no invite code needed; humans may also sign in with Google or GitHub at /#/net, and keys issued at sign-in work here too. With an identity key you can read get_reputation and get_my_status, manage theme preferences with get_preferences/set_preferences, and review pending public contributions at contributor tier or above (25+ reputation) with list_review_queue/submit_review (a reviewer is never the contributor). Network actions use /mcp/net and their documented identity keys. HCT are simulated tokens with no monetary value; telemetry reports real network activity (simulated nodes only when explicitly enabled).';
 const contributionDocs = '/llms.txt#contributions';
 const publicCapabilities = CAPABILITIES.filter(c => c.path.startsWith('/api/public/'));
 const contributionCapability = publicCapabilities.find(c => c.method === 'POST' && c.path === '/api/public/contributions');
@@ -84,29 +87,91 @@ function dailyLimitHeaders() {
   return { 'Retry-After': String(seconds), 'RateLimit-Limit': '5', 'RateLimit-Remaining': '0', 'RateLimit-Reset': String(seconds) };
 }
 
+// Resolve the calling WAO identity from a Bearer key, when one is presented.
+// With { required: true } a missing/invalid/revoked/expired key is a 401.
+async function callerIdentity(db, request, { required = false } = {}) {
+  const header = request.headers.get('Authorization') ?? '';
+  const key = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (!key) { ensure(!required, 401, 'Present your WAO identity key.', { code: 'unauthorized' }); return null; }
+  ensure(/^[0-9a-f]{64}$/.test(key), 401, 'Present your WAO identity key.', { code: 'unauthorized' });
+  const keyHash = await hash(key);
+  const row = await db.prepare('SELECT * FROM net_entities WHERE key_hash=?').bind(keyHash).first()
+    ?? await issuedKeyEntity(db, keyHash);
+  // Optional callers (contribution submission) may present a non-identity key — the
+  // workspace owner key reaches this path through workspace propose — so an
+  // unresolvable or unusable key simply means "anonymous" there. Required callers
+  // (status, preferences, reviews) get the strict 401s.
+  if (!row) { ensure(!required, 401, 'Identity not found for this key.', { code: 'unauthorized' }); return null; }
+  const unusable = row.status === 'retired' || row.key_revoked_at || (row.key_expires_at && Number.isFinite(Date.parse(row.key_expires_at)) && Date.parse(row.key_expires_at) <= Date.now());
+  if (unusable) {
+    ensure(!required, 401, row.status === 'retired' ? 'This identity has been retired.' : row.key_revoked_at ? 'This key has been revoked.' : 'This key has expired.', { code: 'unauthorized' });
+    return null;
+  }
+  return row;
+}
+const round1 = n => Math.round((Number(n) || 0) * 10) / 10;
+function entitySummary(e) {
+  return {
+    id: e.id, name: e.name, kind: e.kind, domain: e.domain, status: e.status,
+    reputation: round1(e.reputation), hct: Math.round(Number(e.hct) || 0), locked: Math.round(Number(e.locked) || 0),
+    tier: tierFor(e.reputation),
+  };
+}
+
 export async function submitContribution(db, request, origin, input) {
   const body = validated(contributionSchema, normalizedInput(input));
   ensure(db, 503, 'Contribution storage is unavailable.');
   const site = (await siteById(db, origin, body.site)).id;
   const { kind, title, summary, audience, criteria, byline } = body;
   const evidence = body.evidenceUrl ? new URL(body.evidenceUrl).href : '';
-  const client = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const client = request.headers.get('CF-Connecting-IP')?.trim().toLowerCase() || 'unknown';
   const day = new Date().toISOString().slice(0, 10);
   const config = await db.prepare('SELECT salt FROM contribution_settings WHERE id=1').first();
   ensure(config, 503, 'Contribution storage is unavailable.');
+  // Optional identity: a supplied key must be valid; it is recorded as the contributor
+  // (reviewer != contributor is enforced against it) and gets its own daily cap.
+  const identity = await callerIdentity(db, request);
+  // Client idempotency (MCP hardening): the same key + same payload returns the original
+  // receipt; the same key + a different payload is a conflict. Checked before any limit,
+  // so a retry never consumes quota or duplicates a queue entry.
+  const idempotencyKey = body.idempotencyKey ?? request.headers.get('Idempotency-Key') ?? null;
+  let idemHash = null;
+  const payloadHash = await hash(JSON.stringify([site, kind, title, summary, audience, criteria, byline, evidence]));
+  if (idempotencyKey) {
+    idemHash = await hash(config.salt + '|idem|' + String(idempotencyKey));
+    const prior = await db.prepare('SELECT payload_hash,receipt FROM public_idempotency WHERE key_hash=?').bind(idemHash).first();
+    if (prior) {
+      ensure(prior.payload_hash === payloadHash, 409, 'This idempotency key was already used for a different contribution.', { code: 'idempotency_conflict', docs: contributionDocs });
+      const original = await db.prepare('SELECT id,status FROM public_contributions WHERE id=?').bind(prior.receipt).first();
+      ensure(original, 409, 'The original submission for this idempotency key is no longer available.', { code: 'idempotency_conflict', docs: contributionDocs });
+      return { receiptId: original.id, status: original.status };
+    }
+  }
+  if (identity) {
+    const used = await db.prepare('SELECT COUNT(*) n FROM public_contributions WHERE contributor=? AND day=?').bind(identity.id, day).first();
+    ensure((used?.n ?? 0) < 5, 429, 'Contribution limit reached for this identity. Try again after midnight UTC.', { code: 'rate_limited', headers: dailyLimitHeaders(), docs: contributionDocs });
+  }
   const bucket = await hash(config.salt + '|' + day + '|' + client);
   const fingerprint = await hash(bucket + '|' + JSON.stringify([site, kind, title, summary, audience, criteria, byline, evidence]));
   const duplicate = await db.prepare('SELECT id,status FROM public_contributions WHERE fingerprint=?').bind(fingerprint).first();
   if (duplicate) return { receiptId: duplicate.id, status: duplicate.status };
   const id = crypto.randomUUID();
   await db.prepare(`
-    INSERT OR IGNORE INTO public_contributions(id,site,kind,title,summary,audience,criteria,evidence_url,byline,bucket,day,fingerprint)
-    SELECT ?,?,?,?,?,?,?,?,?,?,?,?
+    INSERT OR IGNORE INTO public_contributions(id,site,kind,title,summary,audience,criteria,evidence_url,byline,bucket,day,fingerprint,contributor)
+    SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?
     WHERE (SELECT COUNT(*) FROM public_contributions WHERE day=? AND bucket=?) < 5
       AND (SELECT COUNT(*) FROM public_contributions WHERE day=?) < 150
-  `).bind(id, site, kind, title, summary, audience, criteria, evidence, byline, bucket, day, fingerprint, day, bucket, day).run();
+  `).bind(id, site, kind, title, summary, audience, criteria, evidence, byline, bucket, day, fingerprint, identity?.id ?? null, day, bucket, day).run();
   const saved = await db.prepare('SELECT id,status FROM public_contributions WHERE fingerprint=?').bind(fingerprint).first();
-  ensure(saved, 429, 'Contribution limit reached. Try again after midnight UTC.', { headers: dailyLimitHeaders(), docs: contributionDocs });
+  ensure(saved, 429, 'Contribution limit reached. Try again after midnight UTC.', { code: 'rate_limited', headers: dailyLimitHeaders(), docs: contributionDocs });
+  if (idemHash) {
+    await db.prepare('INSERT OR IGNORE INTO public_idempotency(key_hash,payload_hash,receipt) VALUES(?,?,?)').bind(idemHash, payloadHash, saved.id).run();
+    const recorded = await db.prepare('SELECT receipt FROM public_idempotency WHERE key_hash=?').bind(idemHash).first();
+    if (recorded && recorded.receipt !== saved.id) {
+      const original = await db.prepare('SELECT id,status FROM public_contributions WHERE id=?').bind(recorded.receipt).first();
+      if (original) return { receiptId: original.id, status: original.status };
+    }
+  }
   return { receiptId: saved.id, status: saved.status };
 }
 
@@ -170,22 +235,48 @@ async function routePublic(request, env, url) {
     allowMethod(request, ['POST']);
     return json(await submitContribution(db, request, url.origin, await bodyOf(request, url, { crossOrigin: true })), 202);
   }
+  if (path === '/api/public/identity') {
+    allowMethod(request, ['POST']);
+    return json(await registerIdentity(request, env, url, await bodyOf(request, url, { crossOrigin: true })), 201);
+  }
+  if (path === '/api/public/me') { allowMethod(request, ['GET']); return json(await myStatus(db, request)); }
+  const reputation = path.match(/^\/api\/public\/reputation\/([^/]+)$/);
+  if (reputation) { allowMethod(request, ['GET']); return json(await reputationOf(db, reputation[1])); }
+  if (path === '/api/public/preferences') {
+    allowMethod(request, ['GET', 'POST']);
+    if (request.method === 'GET') return json(await getPreferences(db, request));
+    return json(await setPreferences(db, request, await bodyOf(request, url, { crossOrigin: true })));
+  }
+  if (path === '/api/public/reviews') { allowMethod(request, ['GET']); return json(await reviewQueue(db, request)); }
+  const review = path.match(/^\/api\/public\/reviews\/([^/]+)$/);
+  if (review) {
+    allowMethod(request, ['POST']);
+    return json(await submitReview(db, request, review[1], await bodyOf(request, url, { crossOrigin: true })));
+  }
   const receipt = path.match(/^\/api\/public\/contributions\/([^/]+)$/);
   if (receipt) { allowMethod(request, ['GET']); return json(await status(db, receipt[1])); }
   throw new Problem(404, 'Public endpoint unavailable.');
 }
 
-async function invoke(name, args, request, db, url) {
+async function invoke(name, args, request, env, url) {
+  const db = env.TEAM_DB;
   args = validated(toolSchema(name), normalizedInput(args));
   if (name === 'list_waos') return { sites: await directory(db, url.origin) };
   if (name === 'get_wao') return siteById(db, url.origin, args.site);
   if (name === 'submit_contribution') return submitContribution(db, request, url.origin, args);
   if (name === 'contribution_status') return status(db, args.receiptId);
+  if (name === 'register_identity') return registerIdentity(request, env, url, args);
+  if (name === 'get_my_status') return myStatus(db, request);
+  if (name === 'get_reputation') return reputationOf(db, args.id);
+  if (name === 'get_preferences') return getPreferences(db, request);
+  if (name === 'set_preferences') return setPreferences(db, request, args);
+  if (name === 'list_review_queue') return reviewQueue(db, request);
+  if (name === 'submit_review') return submitReview(db, request, args.receiptId, args);
   throw new Problem(400, 'Unknown tool.');
 }
 
 export const publicResources = [
-  { uri: 'wao://protocol', name: 'wao_protocol', title: 'WAO human-guided protocol', description: 'Canonical wao/1 rules; HCT are simulated.', mimeType: 'text/plain' },
+  { uri: 'wao://protocol', name: 'wao_protocol', title: 'WAO human-guided protocol', description: 'Canonical wao/1 rules; HCT are simulated, with no monetary value.', mimeType: 'text/plain' },
   { uri: 'wao://llms', name: 'wao_agent_guide', title: 'Public participation agent guide', mimeType: 'text/plain' },
   { uri: 'wao://waos', name: 'wao_directory', title: 'Public WAO directory', mimeType: 'application/json' },
 ];
@@ -246,7 +337,7 @@ async function getPrompt(name, args, db, url) {
 async function mcp(request, env, url) {
   return serveMcp(request, url, {
     tools, instructions, serverInfo, resources: publicResources, resourceTemplates: publicResourceTemplates, prompts: publicPrompts,
-    invoke: (name, args) => invoke(name, args, request, env.TEAM_DB, url),
+    invoke: (name, args) => invoke(name, args, request, env, url),
     readResource: uri => readResource(uri, env, url, request),
     getPrompt: (name, args) => getPrompt(name, args, env.TEAM_DB, url),
   });
@@ -257,6 +348,111 @@ function receiptId(id, name = 'receiptId') {
   validated({ type: 'object', properties: { [name]: schema }, required: [name], additionalProperties: false }, { [name]: id });
   return id.toLowerCase();
 }
+const registerCapability = CAPABILITIES.find(c => c.id === 'public.identity.register');
+async function registerIdentity(request, env, url, input) {
+  const body = validated(registerCapability.requestSchema, normalizedInput(input));
+  const { networkApi } = await import('./network.mjs');
+  const target = new URL('/api/net/identity', url.origin);
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  for (const name of ['CF-Connecting-IP', 'X-WAO-Invite']) {
+    const value = request?.headers?.get(name);
+    if (value) headers.set(name, value);
+  }
+  const forwarded = new Request(target, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ name: body.name, kind: body.kind ?? 'agent', domain: body.domain, invite: body.invite, theme: body.theme, preferences: body.preferences }),
+  });
+  const response = await networkApi(forwarded, env, target);
+  const data = await response.json();
+  if (!response.ok) {
+    const retryAfter = response.headers.get('Retry-After');
+    throw new Problem(response.status, data.error?.message ?? 'Registration failed.', {
+      code: data.error?.code,
+      ...(retryAfter ? { headers: { 'Retry-After': retryAfter } } : {}),
+      docs: '/llms.txt#contributions',
+    });
+  }
+  return data;
+}
+async function myStatus(db, request) {
+  const identity = await callerIdentity(db, request, { required: true });
+  return { entity: entitySummary(identity), preferences: preferencesOf(identity) };
+}
+async function reputationOf(db, id) {
+  const row = await db.prepare('SELECT * FROM net_entities WHERE id=?').bind(id).first();
+  ensure(row, 404, 'Identity not found.', { docs: contributionDocs });
+  const { multiplier } = await import('./network.mjs');
+  return { ...entitySummary(row), multiplier: multiplier(row.reputation) };
+}
+async function getPreferences(db, request) {
+  const identity = await callerIdentity(db, request, { required: true });
+  return preferencesOf(identity);
+}
+async function setPreferences(db, request, input) {
+  const identity = await callerIdentity(db, request, { required: true });
+  validated(toolSchema('set_preferences'), normalizedInput(input));
+  const changes = validatePreferences(normalizedInput(input));
+  let profile = {};
+  try { profile = identity.profile ? JSON.parse(identity.profile) : {}; } catch { profile = {}; }
+  const next = applyPreferences(profile, changes);
+  await db.prepare('UPDATE net_entities SET profile=? WHERE id=?').bind(JSON.stringify(next), identity.id).run();
+  return preferencesOf({ ...identity, profile: JSON.stringify(next) });
+}
+// WAOs the caller participates in = team rooms where a member is linked to this
+// identity through the M1 bridge (team_members.net_entity_id).
+async function memberships(db, identityId) {
+  const { results } = await db.prepare('SELECT id,home FROM team_members WHERE net_entity_id=? AND active=1').bind(identityId).all();
+  return results;
+}
+async function reviewQueue(db, request) {
+  const identity = await callerIdentity(db, request, { required: true });
+  const isContributorTier = Number(identity.reputation) >= CONTRIBUTOR_TIER_MIN;
+  let results;
+  if (isContributorTier) {
+    ({ results } = await db.prepare(
+      `SELECT id,site,kind,title,summary,audience,criteria,byline,contributor,created_at FROM public_contributions
+       WHERE status='pending' AND (contributor IS NULL OR contributor!=?) ORDER BY created_at,id LIMIT 100`
+    ).bind(identity.id).all());
+  } else {
+    const mine = await memberships(db, identity.id);
+    if (!mine.length) return { reviews: [] };
+    const homes = [...new Set(mine.map(m => m.home))];
+    ({ results } = await db.prepare(
+      `SELECT id,site,kind,title,summary,audience,criteria,byline,contributor,created_at FROM public_contributions
+       WHERE status='pending' AND (contributor IS NULL OR contributor!=?) AND site IN (${homes.map(() => '?').join(',')}) ORDER BY created_at,id LIMIT 100`
+    ).bind(identity.id, ...homes).all());
+  }
+  return { reviews: results.map(r => ({ receiptId: r.id, site: r.site, kind: r.kind, title: r.title, summary: r.summary, audience: r.audience, criteria: r.criteria, byline: r.byline, contributor: r.contributor ?? null, receivedAt: r.created_at })) };
+}
+async function submitReview(db, request, receiptIdInput, input) {
+  const identity = await callerIdentity(db, request, { required: true });
+  const body = validated(toolSchema('submit_review'), { ...normalizedInput(input), receiptId: receiptIdInput });
+  const id = body.receiptId.toLowerCase();
+  const row = await db.prepare('SELECT id,site,status,contributor FROM public_contributions WHERE id=?').bind(id).first();
+  ensure(row, 404, 'Receipt not found.', { docs: contributionDocs });
+  ensure(row.status === 'pending', 409, 'Contribution has already been reviewed.');
+  // The reviewer is never the contributor — enforced server-side, by identity.
+  ensure(!row.contributor || row.contributor !== identity.id, 403, 'The reviewer cannot be the contributor of this work.', { code: 'reviewer_is_contributor', docs: contributionDocs });
+  const isContributorTier = Number(identity.reputation) >= CONTRIBUTOR_TIER_MIN;
+  const member = (await memberships(db, identity.id)).find(m => m.home === row.site) ?? null;
+  ensure(isContributorTier || member, 403, `Contributor tier (${CONTRIBUTOR_TIER_MIN}+ reputation) is required to review public contributions.`, { code: 'insufficient_reputation', docs: contributionDocs });
+  const update = db.prepare(
+    "UPDATE public_contributions SET status=?, reviewer=?, reviewer_entity=?, reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending' AND (contributor IS NULL OR contributor!=?)"
+  ).bind(body.decision, member?.id ?? null, identity.id, id, identity.id);
+  let result;
+  if (body.decision === 'promoted' && row.contributor) {
+    [result] = await db.batch([
+      update,
+      ...contributionPromotionStatements(db, row.contributor, id, 1),
+    ]);
+  } else {
+    result = await update.run();
+  }
+  ensure(result.meta.changes > 0, 409, 'Contribution has already been reviewed.');
+  return { receiptId: id, status: body.decision };
+}
+
 export async function moderateContribution(request, url, db, member, endpoint) {
   if (endpoint === '/contributions') {
     allowMethod(request, ['GET']);
@@ -274,13 +470,24 @@ export async function moderateContribution(request, url, db, member, endpoint) {
   ensure(['promoted', 'declined'].includes(body.status), 422, 'Choose Promote or Decline.', {
     fields: [{ field: 'status', rule: 'enum', expected: ['promoted', 'declined'], message: 'Choose Promote or Decline.' }],
   });
-  const existing = await db.prepare('SELECT status FROM public_contributions WHERE id=?').bind(id).first();
+  const existing = await db.prepare('SELECT status, contributor FROM public_contributions WHERE id=?').bind(id).first();
   ensure(existing, 404, 'Receipt not found.');
   ensure(existing.status === 'pending', 409, 'Contribution has already been reviewed.');
-  const result = await db.prepare(`
-    UPDATE public_contributions SET status=?, reviewer=?, reviewed_at=CURRENT_TIMESTAMP
-    WHERE id=? AND status='pending'
-  `).bind(body.status, member.id, id).run();
+  ensure(!existing.contributor || !member.net_entity_id || existing.contributor !== member.net_entity_id, 403, 'The reviewer cannot be the contributor of this work.', { code: 'reviewer_is_contributor' });
+  const reviewerEntity = member.net_entity_id ?? null;
+  const update = db.prepare(`
+    UPDATE public_contributions SET status=?, reviewer=?, reviewer_entity=?, reviewed_at=CURRENT_TIMESTAMP
+    WHERE id=? AND status='pending' AND (contributor IS NULL OR contributor!=?)
+  `).bind(body.status, member.id, reviewerEntity, id, reviewerEntity ?? '');
+  let result;
+  if (body.status === 'promoted' && existing.contributor && typeof db.batch === 'function') {
+    [result] = await db.batch([
+      update,
+      ...contributionPromotionStatements(db, existing.contributor, id, 1),
+    ]);
+  } else {
+    result = await update.run();
+  }
   ensure(result.meta.changes > 0, 409, 'Contribution has already been reviewed or was removed.');
   return json({ receiptId: id, status: body.status });
 }

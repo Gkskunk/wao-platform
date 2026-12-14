@@ -7,7 +7,7 @@ import worker from '../team/worker.mjs';
 import { authApi } from '../team/oauth.mjs';
 import { problemResponse } from '../team/http.mjs';
 
-// Google and GitHub sign-in replace anonymous invite-code signup in production (WAO_SIGNUP_MODE = "oauth").
+// Google/GitHub sign-in alongside open signup (production WAO_SIGNUP_MODE = "open", no invite codes ever).
 // Provider endpoints are faked; nothing here contacts Google, GitHub or Cloudflare.
 const ORIGIN = 'https://wao.example';
 const digest = s => createHash('sha256').update(s).digest('hex');
@@ -260,17 +260,16 @@ test('unconfigured providers redirect back with provider_unavailable', async t =
   assert.equal(r.headers.get('Location'), '/?signin_error=provider_unavailable#/net');
 });
 
-test('oauth mode refuses anonymous API signup but keeps a valid invite code as an admin fallback', async t => {
+test('oauth mode refuses anonymous API signup with no invite-code fallback; open mode stays open', async t => {
   const INVITE = 'admin-fallback-invite';
-  const closed = await setup(t);
+  const closed = await setup(t, { WAO_INVITE_CODE_HASHES: digest(INVITE) });
   const anonymous = await closed.net('/api/net/identity', { body: { name: 'Anonymous minter' } });
   assert.equal(anonymous.status, 403); assert.equal(anonymous.data.error.code, 'oauth_required');
-  const withInvite = await closed.net('/api/net/identity', { body: { name: 'Invite without hashes', invite: INVITE } });
-  assert.equal(withInvite.data.error.code, 'oauth_required');
-  const fallback = await setup(t, { WAO_INVITE_CODE_HASHES: digest(INVITE) });
-  assert.equal((await fallback.net('/api/net/identity', { body: { name: 'No invite' } })).data.error.code, 'oauth_required');
-  assert.equal((await fallback.net('/api/net/identity', { body: { name: 'Bad invite', invite: 'guess' } })).data.error.code, 'invite_invalid');
-  assert.equal((await fallback.net('/api/net/identity', { body: { name: 'Headless admin', invite: INVITE } })).status, 201);
+  const withInvite = await closed.net('/api/net/identity', { body: { name: 'Invite holder', invite: INVITE } });
+  assert.equal(withInvite.status, 403); assert.equal(withInvite.data.error.code, 'oauth_required');
+  const open = await setup(t, { WAO_SIGNUP_MODE: 'open' });
+  assert.equal((await open.net('/api/net/identity', { body: { name: 'Open signup' } })).status, 201);
+  assert.equal((await open.net('/api/net/identity', { body: { name: 'Open agent', kind: 'agent' } })).status, 201);
 });
 
 test('auth routes carry the platform security headers', async t => {
@@ -279,4 +278,21 @@ test('auth routes carry the platform security headers', async t => {
   assert.equal(r.status, 302);
   assert.match(r.headers.get('Content-Security-Policy'), /frame-ancestors 'none'/);
   assert.equal(r.headers.get('Referrer-Policy'), 'no-referrer');
+});
+
+test('identity revoke kills issued browser keys; issued keys work on public MCP', async t => {
+  const { signIn, google, net } = await setup(t);
+  google('g-r', 'r@example.com');
+  const one = await signIn('google');
+  const mcp = await net('/mcp', { key: one.data.key, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_my_status', arguments: {} } } });
+  assert.equal(mcp.status, 200, JSON.stringify(mcp.data));
+  assert.match(JSON.stringify(mcp.data), new RegExp(one.data.id));
+  assert.equal((await net('/api/net/identity/revoke', { key: one.data.key, body: {} })).status, 200);
+  assert.equal((await net('/api/net/me', { key: one.data.key })).status, 401);
+  const mcpAfter = await net('/mcp', { key: one.data.key, body: { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'get_my_status', arguments: {} } } });
+  assert.match(JSON.stringify(mcpAfter.data), /unauthorized|Identity not found/i);
+  // A fresh sign-in is the way back in and issues a working key.
+  google('g-r', 'r@example.com');
+  const two = await signIn('google');
+  assert.equal((await net('/api/net/me', { key: two.data.key })).status, 200);
 });

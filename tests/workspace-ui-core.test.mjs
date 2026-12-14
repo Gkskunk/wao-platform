@@ -36,12 +36,15 @@ after(async () => {
 });
 
 test('exact route matching rejects unknown roots, malformed workspace IDs and unknown nested paths', () => {
-  for (const route of ['does-not-exist', 'w/does-not-exist', 'w/' + 'a'.repeat(36), 'w/' + ID + '/missing', 'w/' + ID + '/brief/extra', 'w/' + ID + '/agents/a/extra', 'net/does-not-exist', 'net/arena/a/extra', 'team/nope']) {
+  for (const route of ['does-not-exist', 'w/does-not-exist', 'w/' + 'a'.repeat(36), 'w/' + ID + '/missing', 'w/' + ID + '/brief/extra', 'w/' + ID + '/agents/a/extra', 'net/does-not-exist', 'net/arena/a/extra', 'net/intentions/', 'net/intentions/gi_0123456789abcdef0123456789abcdef/extra', 'team/nope']) {
     assert.equal(ui.parseUiRoute(route).kind, 'not-found', route);
   }
   assert.deepEqual(ui.parseUiRoute('w/' + ID + '/agents/agent-1'), { kind: 'workspace', id: ID, tab: 'agents', agentId: 'agent-1' });
   assert.equal(ui.parseUiRoute('net/market/request-1').kind, 'network');
   assert.equal(ui.parseUiRoute('net/approvals/approval-1').kind, 'network');
+  assert.deepEqual(ui.parseUiRoute('net/changes'), { kind: 'network', tab: 'changes', id: undefined });
+  assert.deepEqual(ui.parseUiRoute('net/intentions'), { kind: 'network', tab: 'intentions', id: undefined });
+  assert.deepEqual(ui.parseUiRoute('net/intentions/gi_0123456789abcdef0123456789abcdef'), { kind: 'network', tab: 'intentions/gi_0123456789abcdef0123456789abcdef', id: 'gi_0123456789abcdef0123456789abcdef' });
   assert.equal(ui.parseUiRoute('team/missions').kind, 'team');
   assert.equal(ui.parseUiRoute('missions').kind, 'team', 'legacy team link remains valid');
 });
@@ -49,7 +52,7 @@ test('exact route matching rejects unknown roots, malformed workspace IDs and un
 test('only team route family fetches /api/team/state, never public or unknown routes', async () => {
   const calls = [];
   globalThis.fetch = async (path, init) => { calls.push({ path, init }); return response({ member: {}, sites: [], proposals: [], ranking: [] }); };
-  for (const route of ['', 'home', 'start', 'connect', 'open', 'net', 'net/arena', 'w/' + ID, 'does-not-exist', 'team/nope']) assert.equal(await ui.loadTeamState(route), undefined);
+  for (const route of ['', 'home', 'start', 'connect', 'open', 'net', 'net/arena', 'net/intentions', 'net/intentions/gi_0123456789abcdef0123456789abcdef', 'w/' + ID, 'does-not-exist', 'team/nope']) assert.equal(await ui.loadTeamState(route), undefined);
   assert.equal(calls.length, 0);
   await ui.loadTeamState('team');
   await ui.loadTeamState('team/missions');

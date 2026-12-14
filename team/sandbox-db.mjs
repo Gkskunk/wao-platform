@@ -97,7 +97,7 @@ export async function sandboxMember(db, run, keyHash, connection) {
   if (connection) return !!(await scoped.prepare('SELECT id FROM workspaces WHERE id=? AND connect_token=?').bind(connection.id, connection.token).first());
   return false;
 }
-export async function scopeSandbox(db, namespace, ownerHash, prefix, now, membership = {}) {
+export async function scopeSandbox(db, namespace, ownerHash, prefix, now, membership = {}, { seedDemo = true } = {}) {
   await db.prepare(`INSERT OR IGNORE INTO wao_sandbox_runs(namespace,prefix,owner_hash,expires_at)
     SELECT ?,?,?,? WHERE (SELECT COUNT(*) FROM wao_sandbox_runs)<32
     AND (SELECT COUNT(*) FROM wao_sandbox_runs WHERE owner_hash=?)<8`)
@@ -126,7 +126,7 @@ export async function scopeSandbox(db, namespace, ownerHash, prefix, now, member
     if (!run.initialized) {
       // A single atomic D1 batch: interrupted initialization cannot double-apply demo ledger updates.
       await db.batch([
-        ...SCHEMA.concat(SEED).map(sql => db.prepare(namespaceSql(sql, prefix))),
+        ...SCHEMA.concat(seedDemo ? SEED : []).map(sql => db.prepare(namespaceSql(sql, prefix))),
         db.prepare('UPDATE wao_sandbox_runs SET initialized=1 WHERE namespace=? AND lease=?').bind(namespace, lease),
       ]);
     }

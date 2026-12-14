@@ -1,3 +1,10 @@
+// De-seed guard (Phase 1): this script creates demo identities and demo games against a
+// live base URL. It refuses to run unless WAO_SEED_DEMO=true is set explicitly, so demo
+// data can never be injected into a real deployment by accident.
+if (process.env.WAO_SEED_DEMO !== 'true') {
+  console.error('Refusing to seed demo games: set WAO_SEED_DEMO=true to acknowledge this creates synthetic data.');
+  process.exit(2);
+}
 // Usage: node scripts/run_seed_games.mjs <baseUrl>
 // Creates a human identity, advances demo tasks to different lifecycle stages with the real
 // Game Master engine, answers escalations, casts a quadratic vote and spawns a daughter app.

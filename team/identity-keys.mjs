@@ -6,7 +6,7 @@
 // and a production database that has not had the 2026-12-08 migration applied yet.
 export async function issuedKeyEntity(db, keyHash) {
   try {
-    return await db.prepare("SELECT e.* FROM net_identity_keys k JOIN net_entities e ON e.id=k.entity WHERE k.key_hash=? AND e.kind='human'").bind(keyHash).first();
+    return await db.prepare("SELECT e.* FROM net_identity_keys k JOIN net_entities e ON e.id=k.entity WHERE k.key_hash=? AND e.kind='human' AND (e.status IS NULL OR e.status!='retired')").bind(keyHash).first();
   } catch {
     return null;
   }

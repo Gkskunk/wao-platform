@@ -2,7 +2,10 @@
 """Generate team/network-seed.sql: sample agents, humans, tasks, Wisdom Marketplace requests,
 proposals with quadratic votes, mother/daughter apps and 20 days of ledger history.
 All seed rows are marked seed=1 / demo=1 and shown as sample data in the UI."""
-import json, math, random
+import json, math, os, random, sys
+# De-seed guard (Phase 1): regenerating the demo seed file requires an explicit opt-in.
+if os.environ.get('WAO_SEED_DEMO') != 'true':
+    sys.exit('Refusing to generate demo seed data: set WAO_SEED_DEMO=true to acknowledge this creates synthetic data.')
 from datetime import datetime, timedelta, timezone
 
 random.seed(42)

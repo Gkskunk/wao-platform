@@ -45,7 +45,7 @@ export function sandboxSelection(request, url) {
   return namespace;
 }
 function identityCredential(request, url) {
-  return request.headers.get('Authorization') || request.headers.get('Cookie') || (url.pathname.startsWith('/mcp/w/') ? url.pathname : '') || 'anonymous:' + (request.headers.get('CF-Connecting-IP') || 'local');
+  return request.headers.get('Authorization') || request.headers.get('Cookie') || (url.pathname.startsWith('/mcp/w/') ? url.pathname : '') || 'anonymous:' + (request.headers.get('CF-Connecting-IP')?.trim().toLowerCase() || 'local');
 }
 async function ownerFingerprint(request, url) {
   const owner = request.headers.get('X-WAO-Sandbox-Owner');
@@ -71,7 +71,7 @@ async function authenticate(request, db, capability, path) {
     return { kind: 'human', id };
   }
   const entity = await db.prepare('SELECT id,kind,owner FROM net_entities WHERE key_hash=?').bind(keyHash).first();
-  const app = !entity && await db.prepare('SELECT id,owner FROM net_apps WHERE key_hash=?').bind(keyHash).first();
+  const app = !entity && await db.prepare("SELECT id,owner FROM net_apps WHERE key_hash=? AND status!='retired'").bind(keyHash).first();
   const issued = !entity && !app && await issuedKeyEntity(db, keyHash);
   const actor = entity || (app ? { id: app.owner, owner: app.owner, kind: 'app' } : null) || (issued ? { id: issued.id, kind: issued.kind, owner: issued.owner } : null);
   if (!actor) throw safetyFailure(401, 'unauthorized', 'Identity not found for this key in this namespace.');
@@ -353,7 +353,7 @@ export async function withSafety(request, env, url, handler) {
         if (limits.exceeded) throw Object.assign(safetyFailure(429, 'rate_limited', 'Request rate exceeded. Existing daily and resource limits also apply.'), { retryAfter: limits.reset });
         let scopedEnv = { ...env, WAO_SAFETY_SCOPED: true, WAO_SANDBOX: namespace || null };
         if (namespace) {
-          scoped = await scopeSandbox(env.TEAM_DB, namespace, ownerHash, 'waos_' + (await hash(namespace)).slice(0, 24) + '_', now, membership);
+          scoped = await scopeSandbox(env.TEAM_DB, namespace, ownerHash, 'waos_' + (await hash(namespace)).slice(0, 24) + '_', now, membership, { seedDemo: env.WAO_SEED_DEMO !== 'false' });
           scopedEnv.TEAM_DB = scoped.db;
         }
         if (['/api/net/sandbox/cleanup', '/api/net/sandbox'].includes(url.pathname)) {

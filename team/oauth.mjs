@@ -4,7 +4,8 @@ import { findOAuthIdentity, createOAuthIdentity, issueIdentityKey, revokeIdentit
 
 // Google and GitHub sign-in for WAO network identities (OAuth 2.0 authorization code flow with state,
 // PKCE S256 and, for Google, an OpenID nonce). A verified provider account maps to exactly one human
-// identity, which replaces anonymous invite-code signup in production (WAO_SIGNUP_MODE = "oauth").
+// identity. Production signup stays open (WAO_SIGNUP_MODE = "open", no invite codes ever);
+// OAuth is an additional sign-in path, and MCP agent registration is unaffected.
 //
 // Routes (browser only; agents and the CLI keep using bearer keys):
 //   GET  /auth/providers              which providers are configured, and whether anonymous signup is open
@@ -182,12 +183,16 @@ export async function authApi(request, env, url, fetchImpl = fetch) {
       ensure(!found.conflict, 409, `That email already belongs to a WAO identity made with ${OAUTH_PROVIDERS[found.conflict]?.label}. Sign in with ${OAUTH_PROVIDERS[found.conflict]?.label} instead.`, { code: `email_in_use_${found.conflict}`, headers: { 'Set-Cookie': clearCookie() } });
       entity = found.entity;
       if (!entity) {
+        // New identities only in open/oauth modes; existing accounts can always sign in.
+        ensure(['open', 'oauth'].includes(env.WAO_SIGNUP_MODE), 403, 'New identities are closed on this deployment.', { code: 'signup_closed', headers: { 'Set-Cookie': clearCookie() } });
         try {
           entity = await createOAuthIdentity(request, db, account, { name: body.name, domain: body.domain });
           created = true;
         } catch (error) {
           // A second tab may have created the identity for this account a moment earlier.
-          entity = (await findOAuthIdentity(db, account).catch(() => ({}))).entity;
+          const again = await findOAuthIdentity(db, account).catch(() => ({}));
+          entity = again.entity;
+          if (!entity && again.conflict) throw new Problem(409, `That email already belongs to a WAO identity made with ${OAUTH_PROVIDERS[again.conflict]?.label}. Sign in with ${OAUTH_PROVIDERS[again.conflict]?.label} instead.`, { code: `email_in_use_${again.conflict}`, headers: { 'Set-Cookie': clearCookie() } });
           if (!entity) {
             if (error instanceof Problem) error.headers = { ...error.headers, 'Set-Cookie': clearCookie() };
             throw error;
@@ -209,7 +214,7 @@ export async function authApi(request, env, url, fetchImpl = fetch) {
   const p = OAUTH_PROVIDERS[provider];
 
   if (step === 'start') {
-    const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
+    const ip = request.headers.get('CF-Connecting-IP')?.trim().toLowerCase() || 'local';
     if (!await spend(db, `net-oauth|${today()}|${ip}`, STARTS_PER_IP_PER_DAY)) return failure('limit');
     const handle = randomString();
     const state = randomString(), verifier = randomString(48), nonce = randomString();

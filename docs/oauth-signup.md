@@ -1,6 +1,6 @@
 # Google and GitHub sign-in for WAO identities
 
-Production identities are created by signing in with Google or GitHub at `/#/net` (Network → Create identity). Invite codes are no longer part of the onboarding. They remain only as an optional admin fallback for headless or CLI signups.
+People can sign in with Google or GitHub at `/#/net` (Network → Create identity), so WAO holds a verified account behind each human identity. Signup stays open with no invite codes, ever: direct identity creation and MCP agent registration keep working, and OAuth is an additional way in.
 
 ## How it works
 
@@ -19,12 +19,12 @@ Provider access tokens are used once and never stored. Client secrets live only 
 
 | Mode | Used by | Anonymous `POST /api/net/identity` |
 |---|---|---|
-| `oauth` | production | Refused (`403 oauth_required`) unless `WAO_INVITE_CODE_HASHES` is set and a valid invite code is sent |
-| `open` | local dev, shared staging, previews | Allowed |
+| `open` | production | Allowed (no invite codes); OAuth sign-in also offered once secrets are set |
+| `oauth` | optional lockdown | Always refused (`403 oauth_required`); no invite-code fallback |
 | `invite` | legacy | Needs a valid invite code |
 | anything else | | Refused (`503 signup_closed`) |
 
-Google and GitHub sign-in work in any mode once that provider's two secrets are set; a provider without them is simply not offered.
+Google and GitHub sign-in works once that provider's two secrets are set; a provider without them is simply not offered. Existing accounts can sign in in any mode; creating a new identity via OAuth requires `open` or `oauth` mode.
 
 ## Setup (owner steps, not done by this change)
 
@@ -39,6 +39,6 @@ Production origin: `https://wao-platform-team.pages.dev`. If a custom domain is 
    npx wrangler pages secret put GITHUB_CLIENT_ID --project-name wao-platform-team
    npx wrangler pages secret put GITHUB_CLIENT_SECRET --project-name wao-platform-team
    ```
-   `WAO_INVITE_CODE_HASHES` can stay as it is (admin fallback) or be deleted.
-4. **Database tables.** Apply `team/migrations/2026-12-08-oauth-signup.sql` to the production D1 database (`67c8120a-…`) before deploying. It only creates three new tables and is safe to run twice, for example with `npx wrangler d1 execute TEAM_DB --env production --remote --file team/migrations/2026-12-08-oauth-signup.sql`, or by pasting it into the D1 console in the Cloudflare dashboard.
+   No invite-code secret is needed; delete `WAO_INVITE_CODE_HASHES` if present.
+4. **Database tables.** Apply `team/migrations/2026-12-08-oauth-signup.sql` to staging D1 first, verify, then production D1 (`67c8120a-…`) before deploying. It only creates three new tables and is safe to run twice, for example with `npx wrangler d1 execute TEAM_DB --env production --remote --file team/migrations/2026-12-08-oauth-signup.sql`, or by pasting it into the D1 console in the Cloudflare dashboard.
 5. **Deploy**, then open `https://wao-platform-team.pages.dev/#/net` → Create identity → Continue with Google or GitHub.

@@ -18,12 +18,15 @@
 # of them. The isolated per-branch preview flow is unchanged and still uses its own
 # generated config on a separate project (see docs/preview-sandbox.md).
 #
-# Identity signup: production uses Google and GitHub sign-in (WAO_SIGNUP_MODE = "oauth",
-# team/oauth.mjs). Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GITHUB_CLIENT_ID and
-# GITHUB_CLIENT_SECRET as encrypted Pages secrets, never in this file; a provider with no
-# secrets is simply not offered. Anonymous POST /api/net/identity is refused in this mode
-# unless WAO_INVITE_CODE_HASHES (SHA-256 hex of each admin invite code, comma-separated)
-# is also set and a valid code is sent. See docs/oauth-signup.md.
+# Identity signup: production is open (WAO_SIGNUP_MODE = "open"), so anyone can create an
+# identity without an invite code, ever. Google/GitHub sign-in (team/oauth.mjs) is offered
+# once GOOGLE_CLIENT_ID/SECRET and GITHUB_CLIENT_ID/SECRET are set as encrypted Pages
+# secrets (docs/oauth-signup.md); a provider without secrets is simply not offered. The daily identity and joining-grant caps in
+# team/network.mjs still apply. To make production invite-only again, set
+# WAO_SIGNUP_MODE = "invite" below and redeploy. Invite mode also needs
+# WAO_INVITE_CODE_HASHES (SHA-256 hex of each invite code, comma-separated) as an
+# encrypted Pages secret, never in this file; without it, production signup returns
+# 503 signup_closed.
 
 name = "wao-platform-team"
 compatibility_date = "2026-12-01"
@@ -65,4 +68,15 @@ database_id = "67c8120a-c60b-4acd-9d85-25914debdd3e"
 binding = "AI"
 
 [env.production.vars]
-WAO_SIGNUP_MODE = "oauth"
+WAO_SIGNUP_MODE = "open"
+# De-seed (Phase 1): production never injects demo data and never reports invented
+# telemetry. Simulated telemetry stays available only when explicitly enabled for a
+# local preview/demo, never in production.
+WAO_SEED_DEMO = "false"
+WAO_SIMULATED_TELEMETRY = "false"
+# Site-proposal administrators: comma-separated identity IDs (h_xxxxxxxxxxxx or
+# a_xxxxxxxxxxxx) allowed to accept/reject/ship site change proposals. With none
+# configured, decisions fail closed (503 admin_not_configured). h_ef7eec4455fb is
+# Muse (Greg's agent) and h_4db9b537b1c8 is Greg Kerr. Do not add h_2afc97dc24f4
+# ("Network Steward (demo)"); it is not Greg and does not get admin.
+WAO_ADMIN_IDS = "h_ef7eec4455fb,h_4db9b537b1c8"

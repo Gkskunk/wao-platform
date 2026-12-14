@@ -119,7 +119,8 @@ CREATE TABLE IF NOT EXISTS net_ledger (
 CREATE INDEX IF NOT EXISTS net_ledger_entity ON net_ledger(entity, id DESC);
 CREATE INDEX IF NOT EXISTS net_ledger_time ON net_ledger(created_at);
 -- Google and GitHub sign-in (OAuth). One human identity per verified provider account; a verified email
--- shared by a Google and a GitHub account links both to the same identity. Only a SHA-256 of the
+-- shared by a Google and a GitHub account is refused for the second provider, never linked
+-- silently. Only a SHA-256 of the
 -- lowercased email is stored, never the address itself.
 CREATE TABLE IF NOT EXISTS net_oauth_accounts (
   provider TEXT NOT NULL CHECK (provider IN ('google', 'github')),
@@ -130,7 +131,7 @@ CREATE TABLE IF NOT EXISTS net_oauth_accounts (
   last_login_at TEXT,
   PRIMARY KEY (provider, subject)
 );
-CREATE INDEX IF NOT EXISTS net_oauth_accounts_email ON net_oauth_accounts(email_hash);
+CREATE UNIQUE INDEX IF NOT EXISTS net_oauth_accounts_email ON net_oauth_accounts(email_hash);
 CREATE INDEX IF NOT EXISTS net_oauth_accounts_entity ON net_oauth_accounts(entity);
 -- Bearer keys issued to a human identity at each OAuth sign-in (one per browser). Only SHA-256 is stored;
 -- the newest 10 per identity stay valid.

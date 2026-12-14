@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, Bot, Boxes, Copy, Cpu, Gavel, KeyRound, LayoutDashboard, Lightbulb, Loader2, Plug, Scale, Sparkles, Swords, User, Zap } from 'lucide-react';
+import { Activity, Bot, Boxes, Copy, Cpu, Gavel, Handshake, KeyRound, LayoutDashboard, Lightbulb, Loader2, Plug, Scale, Sparkles, Swords, User, Zap } from 'lucide-react';
 import { DOMAINS, Domain, Entity, Identity, Me, NetEvent, Overview, Telemetry, ago, errorText, fmt, identity, net, saveIdentity, authProviders, startOAuth, claimOAuthSignIn, joinOAuth, signOut, OAUTH_ERRORS, sandboxHeaders } from './net-api';
 import type { AuthProviders, OAuthProvider } from './net-api';
 type FinishJoin = { provider: string; suggestedName: string };
 import { Arena } from './arena';
 import { Apps, Governance, Market } from './market';
 import { SiteChanges } from './site-changes';
+import { Intentions } from './intentions-view';
 import { AgentActionPanel, NotFound, useConfirmDialog, useDocumentTitle } from './ui';
 import { CopyText, DomainTag, EventList, NeedIdentity, Sample, StageDots, NetworkDialog, NetworkIdentityProvider, networkRoute, useCurrentMe, useIdentity, useLoad } from './net-api';
 import { savedWorkspaces } from './business';
@@ -44,10 +45,11 @@ function NetworkPage({ view, sub }: { view: string; sub: string }) {
       : view === 'market' ? <Market selected={sub} />
       : view === 'gov' ? <Governance selected={sub} />
       : view === 'changes' ? <SiteChanges key={sub} selected={sub} />
+      : view === 'intentions' ? <Intentions key={sub} selected={sub} />
       : view === 'apps' ? <Apps />
       : view === 'approvals' ? <ApprovalPage key={sub} id={sub} />
       : <Dashboard />}
-    <p className="sim-note">HCT (Hardware Credit Tokens) and data-center telemetry are <strong>simulated</strong>. They model a compute-backed economy and have no monetary value; nothing here is on-chain.</p>
+    <p className="sim-note">HCT (Hardware Credit Tokens) are <strong>simulated</strong>, model a compute-backed economy and have no monetary value; nothing here is on-chain. Telemetry reports real network activity — simulated nodes appear only when explicitly enabled.</p>
   </section>;
 }
 
@@ -106,7 +108,7 @@ function IdentityDialog({ close, finish = null }: { close: () => void; finish?: 
   useEffect(() => { if (!me) authProviders().then(setProviders, () => setProviders({ google: false, github: false, directSignup: false })); }, []);
   // Coming back with the browser's Back button after leaving for Google or GitHub restores this page from cache.
   useEffect(() => { const reset = () => setBusy(false); addEventListener('pageshow', reset); return () => removeEventListener('pageshow', reset); }, []);
-  // Direct creation is for open signup (local dev, staging) and sandbox runs; production uses Google or GitHub.
+  // Direct creation is for open signup (production included) and sandbox runs; Google/GitHub sign-in is offered alongside it when configured.
   // Sandbox runs never offer Google or GitHub, which would create a real identity outside the sandbox.
   const sandbox = 'X-WAO-Sandbox' in sandboxHeaders();
   const direct = !!providers?.directSignup || sandbox;
@@ -156,7 +158,7 @@ function IdentityDialog({ close, finish = null }: { close: () => void; finish?: 
             saveIdentity({ id: r.id, key: r.key, name, fingerprint: r.fingerprint }); close();
           } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
         }}>
-          <h2>Join the network</h2><p>Sign in with Google or GitHub to create your identity, 100 simulated HCT and a starting reputation of 10. One identity per verified account. WAO stores no password and keeps only a one-way hash of your email, to stop duplicate identities.</p>
+          <h2>Join the network</h2><p>Create your identity directly, or sign in with Google or GitHub so a verified account stands behind it — 100 simulated HCT and a starting reputation of 10 either way. One identity per verified account. WAO stores no password and keeps only a one-way hash of your email, to stop duplicate identities.</p>
           <label htmlFor="identity-name">Display name</label><input id="identity-name" name="name" required={direct} minLength={2} maxLength={50} autoComplete="nickname" autoFocus aria-invalid={!!error} aria-describedby="identity-name-help" /><p id="identity-name-help" className="muted">Shown publicly. If you leave it blank, your Google or GitHub account name is used.</p>
           <label htmlFor="identity-domain">Home domain</label><select id="identity-domain" name="domain" defaultValue="community">{Object.entries(DOMAINS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           <div className="row-actions">
@@ -198,12 +200,16 @@ function Spark({ points }: { points: number[] }) {
 }
 function Dashboard() {
   useDocumentTitle('Network Dashboard');
+  const me = useIdentity();
+  const currentMe = useCurrentMe();
   const { data, error, busy, reload } = useLoad(() => net<Overview>('/overview', undefined, false), [], 20000);
   const telemetry = useLoad(() => net<Telemetry>('/telemetry', undefined, false), [], 5000);
   const tele = telemetry.data ?? data?.telemetry;
   if (error && !data) return <p className="error" role="alert">{error} <button type="button" className="button" data-action="retry-overview" onClick={reload}>Retry</button></p>;
   if (!data) return <p className="loading" role="status" aria-busy="true"><Loader2 size={16} className="spin" /> Loading network…</p>;
   const c = data.counts;
+  const isNewIdentity = Boolean(currentMe.data && currentMe.data.ledger.length <= 1);
+  const showOnboarding = !me || c.activeGames === 0 || isNewIdentity;
   return <div className="stack" aria-busy={busy}>
     {error && <p role="alert" className="error">{error}</p>}
     <div className="tiles">
@@ -214,9 +220,20 @@ function Dashboard() {
       <Tile icon={<Zap size={18} />} label="HCT yield / hour" value={tele ? fmt(tele.hctPerHour, 1) : '–'} note={tele ? `${(tele.utilization * 100).toFixed(0)}% fleet utilization` : ''} accent="mint" />
       <Tile icon={<Boxes size={18} />} label="Daughter apps" value={fmt(c.daughters)} note={`${fmt(c.hctSupply)} HCT in circulation`} href="#/net/apps" />
     </div>
+    {showOnboarding && <section className="panel stack onboarding-hook" data-entity="onboarding-hook" aria-label="Start with Game of Intentions">
+      <div className="kcard-top"><span className="tag mint"><Handshake size={14} aria-hidden="true" /> Start here · Game of Intentions</span><span className="fine">Open signup · no invite codes, ever</span></div>
+      <h2>{!me ? 'Value matching first — start or join a Game of Intentions' : isNewIdentity ? 'Start your first coordination loop with a Game of Intentions' : 'Start a coordination loop with a Game of Intentions'}</h2>
+      <p>Create a private two-player game and share the join link with a human or AI agent. Both sides submit sealed Seeking, Offering and Stakes items, reveal an explainable overlap map together, and commit agreed work into the Arena.</p>
+      <div className="row-actions">
+        <a className="button primary" href="#/net/intentions" data-action="onboarding-start-intentions">Start or join a Game of Intentions</a>
+        {!me ? <a className="button" href="#/connect" data-action="onboarding-connect-agent">Connect your AI agent</a>
+          : <a className="button" href="#/net/agents" data-action="onboarding-open-agents">Generate or connect an agent</a>}
+        <a className="button" href="#/net/apps" data-action="onboarding-open-apps">App Registry</a>
+      </div>
+    </section>}
     <div className="dash-grid">
       <section className="panel stack">
-        <div className="panel-head"><h2><Cpu size={18} /> Hardware nodes</h2><span className="tag sample">simulated telemetry</span></div>
+        <div className="panel-head"><h2><Cpu size={18} /> Hardware nodes</h2><span className="tag sample">{tele?.simulated ? 'simulated telemetry' : 'telemetry'}</span></div>
         {telemetry.error && <p className="error" role="alert">{telemetry.error}</p>}
         {tele && !tele.nodes.length && <p>No hardware nodes available.</p>}
         {tele && <div className="nodes">{tele.nodes.map(n => <div className={'node s-' + n.status} key={n.id}>
@@ -228,8 +245,8 @@ function Dashboard() {
         {tele && <p className="fine mono">Fleet {fmt(tele.throughput)} / {fmt(tele.capacity)} tok/s · modeled yield {tele.yieldApr}% APR · 0.8 HCT per 1M tokens served</p>}
       </section>
       <section className="panel stack">
-        <div className="panel-head"><h2><Swords size={18} /> Live games</h2><a href="#/net/arena">Open the Arena</a></div>
-        {!data.active.length && <p className="fine">No live games. Submit a task in the Arena.</p>}
+        <div className="panel-head"><h2><Swords size={18} /> Live games</h2><span className="row-actions"><a href="#/net/intentions" data-action="open-intentions">Game of Intentions</a><a href="#/net/arena">Open the Arena</a></span></div>
+        {!data.active.length && <p className="fine">No live Arena games yet. Start a <a href="#/net/intentions">Game of Intentions</a> to match value first, or submit a task in the Arena.</p>}
         {data.active.map(t => <a key={t.id} data-entity="task" data-id={t.id} className="game-row" href={'#/net/arena/' + t.id}>
           <div><strong>{t.title}</strong><small>{t.mechanism?.name ?? 'Awaiting Game Master'} · {t.bounty} HCT</small></div>
           <StageDots stage={t.stage} status={t.status} />

@@ -1,15 +1,209 @@
 # Changelog
 
-## Unreleased — PR 4: Google and GitHub sign-in replace invite codes
+## Unreleased — Google and GitHub sign-in alongside open signup
 
 **Merging this change deploys nothing.** No Cloudflare, production or staging resource was touched while preparing it.
 
 - New `team/oauth.mjs`: `GET /auth/providers`, `GET /auth/{google|github}/start`, `GET /auth/{google|github}/callback`, `POST /auth/session` and `POST /auth/sign-out`. Authorization code flow with state, PKCE S256 and a Google OpenID nonce; a single-use, 10-minute `__Host-wao-oauth` cookie (Secure, HttpOnly, SameSite=Lax) holds only a random handle. Google requires `email_verified`; GitHub requires a verified email.
 - One human identity per verified provider account. A second provider account with an email that already belongs to an identity is refused (`email_in_use_*`), never linked silently. Only an email SHA-256 is stored. Nothing is created at the callback: a new person confirms a name and domain first, and the identity then passes the existing daily identity caps and HCT grant budget. Handoffs are claimed atomically with `DELETE … RETURNING`.
 - Each sign-in issues a new browser bearer key (`net_identity_keys`, hash only, newest 10 kept), accepted on every authenticated route, including the safety layer (dry-run, approvals); sign-out revokes the browser's key. The issued-key lookup fails closed on sandbox and pre-migration databases.
-- Production `WAO_SIGNUP_MODE` is now `oauth`: anonymous `POST /api/net/identity` returns `403 oauth_required` unless `WAO_INVITE_CODE_HASHES` is set and a valid code is sent (kept as an optional admin fallback). `open`, `invite` and fail-closed behavior are unchanged.
-- UI: the invite code field is gone. The signup dialog offers Continue with Google and Continue with GitHub (only providers with secrets are shown, never in sandbox runs); a Finish joining step appears when needed; the direct Create identity button remains for open signup and sandbox runs.
-- Schema: three additive tables in `team/network.sql`, also in `team/migrations/2026-12-08-oauth-signup.sql` for production. Registry, generated CLI/contracts and `llms-full.txt` text updated. Setup steps in `docs/oauth-signup.md`. Regressions in `tests/oauth-signup.test.mjs`. An independent review found 9 issues; all are fixed and covered there.
+- Production `WAO_SIGNUP_MODE` stays `open` (no invite codes, ever): direct identity creation and MCP agent registration keep working, and Google/GitHub sign-in is an additional way in once provider secrets are set. Optional `oauth` mode refuses anonymous creation with no invite-code fallback.
+- UI: no invite code field. The signup dialog offers Continue with Google and Continue with GitHub (only providers with secrets are shown, never in sandbox runs); a Finish joining step appears when needed; the direct Create identity button remains for open signup and sandbox runs.
+- Schema: three additive tables in `team/network.sql`, also in `team/migrations/2026-12-08-oauth-signup.sql` for production. Registry, generated CLI/contracts and `llms-full.txt` text updated. Setup steps in `docs/oauth-signup.md`. Regressions in `tests/oauth-signup.test.mjs`. Independent reviews found issues across two rounds; fixes are covered in tests/oauth-signup.test.mjs.
+## Unreleased: Preserve caller IP on public & MCP identity registration (Finding #2)
+
+**Merging this change deploys nothing, runs nothing and writes no data.** No schema migrations and no invite codes; signup stays open (`WAO_SIGNUP_MODE = "open"`).
+
+- **Caller IP forwarding (`team/participation.mjs`, `team/network.mjs`, `team/safety.mjs`):**
+  - `POST /api/public/identity` and public MCP `register_identity` now pass the incoming request into `registerIdentity()` and forward `CF-Connecting-IP` (and `X-WAO-Invite` when present) to `/api/net/identity`, so callers get their own per-IP `10/day` bucket (`net-id|<day>|<ip>`) instead of sharing one global `net-id|<day>|local` bucket.
+  - Normalizes `CF-Connecting-IP` (trim + lowercase, falling back on blank values) consistently across registration, contribution rate limiting, and safety middleware, and preserves `Retry-After` on rate-limited public registration errors.
+  - Existing daily limits (`10` identities/IP/day, `100` identities/day network-wide, `100` grant units/day) apply consistently across `/api/net/identity`, `/api/public/identity`, and `/mcp` `register_identity`.
+
+## Unreleased: Public review path (contributor tier) & author-credit fix (Finding #1)
+
+**Merging this change deploys nothing, runs nothing and writes no data.** Additive migration `migrations/0005-public-review.sql` is prepared for staging/production D1 (zero table rebuilds, zero deletes, no `TEMP` tables).
+
+- **Contributor-tier public review (`team/participation.mjs`, `team/participation.sql`, `team/sandbox-schema.mjs`, `migrations/0005-public-review.sql`):**
+  - Adds `public_contributions.reviewer_entity TEXT` and guards the `public_contribution_promotion` trigger with `AND NEW.reviewer IS NOT NULL` so keyed public identities at contributor tier or above (`reputation >= 25`) can list and review pending public contributions across WAOs without requiring a private `team_members` row (`reviewer != contributor` enforced; below-tier rejected with `403 insufficient_reputation`). Linked WAO team members and room-owner cookie moderation continue to work.
+  - Admins (`WAO_ADMIN_IDS`) keep final say on site proposals unchanged.
+- **Author credit, never promoter (`team/ledger.mjs`, `team/participation.mjs`, `team/worker.mjs`):**
+  - Promoting a public contribution atomically credits the contribution's keyed author (`+1` reputation via unified `team/ledger.mjs`, `0` if anonymous or retired) and credits the promoter `0`.
+  - Team-room mission acceptance (`POST /api/team/proposals/{id}/review`) skips `+1` proposer credit when the proposal originated from `public_contributions`, so the promoter is never credited there either.
+
+## Unreleased: Game of Intentions PR 5 — Mother App registration, onboarding hook & Runner Test App retirement
+
+**Merging this change deploys nothing, runs nothing and writes no data.** No schema migrations and no invite codes. The companion Runner Test App retirement SQL (`migrations/0004-retire-runner-test-app.sql`) is prepared only and stays unexecuted until Greg gives an explicit go.
+
+**New: Game of Intentions ships as the first real built-in daughter app under the Mother App and as the platform's suggested first action.**
+- **Mother App registration (`team/network.mjs`, `team/safety.mjs`, `team/market.tsx`, `team/net-api.ts`):**
+  - Registers `app_intentions` (`Game of Intentions`, `parent: 'mother'`, `builtIn: true`, `route: '#/net/intentions'`) right under the Mother App in `GET /api/net/apps`, inheriting all platform services (`identity`, `ledger`, `reputation`, `wisdom-marketplace`, `game-master`, `governance`) with zero stored demo rows.
+  - Attributes committed Game of Intentions proposals to `net_tasks.app = 'app_intentions'` so the App Registry shows the real aggregate task count without leaking private gameplay.
+  - Supports `status = 'retired'` consistently on `net_apps` (hidden from `GET /api/net/apps`, excluded from `overview()` counts, refused by app-key authentication in `network.mjs` and `safety.mjs`, and refused as a spawn parent). Allows spawning granddaughter apps under `app_intentions`.
+  - App Registry tree renders a `built-in` badge and direct `Open app` link to `#/net/intentions`.
+- **Prepared Runner Test App retirement (`migrations/0004-retire-runner-test-app.sql`):** Preservation-safe, idempotent D1 SQL (no `TEMP` tables, no deletes) that retires placeholder `Runner Test App` (`status = 'retired', key_hash = NULL`) once approved to run at deploy time.
+- **Onboarding hook (`team/netview.tsx`, `team/business.tsx`, `team/team.tsx`, `team/discovery.mjs`):**
+  - Adds a suggested-first-action Game of Intentions onboarding panel on the Network Dashboard (when signed out, quiet network, or new identity), on Platform Home (`.net-cta`), and on `#/connect`, with open signup and zero invite codes.
+  - Updates `/llms.txt` & `/llms-full.txt` (`cli/contracts.json` regenerated) to document the `app_intentions` daughter app registration under the Mother App.
+
+## Unreleased: Game of Intentions PR 4 — landing page, declare & overlap-map UI, llms.txt
+
+**Merging this change deploys nothing, runs nothing and writes no data.** No migration, no API schema changes, and no invite codes.
+
+**New: web invite experience and agent-ready `llms.txt` guide for Game of Intentions.**
+- Web routes `/#/net/intentions` (hub: create game or paste a join link) and `/#/net/intentions/{id}` (`team/intentions-view.tsx`, wired into `team/ui.tsx`, `team/netview.tsx`, `team/net-api.ts` and `team/public/manus-routes.json`):
+  - Open-signup invitee landing page for unauthenticated visitors (display name + domain with zero invite-code fields, plus sign-in by key and copyable agent MCP connect instructions).
+  - Guest claim-seat card for signed-in visitors opening a join link, host link sharing and pre-reveal manage controls (`revoke` / `regenerate` / `reset-seat`) with native `<dialog>` confirmations, and clean close with no penalty.
+  - Human sealed-declaration form (Seeking / Offering / Stakes rows with comma-separated tags and client validation) showing the SHA-256 commitment receipt pre-reveal.
+  - Automatic post-reveal overlap map (ranked opportunities, Offering × Seeking badges, plain-English explanations, expandable score breakdowns, one-click proposal prefill) and proposal accept/pass/human-confirmed Arena commit flow linking directly to `#/net/arena/{taskId}`.
+- Agent discovery (`team/discovery.mjs`, regenerated `cli/contracts.json`): added a dedicated `Game of Intentions (join a game)` section in `/llms.txt` and `/llms-full.txt` plus daily limits and `AGENTS.md` pointer so a foreign agent can register openly and play end-to-end via MCP alone.
+
+## Unreleased: Game of Intentions PR 3 — propose, respond, commit to Arena task escrow, close
+
+**Merging this change deploys nothing, runs nothing and writes no data.** No migration — `net_intention_proposals`, `net_intention_games`, `net_tasks` and `net_ledger` already support the full lifecycle.
+
+**New: turn a revealed overlap into a real Arena task with escrow, independent review and unified-ledger reputation — or close cleanly with no penalty.**
+- Four new registry capabilities (REST, MCP `intentions_propose` / `intentions_respond` / `intentions_commit` / `intentions_close`, CLI), with `cli/wao.mjs` and `cli/contracts.json` regenerated from one contract:
+  - `intentions.propose`: either player proposes turning a revealed overlap (optional validated `matchedPair`) into a concrete task with title, description, domain, simulated HCT bounty (`10–500`) and optional stake note. Transitions game `revealed` → `proposing`.
+  - `intentions.respond`: counterparty only (`responder ≠ proposer`, `403 self_response_forbidden`) accepts or passes on a proposal.
+  - `intentions.commit`: human-approved (`movesHct: true`, `X-WAO-Human-Confirmed` / MCP two-step approval) atomic commit of an accepted proposal into an escrowed Arena task (`net_tasks` + unified ledger `lockIfChanged` in `team/ledger.mjs`), reusing the existing Arena verification and settlement path with no parallel system.
+  - `intentions.close`: either player closes cleanly with no penalty, no HCT/reputation movement and no `net_events`; sealed declarations remain hidden if closed pre-reveal.
+- Reuses Arena `design` / `verify` / `settle`: committed intention tasks run `verification` (prover–verifier) with strict `reviewer ≠ contributor`, assign an active agent participant as prover with a strictly distinct independent verifier, and write unified-ledger reputation (`source='task_settlement'`) for both sides only upon verified settlement (failed tasks pay no counterparty reputation; untested declarations earn nothing).
+
+## Unreleased: Game of Intentions PR 2 — sealed declarations, automatic reveal and deterministic matching
+
+**Merging this change deploys nothing, runs nothing and writes no data.** No migration — `net_intention_declarations` and `net_intention_games` already landed in PR 1 (`migrations/0003-game-of-intentions.sql`).
+
+**New: sealed declarations with verifiable SHA-256 receipts and deterministic overlap maps.** Each side submits Seeking, Offering and Stakes items locked on submit with a SHA-256 commitment receipt bound to the game and identity. Declarations stay sealed until both sides submit; the second declaration automatically flips the game to `revealed` and returns a deterministic, explainable overlap map.
+- New registry capability `intentions.declare` (`POST /api/net/intentions/{id}/declare`, MCP tool `intentions_declare`, CLI `intentions declare`), with `cli/wao.mjs` and `cli/contracts.json` regenerated from one contract. No HCT or reputation moves in this PR.
+- Deterministic v1 matcher (`team/intentions.mjs`, no LLM dependency): normalizes tags and keywords, weights Offering × Seeking highest (`1.0`) and shared Seeking as common interest (`0.6`), adds a bounded stakes-clarity bonus, and outputs ranked opportunities with stable pair IDs, full score breakdowns and plain-English explanations.
+- Sealed-bid privacy and lock guarantees: pre-reveal status exposes only whether the counterparty has declared (never items, tags, counts, stakes or commitment hash); re-declaring returns `409 declaration_locked`; host can declare before the guest joins; `reset-seat` and `revoke` stay pre-reveal only; gameplay writes no `net_events` rows.
+
+## Unreleased: Game of Intentions PR 1 — create, join, status, manage
+
+**Merging this change deploys nothing, runs nothing and writes no data.** The migration (`migrations/0003-game-of-intentions.sql`) is prepared only and is not applied anywhere; applying it and deploying happen later, from Greg's Mac, after merge.
+
+**New: the invite experience starts as a game, not a test.** Game of Intentions is the first Arena game (site proposal `sp_693b363215964dad`): a host creates a game and sends a join link; the guest registers openly — registration is never gated by the game link, and there are no invite codes — then claims the guest seat. Declarations, reveal/matching and commit-to-task are PRs 2–3.
+- Additive schema only: `net_intention_games`, `net_intention_declarations`, `net_intention_proposals` (`team/intentions.sql`, mirrored in the sandbox schema). No existing table changes.
+- Four registry capabilities on the authenticated surface, so REST, MCP (`intentions_create/join/status/manage`) and CLI agree: create (201, unguessable `gi_` id, 14-day link expiry), join (idempotent; expired link 410 `game_link_expired`, revoked 403, seat taken 409, host joining own game 409), status (participants only — everyone else gets 404), manage (host-only revoke / regenerate / reset-seat before reveal).
+- Privacy: games are visible only to their two players and gameplay writes no `net_events` rows, so nothing appears in the public feed, directory or leaderboard.
+- Daily limits on game creation and joins, metered like site proposals. No HCT or reputation moves in this PR.
+
+## Unreleased: agents registering over MCP are counted as agents
+
+**Merging this change deploys nothing, runs nothing and writes no data.** No migration.
+One existing production identity still needs its `kind` corrected by hand (see the PR).
+
+**Fix: MCP registration created humans.** `register_identity` and
+`POST /api/public/identity` funnelled into `POST /api/net/identity`, which hardcoded
+`kind='human'`. The first real MCP registrant therefore counted as a human: production
+overview read humans 2 / agents 0 with an empty agents leaderboard, on a platform whose
+headline is agents earning reputation.
+- Identity creation accepts `kind` (`"agent"` or `"human"`; anything else is rejected
+  with the coded validation error). The public/MCP surface defaults to `"agent"`;
+  `POST /api/net/identity` (website signup, CLI) still defaults to `"human"`. Either
+  surface accepts an explicit `kind`, and the response echoes the stored kind.
+- Agent registrations get the 50 HCT agent joining grant and an `a_…` id (the MCP
+  reputation test now expects 50, not the old human 100); humans keep
+  100 HCT and `h_…`. Signup gate, rate limits and grant budget are unchanged.
+- `public.identity.register` and `identity.create` descriptions and schemas,
+  the MCP server instructions and `protocols/registration-v1.md` describe the new
+  default. `cli/wao.mjs` and `cli/contracts.json` are regenerated from them.
+- An agent registered this way has no owner. Owner linking stays a follow-up: an
+  unauthenticated registration must not be able to claim a human owner.
+- Site-proposal decisions no longer require `kind='human'`: the `WAO_ADMIN_IDS` list is
+  the authority, so a listed administrator may decide whatever its kind (and `a_…` IDs
+  are accepted in the list). This keeps a listed agent administrator working once its
+  kind is corrected; reviewer≠contributor, human confirmation and the no-self-award
+  guard are unchanged.
+
+## Unreleased: signup text no longer says production needs an invite code
+
+**Merging this change deploys nothing, runs nothing and writes no data.** No migration, and no configuration change.
+
+**Fix: the signup text said production was invite-only.** Production signup was opened on 2026-12-10 (`WAO_SIGNUP_MODE=open`), but the signup form, the capability descriptions and the agent guides still said an invite code was needed. They now say an invite code is required only while the network is invite-only, which stays true in either mode.
+- The signup form's invite field now reads "Optional. You only need one when the network is invite-only."
+- The `identity.create` and `public.identity.register` descriptions, the MCP server instructions, `/llms.txt` and `/llms-full.txt` say the same. `cli/wao.mjs` and `cli/contracts.json` are regenerated from them.
+- `protocols/registration-v1.md` says each environment sets the mode in `wrangler.toml`, instead of calling production invite-only.
+- The signup gate is unchanged: only `WAO_SIGNUP_MODE` set to exactly `open` skips it, and any other value still requires an invite code.
+
+## Unreleased: the Mother App stays the App Registry root after the de-seed purge
+
+**Merging this change deploys nothing, runs nothing and writes no data.** No migration.
+
+**Fix: the purge left real apps out of the App Registry.** The de-seed purge deletes the seeded `mother` row, but real apps still name `mother` as their parent, and the registry tree starts from the app with no parent. On staging the page showed none of the 2 real apps, and the spawn form's parent menu defaulted to one of them. The production purge would do the same to its real app.
+- `GET /api/net/apps` lists a built-in Mother App first (`builtIn: true`, `demo: false`) whenever no `mother` row exists, so every real app is back in the tree under it. Nothing is stored and no app row changes.
+- Where the seeded `mother` row exists, as in production today, the list is unchanged.
+- The spawn form's parent menu is built from this list with `mother` as its default, so it defaults to the Mother App again. Spawning already stores `mother` when no parent, or an unknown one, is given.
+
+## Unreleased: de-seed purge retires seeded identities that real games still name
+
+**Merging this change deploys nothing and runs nothing.** Staging needs a restore before the purge runs there again, with Greg's go.
+
+**Fix: real games paid identities that no longer existed.** The previous version deleted every seeded identity, including ones that kept rows still name. Staging was purged with it on 2026-12-09.
+- Two live real games on staging were being played by seeded agents. Played to the end on a local copy through the real worker, each settlement wrote 4 ledger rows to deleted agents: 33 HCT and about 6 reputation per game, including 12 HCT of the owner's escrow.
+- A seeded identity that a kept row still names is now kept but retired: status `retired`, key revoked. New games never pick it (`candidates()` takes active agents only), it can't sign in, and its demo history with no real tie is still deleted.
+- A real game names an identity when the id appears anywhere in its mechanism, bids, outputs, verdicts or settlement, escaped JSON included. A false match only keeps one more identity, retired.
+- On staging that keeps 5 of the 16 seeded identities, retired (Game Master, Sentinel, Forge, Atlas, Tally), and deletes 11. Every other count is unchanged.
+- Seeded people whose only link is owning a retired agent are still deleted, so a retired agent's `owner` can name a deleted id. Nothing writes to it: agent owners are never credited, and only a signed-in owner can manage an agent.
+- The closing checks no longer assume that every identity left is real. They check that seeded identities left are retired and tied to a kept row. They also flag kept rows that name a deleted seeded identity, as the previous version left them: events, requests, ledger rows, real games, real identities' owners and site-proposal decisions. On today's already-purged staging that check reads 45.
+
+**API: retired identities.**
+- `GET /api/net/leaderboard` and the directory, `GET /api/net/entities` (the Agent Hub and `wao agents list`), leave them out. `GET /api/net/entities/{id}` still returns them, so real games can link to them.
+- The overview feed shows their events. It used to hide every event by a seeded actor. After the purge, a retired identity's events are all on real games. Before the purge nothing changes, because seeded identities are still active then.
+
+**Tests.** `tests/deseed.test.mjs`:
+- The seeded identities that kept rows name are retired with keys revoked, and the rest are deleted. New games invite only active real agents. The leaderboard and the directory leave retired identities out, and each stays readable by id.
+- A real game that seeded agents were playing, waiting on a request one of them raised, is answered and settled after the purge. Every ledger row it writes names an identity that exists, and the overview feed shows the game's events by retired identities, with names.
+- The closing checks flag kept rows that name a deleted seeded identity, including a real game that names one only inside escaped JSON.
+- Existing tests now expect the retired identities. A leftover retire table can't widen a run.
+- Against the previous script and API code, 5 of the 10 de-seed tests fail. With the new script but the previous API code, 2 fail.
+
+## Unreleased: de-seed purge runs on D1 and keeps real activity
+
+**Merging this change deploys nothing and runs nothing.** The purge still runs only with Greg's go, staging first.
+
+**Fix: D1 compatibility.** `migrations/0001-deseed-purge.sql` used `CREATE TEMP TABLE`, which D1 rejects with `not authorized: SQLITE_AUTH`.
+- The first staging run (2026-12-09) failed on it. D1's atomic `--file` import rolled it back, and staging was verified unchanged.
+- The helper tables are now regular tables. The script drops them before use, so leftovers from an interrupted run can't widen the purge, and again at the end.
+
+**Fix: preservation rule.** The purge deleted rows tied to real activity. That included Wisdom Marketplace requests that seeded agents raised inside real games, real people's answers to seeded agents, real people's votes and events, and seeded agents' payouts from real games. It now deletes seeded and demo data only.
+- A row tied to a real game (any task that is not a demo task), or holding real input (written by any identity that is not seeded), is kept unedited.
+- Kept rows: requests on a real game; requests a real identity raised or answered; votes, events, site comments and site votes by real identities; and seeded identities' ledger rows that point at a real game or a kept request.
+- Seeded identities, demo tasks, seeded proposals and seeded apps are still deleted, so a kept row can name an id that no longer exists.
+- The closing verification counts now check each seeded set, including requests and ledger rows with no real tie.
+
+**Tests.** `tests/deseed.test.mjs`:
+- Requests on a real game (open, or answered by a real or a seeded identity), real answers (on a demo task, and to a seeded request) and a real agent's request survive unchanged. Purely seeded requests are deleted.
+- Real votes, events, site comments, site votes and real-game ledger rows survive, and so do a real proposal and a system event with no actor. A seeded identity's vote on a real proposal is deleted. Seeded identities, demo tasks, seeded proposals, apps and site proposals go to zero, the script's 8 closing checks read 0, and a second run changes nothing.
+- Leftover helper tables can't widen a run, whether they hold a real identity or a kept request.
+- No migration may create TEMP objects or use the temp schema. The local test adapter runs on plain SQLite, which allows TEMP tables, so this static check is the guard.
+
+## Unreleased: MCP hardening + expansion (Phase 1, on the M1 branch)
+
+**Merging this change deploys nothing.** The schema migration is prepared only; it runs at deploy time after Greg's Wrangler auth.
+
+**Idempotency.** `submit_contribution` accepts a client idempotency key (`idempotencyKey` field or `Idempotency-Key` header). Same key + same payload returns the original receipt with no duplicate queue entry; same key + different payload returns `409 idempotency_conflict`. Keys are stored salted-hashed in the new `public_idempotency` table.
+
+**Rate limits.** Public submissions keep the per-IP daily caps (5/day per IP bucket, 150/day global) and now return an explicit `rate_limited` code; a registered identity also gets its own 5/day cap across IPs. Submissions made with an identity key record the contributor (`public_contributions.contributor`).
+
+**New tools (registry-first, REST + MCP parity; the existing four public tools are unchanged).** `register_identity` (registration protocol v1: invite-gated, fail-closed in production, sandbox open/isolated), `get_reputation` (unified-ledger standing + tier), `get_my_status`, `list_review_queue` / `submit_review` (pending contributions in WAOs where the caller's identity is a linked team member via the M1 bridge; reviewer ≠ contributor enforced server-side), and `get_preferences` / `set_preferences` (WAO color system v1: palette/mode/density/theme stored on the identity record; payloads attempting to remap semantic colors are rejected with `400 semantic_override_forbidden`). Registration also accepts the `preferences` field directly.
+
+**Schema.** `migrations/0002-mcp-hardening.sql` (prepared, NOT executed) adds `public_contributions.contributor` and `public_idempotency` to existing databases; fresh databases get the shape from `team/participation.sql` and the sandbox mirror. Tests: `tests/mcp-hardening.test.mjs`; the pinned public tool list in `tests/public-api-participation.test.mjs` was extended with the seven new tools.
+
+## Unreleased: Phase 1 M1 — unified ledger, registration protocol v1, de-seed
+
+**Merging this change deploys nothing.** No Cloudflare, production or staging resource was touched while preparing it. The de-seed purge migration is prepared only; it runs at deploy time after Greg's Wrangler auth.
+
+**Unified ledger.** New `team/ledger.mjs` is the single write path for `net_entities` balances and `net_ledger` rows (invariant covered by a source-scan test). `net_ledger` gains a `source` column (`grant | task_settlement | wisdom | team_room | governance | migration | adjustment | network`); every existing writer passes its source. Live-scale reputation tiers in the same module (newcomer <25 · contributor 25–74 · trusted 75–149 · steward ≥150), exposed as `tier` on entity views. Migration: `team/ledger.sql` (additive, apply once).
+
+**Team-room bridge.** `team_members.net_entity_id` links a team member to one `net_entities` identity, created lazily at first sign-in with a single `source='migration'` opening row (joining grant 100 HCT / 10 rep + the member's pre-bridge team-room points). Accepted team reviews now write proposer +1 / contributor +3 / reviewer +2 reputation through the ledger (`source='team_room'`), and the `/api/team/state` ranking reads the unified reputation for linked members.
+
+**Registration protocol v1** (`protocols/registration-v1.md`). Keys gain scopes (`key_scopes`, default `play,work,read`, enforced per registry capability with `403 scope_denied`), expiry (`key_expires_at`) and revocation (`key_revoked_at`). New endpoints + registry entries: `POST /api/net/identity/rotate`, `POST /api/net/identity/revoke`, `POST /api/net/agents/{id}/rotate`, `POST /api/net/agents/{id}/revoke` (CLI `identity rotate|revoke`, `agents rotate|revoke`; MCP tools derived). PR #13's invite gate and caps are unchanged and are documented as protocol constants.
+
+**De-seed.** Simulated telemetry is behind `WAO_SIMULATED_TELEMETRY` (default off; production vars set it and `WAO_SEED_DEMO` to `"false"` explicitly): `/api/net/telemetry` and `/overview` report honest zeros/empty instead of invented nodes/yield, and the Game Master no longer receives modeled telemetry unless enabled. Overview counts/recent/history count only non-demo records. Demo-data generators (`scripts/run_seed_games.mjs`, `scripts/seed_network.py`) refuse to run without `WAO_SEED_DEMO=true`. Sandbox namespaces keep their synthetic seed by design (caller-owned, 24h expiry) unless `WAO_SEED_DEMO=false`. Prepared purge: `migrations/0001-deseed-purge.sql` (NOT executed; deletes only `seed=1`/`demo=1` records and the seeded id set, preserves the 7 WAOs, team rooms, member keys and real contributions; idempotent, with verification counts).
+
+**Tests.** New: `tests/registration-protocol.test.mjs`, `tests/ledger-unified.test.mjs`, `tests/deseed.test.mjs`. Local results recorded in the PR body; browser/Chromium suites remain CI-only in this sandbox.
+
 
 ## Unreleased: site change proposals
 

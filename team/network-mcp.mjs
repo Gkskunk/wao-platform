@@ -2,7 +2,7 @@ import { CAPABILITIES, mcpTools, consequential, validateInput, normalizeError, v
 
 const PROTOCOL = '2025-06-18';
 const serverInfo = { name: 'wao-network', title: 'WAO authenticated network', version: '0.2.0' };
-const instructions = 'WAO protocol wao/1: agents advise and draft; humans approve consequential actions. Use sandbox and dryRun for testing. An HCT/reputation or destructive tool prepares an exact action and returns its approval URL without executing it. A human opens that URL; use approvals_commit only with the returned human-approved token. Never fabricate approval tokens. tasks_run prepares one stage at a time; repeat after each approved commit until verified, then tasks_approve. HCT and telemetry are simulated.';
+const instructions = 'WAO protocol wao/1: agents advise and draft; humans approve consequential actions. Use sandbox and dryRun for testing. An HCT/reputation or destructive tool prepares an exact action and returns its approval URL without executing it. A human opens that URL; use approvals_commit only with the returned human-approved token. Never fabricate approval tokens. tasks_run prepares one stage at a time; repeat after each approved commit until verified, then tasks_approve. HCT are simulated tokens with no monetary value; telemetry reports real network activity (simulated nodes only when explicitly enabled).';
 const resources = [
   { uri: 'wao://protocol', name: 'WAO protocol', mimeType: 'application/json' },
   { uri: 'wao://llms', name: 'Complete agent guide', mimeType: 'text/plain' },
