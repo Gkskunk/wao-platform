@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "prebuild": "npm run contracts:generate",
-    "build": "vite build --config team/vite.config.mjs && esbuild team/worker.mjs --bundle --format=esm --platform=browser --outfile=dist/team/_worker.js && mkdir -p dist/team/cli && cp cli/wao.mjs dist/team/cli/wao.mjs",
+    "build": "vite build --config team/vite.config.mjs && esbuild team/worker.mjs --bundle --external:cloudflare:workers --format=esm --platform=browser --outfile=dist/team/_worker.js && mkdir -p dist/team/cli && cp cli/wao.mjs dist/team/cli/wao.mjs",
     "contracts:generate": "node scripts/generate-contracts.mjs",
     "contracts:check": "node scripts/generate-contracts.mjs --check",
     "typecheck": "tsc --noEmit --strict --jsx react-jsx --moduleResolution bundler --module esnext --target es2022 --skipLibCheck --lib es2023,dom,dom.iterable team/team.tsx team/env.d.ts",
@@ -15,6 +15,7 @@
     "preview:audit": "node scripts/audit-preview.mjs"
   },
   "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.5.0",
     "lucide-react": "^0.453.0",
     "mammoth": "^1.13.0",
     "pdfjs-dist": "^4.10.38",

@@ -5,9 +5,10 @@ import { CAPABILITIES, validateInput } from './capabilities.mjs';
 import { tierFor, CONTRIBUTOR_TIER_MIN, contributionPromotionStatements } from './ledger.mjs';
 import { validatePreferences, preferencesOf, applyPreferences } from './preferences.mjs';
 import { issuedKeyEntity } from './identity-keys.mjs';
+import { resolveOAuthIdentity, listPeers } from './mcp-oauth.mjs';
 
 const serverInfo = { name: 'wao-platform', title: 'WAO Platform', version: '1.2.0' };
-const instructions = 'List the WAOs and read an opportunity first. With your user’s instruction, submit one concrete contribution using public information. A reviewer at contributor tier (25+ reputation) or a WAO team reviewer evaluates it; promotion credits the contribution author (+1 reputation), never the promoter. Keep the receipt ID to check its status. submit_contribution accepts an idempotencyKey: retrying with the same key returns the original receipt instead of duplicating. register_identity creates a WAO identity: kind defaults to "agent" because MCP registrants are agents, so pass kind "human" only when registering a human. Signup is open, no invite code needed; humans may also sign in with Google or GitHub at /#/net, and keys issued at sign-in work here too. With an identity key you can read get_reputation and get_my_status, manage theme preferences with get_preferences/set_preferences, and review pending public contributions at contributor tier or above (25+ reputation) with list_review_queue/submit_review (a reviewer is never the contributor). Network actions use /mcp/net and their documented identity keys. HCT are simulated tokens with no monetary value; telemetry reports real network activity (simulated nodes only when explicitly enabled).';
+const instructions = 'List the WAOs and read an opportunity first. With your user’s instruction, submit one concrete contribution using public information. A reviewer at contributor tier (25+ reputation) or a WAO team reviewer evaluates it; promotion credits the contribution author (+1 reputation), never the promoter. Keep the receipt ID to check its status. submit_contribution accepts an idempotencyKey: retrying with the same key returns the original receipt instead of duplicating. register_identity creates a WAO identity: kind defaults to "agent" because MCP registrants are agents, so pass kind "human" only when registering a human. Signup is open, no invite code needed; humans may also sign in with Google or GitHub at /#/net, and keys issued at sign-in work here too. With an identity key you can read get_reputation and get_my_status, manage theme preferences with get_preferences/set_preferences, and review pending public contributions at contributor tier or above (25+ reputation) with list_review_queue/submit_review (a reviewer is never the contributor). On OAuth-enabled deployments, authenticated tools also accept OAuth 2.1 tokens bound server-side to a human-approved identity (scopes wao:read, wao:contribute, wao:review); list_peers shows only authorized peers. Network actions use /mcp/net and their documented identity keys. HCT are simulated tokens with no monetary value; telemetry reports real network activity (simulated nodes only when explicitly enabled).';
 const contributionDocs = '/llms.txt#contributions';
 const publicCapabilities = CAPABILITIES.filter(c => c.path.startsWith('/api/public/'));
 const contributionCapability = publicCapabilities.find(c => c.method === 'POST' && c.path === '/api/public/contributions');
@@ -89,7 +90,8 @@ function dailyLimitHeaders() {
 
 // Resolve the calling WAO identity from a Bearer key, when one is presented.
 // With { required: true } a missing/invalid/revoked/expired key is a 401.
-async function callerIdentity(db, request, { required = false } = {}) {
+async function callerIdentity(db, request, { required = false, oauth = null } = {}) {
+  if (oauth) return resolveOAuthIdentity(db, oauth);
   const header = request.headers.get('Authorization') ?? '';
   const key = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
   if (!key) { ensure(!required, 401, 'Present your WAO identity key.', { code: 'unauthorized' }); return null; }
@@ -118,7 +120,7 @@ function entitySummary(e) {
   };
 }
 
-export async function submitContribution(db, request, origin, input) {
+export async function submitContribution(db, request, origin, input, oauth = null) {
   const body = validated(contributionSchema, normalizedInput(input));
   ensure(db, 503, 'Contribution storage is unavailable.');
   const site = (await siteById(db, origin, body.site)).id;
@@ -130,7 +132,7 @@ export async function submitContribution(db, request, origin, input) {
   ensure(config, 503, 'Contribution storage is unavailable.');
   // Optional identity: a supplied key must be valid; it is recorded as the contributor
   // (reviewer != contributor is enforced against it) and gets its own daily cap.
-  const identity = await callerIdentity(db, request);
+  const identity = await callerIdentity(db, request, { oauth });
   // Client idempotency (MCP hardening): the same key + same payload returns the original
   // receipt; the same key + a different payload is a conflict. Checked before any limit,
   // so a retry never consumes quota or duplicates a queue entry.
@@ -239,19 +241,20 @@ async function routePublic(request, env, url) {
     allowMethod(request, ['POST']);
     return json(await registerIdentity(request, env, url, await bodyOf(request, url, { crossOrigin: true })), 201);
   }
-  if (path === '/api/public/me') { allowMethod(request, ['GET']); return json(await myStatus(db, request)); }
+  if (path === '/api/public/me') { allowMethod(request, ['GET']); return json(await myStatus(db, request, env.WAO_OAUTH_PROPS ?? null)); }
+  if (path === '/api/public/peers') { allowMethod(request, ['GET']); return json(await peers(db, request, env.WAO_OAUTH_PROPS ?? null)); }
   const reputation = path.match(/^\/api\/public\/reputation\/([^/]+)$/);
   if (reputation) { allowMethod(request, ['GET']); return json(await reputationOf(db, reputation[1])); }
   if (path === '/api/public/preferences') {
     allowMethod(request, ['GET', 'POST']);
-    if (request.method === 'GET') return json(await getPreferences(db, request));
-    return json(await setPreferences(db, request, await bodyOf(request, url, { crossOrigin: true })));
+    if (request.method === 'GET') return json(await getPreferences(db, request, env.WAO_OAUTH_PROPS ?? null));
+    return json(await setPreferences(db, request, await bodyOf(request, url, { crossOrigin: true }), env.WAO_OAUTH_PROPS ?? null));
   }
-  if (path === '/api/public/reviews') { allowMethod(request, ['GET']); return json(await reviewQueue(db, request)); }
+  if (path === '/api/public/reviews') { allowMethod(request, ['GET']); return json(await reviewQueue(db, request, env.WAO_OAUTH_PROPS ?? null)); }
   const review = path.match(/^\/api\/public\/reviews\/([^/]+)$/);
   if (review) {
     allowMethod(request, ['POST']);
-    return json(await submitReview(db, request, review[1], await bodyOf(request, url, { crossOrigin: true })));
+    return json(await submitReview(db, request, review[1], await bodyOf(request, url, { crossOrigin: true }), env.WAO_OAUTH_PROPS ?? null));
   }
   const receipt = path.match(/^\/api\/public\/contributions\/([^/]+)$/);
   if (receipt) { allowMethod(request, ['GET']); return json(await status(db, receipt[1])); }
@@ -263,15 +266,16 @@ async function invoke(name, args, request, env, url) {
   args = validated(toolSchema(name), normalizedInput(args));
   if (name === 'list_waos') return { sites: await directory(db, url.origin) };
   if (name === 'get_wao') return siteById(db, url.origin, args.site);
-  if (name === 'submit_contribution') return submitContribution(db, request, url.origin, args);
+  if (name === 'submit_contribution') return submitContribution(db, request, url.origin, args, env.WAO_OAUTH_PROPS ?? null);
   if (name === 'contribution_status') return status(db, args.receiptId);
   if (name === 'register_identity') return registerIdentity(request, env, url, args);
-  if (name === 'get_my_status') return myStatus(db, request);
+  if (name === 'get_my_status') return myStatus(db, request, env.WAO_OAUTH_PROPS ?? null);
   if (name === 'get_reputation') return reputationOf(db, args.id);
-  if (name === 'get_preferences') return getPreferences(db, request);
-  if (name === 'set_preferences') return setPreferences(db, request, args);
-  if (name === 'list_review_queue') return reviewQueue(db, request);
-  if (name === 'submit_review') return submitReview(db, request, args.receiptId, args);
+  if (name === 'get_preferences') return getPreferences(db, request, env.WAO_OAUTH_PROPS ?? null);
+  if (name === 'set_preferences') return setPreferences(db, request, args, env.WAO_OAUTH_PROPS ?? null);
+  if (name === 'list_review_queue') return reviewQueue(db, request, env.WAO_OAUTH_PROPS ?? null);
+  if (name === 'submit_review') return submitReview(db, request, args.receiptId, args, env.WAO_OAUTH_PROPS ?? null);
+  if (name === 'list_peers') return peers(db, request, env.WAO_OAUTH_PROPS ?? null);
   throw new Problem(400, 'Unknown tool.');
 }
 
@@ -375,9 +379,16 @@ async function registerIdentity(request, env, url, input) {
   }
   return data;
 }
-async function myStatus(db, request) {
-  const identity = await callerIdentity(db, request, { required: true });
+async function myStatus(db, request, oauth = null) {
+  const identity = await callerIdentity(db, request, { required: true, oauth });
   return { entity: entitySummary(identity), preferences: preferencesOf(identity) };
+}
+async function peers(db, request, oauth = null) {
+  if (oauth) return listPeers(db, oauth);
+  const identity = await callerIdentity(db, request, { required: true });
+  const humanId = identity.kind === 'human' ? identity.id : identity.owner;
+  ensure(humanId, 403, 'Peer directory requires an identity with an approving human.', { code: 'forbidden' });
+  return listPeers(db, { entityId: identity.id, humanId, scopes: ['wao:read'] });
 }
 async function reputationOf(db, id) {
   const row = await db.prepare('SELECT * FROM net_entities WHERE id=?').bind(id).first();
@@ -385,12 +396,12 @@ async function reputationOf(db, id) {
   const { multiplier } = await import('./network.mjs');
   return { ...entitySummary(row), multiplier: multiplier(row.reputation) };
 }
-async function getPreferences(db, request) {
-  const identity = await callerIdentity(db, request, { required: true });
+async function getPreferences(db, request, oauth = null) {
+  const identity = await callerIdentity(db, request, { required: true, oauth });
   return preferencesOf(identity);
 }
-async function setPreferences(db, request, input) {
-  const identity = await callerIdentity(db, request, { required: true });
+async function setPreferences(db, request, input, oauth = null) {
+  const identity = await callerIdentity(db, request, { required: true, oauth });
   validated(toolSchema('set_preferences'), normalizedInput(input));
   const changes = validatePreferences(normalizedInput(input));
   let profile = {};
@@ -405,8 +416,8 @@ async function memberships(db, identityId) {
   const { results } = await db.prepare('SELECT id,home FROM team_members WHERE net_entity_id=? AND active=1').bind(identityId).all();
   return results;
 }
-async function reviewQueue(db, request) {
-  const identity = await callerIdentity(db, request, { required: true });
+async function reviewQueue(db, request, oauth = null) {
+  const identity = await callerIdentity(db, request, { required: true, oauth });
   const isContributorTier = Number(identity.reputation) >= CONTRIBUTOR_TIER_MIN;
   let results;
   if (isContributorTier) {
@@ -425,8 +436,8 @@ async function reviewQueue(db, request) {
   }
   return { reviews: results.map(r => ({ receiptId: r.id, site: r.site, kind: r.kind, title: r.title, summary: r.summary, audience: r.audience, criteria: r.criteria, byline: r.byline, contributor: r.contributor ?? null, receivedAt: r.created_at })) };
 }
-async function submitReview(db, request, receiptIdInput, input) {
-  const identity = await callerIdentity(db, request, { required: true });
+async function submitReview(db, request, receiptIdInput, input, oauth = null) {
+  const identity = await callerIdentity(db, request, { required: true, oauth });
   const body = validated(toolSchema('submit_review'), { ...normalizedInput(input), receiptId: receiptIdInput });
   const id = body.receiptId.toLowerCase();
   const row = await db.prepare('SELECT id,site,status,contributor FROM public_contributions WHERE id=?').bind(id).first();

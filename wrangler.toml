@@ -48,8 +48,22 @@ WAO_SIGNUP_MODE = "open"
 binding = "TEAM_DB"
 database_id = "b382c535-76d7-4fc5-92ae-4ff1896a366d"
 
+# MCP OAuth 2.1 (staging-first, docs/mcp-oauth-staging.md). Preview only:
+# production has no WAO_MCP_OAUTH var and no OAUTH_KV binding, so production
+# behavior is unchanged. Greg must create the preview KV namespace and
+# replace the placeholder id below before a preview deploy can serve OAuth:
+#   npx wrangler kv namespace create OAUTH_KV --preview
+# global_fetch_strictly_public enables Client ID Metadata Documents (CIMD).
+[env.preview]
+compatibility_flags = ["global_fetch_strictly_public"]
+
+[[env.preview.kv_namespaces]]
+binding = "OAUTH_KV"
+id = "REPLACE_WITH_PREVIEW_OAUTH_KV_NAMESPACE_ID"
+
 [env.preview.vars]
 WAO_SIGNUP_MODE = "open"
+WAO_MCP_OAUTH = "on"
 
 # Production. The code reads the database exclusively as env.TEAM_DB.
 # database_id is the production database identified in docs/preview-sandbox.md
