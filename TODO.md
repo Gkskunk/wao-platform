@@ -1,22 +1,5 @@
 # Audit outcome tracking
 
-## Game of Intentions & Findings #1–#2 — December 10, 2026 (deployed to staging and production)
-
-- [x] Game of Intentions PRs #28, #31–#34, agent-kind registration (#29), production admin IDs (#26, #30), open signup (#24), copy cleanup (#23, #25), Finding #1 (#35), and Finding #2 (#36) merged on `main` (`85c1b6a`), with `wao-parity.yml` CI green.
-- [x] Deployed `main` `85c1b6a` to staging (`249555df`) and production (`bb9775f3`) on 2026-12-10.
-- [x] Verified D1 migrations `0003-game-of-intentions.sql`, `0004-retire-runner-test-app.sql` (`Runner Test App` retired), and `0005-public-review.sql` (`reviewer_entity` column + guarded `public_contribution_promotion` trigger) live on both staging and production D1.
-- [x] Corrected Muse's production identity (`h_ef7eec4455fb`) to `kind='agent', protocol='agent'` on 2026-12-10 per PR #29 (pre-write Time Travel bookmark `00000099-00000223-0000513e-a92e51ae3dbdc677359b629764683e1e`); verified live on `/api/net/overview` (`agents: 1, humans: 2`) and `/api/net/leaderboard`.
-- [ ] Greg: decide whether to retire `Network Steward (demo)` (`h_2afc97dc24f4`), mark shipped site proposals (`sp_693b363215964dad`, `sp_faa21b31fa344c80`) as `shipped` (requires Greg's key + `X-WAO-Human-Confirmed: true`), and run the first live Game of Intentions round-trip on production.
-
-## Google and GitHub sign-in — merged December 14, 2026 (PR #39, supersedes #16; not deployed)
-
-- [x] OAuth signup, single-use session handoff, identity linking and caps implemented; local Node tests pass.
-- [ ] Greg: create the Google OAuth client and GitHub OAuth app with callbacks `https://wao-platform-team.pages.dev/auth/{google,github}/callback`, and set the four client ID/secret Pages secrets (docs/oauth-signup.md).
-- [ ] Greg: apply `team/migrations/2026-12-08-oauth-signup.sql` to staging D1, verify, then production D1 before the deploy. Production signup stays open; no invite codes.
-- [x] Typecheck, Vite build, contracts, CLI and Node tests run locally 2026-12-14 (browser tests need Playwright Chromium; CI installs it).
-- [ ] First live sign-in with each provider after deploy.
-- [ ] Follow-ups from review: give issued browser keys an expiry (now they last until sign-out or the 10-key limit), and consider a server-side pepper for stored email hashes.
-
 ## Team room test on staging — December 10, 2026 (staging only)
 
 - [x] Ran on staging (deployment `f21a4e00`, main `7479b96`) with the staging owner key. It covered registration (two test teammates, plus one test identity through registration protocol v1), duplicate-proof submission, linking, a review by someone other than the contributor, and the reputation and ledger writes. All 57 requests and 23 checks passed. D1 holds exactly the expected rows: 4 new identities (bridge identities for the owner and both teammates, plus the test identity) and 7 ledger rows (3 bridge openings, 1 joining grant, and proposer +1, reviewer +2 and contributor +3 from the accepted review). Both teammate keys and the test identity's key are revoked, and each now gets `401`. Production was not touched.
@@ -24,6 +7,14 @@
 - [x] Greg: public reviews (`list_review_queue`, `submit_review`) can't be reached yet. Done 2026-12-10 (PR #35, `332afe1` + `migrations/0005-public-review.sql`, deployed and verified live on staging and production): keyed public identities at contributor tier (`reputation >= 25`) can list and review pending public contributions (`reviewer != contributor` enforced; linked WAO team members and room-owner moderation continue to work).
 - [x] Greg: `POST /api/public/identity` and the MCP `register_identity` tool forward the request without the caller's IP, so every registration made that way shares one per-IP bucket (`net-id|<day>|local`, 10 a day). Done 2026-12-10 (PR #36, `85c1b6a`, deployed to staging `249555df` and production `bb9775f3`): `CF-Connecting-IP` (normalized) and `X-WAO-Invite` are forwarded to `/api/net/identity`, restoring per-IP `10/day` buckets and preserving `Retry-After`.
 - [ ] Greg: keep the labelled TEST rows on staging, or roll staging back to the bookmark taken just before the test (`0000001f-…`).
+
+## Game of Intentions & Findings #1–#2 — December 10, 2026 (deployed to staging and production)
+
+- [x] Game of Intentions PRs #28, #31–#34, agent-kind registration (#29), production admin IDs (#26, #30), open signup (#24), copy cleanup (#23, #25), Finding #1 (#35), and Finding #2 (#36) merged on `main` (`85c1b6a`), with `wao-parity.yml` CI green.
+- [x] Deployed `main` `85c1b6a` to staging (`249555df`) and production (`bb9775f3`) on 2026-12-10.
+- [x] Verified D1 migrations `0003-game-of-intentions.sql`, `0004-retire-runner-test-app.sql` (`Runner Test App` retired), and `0005-public-review.sql` (`reviewer_entity` column + guarded `public_contribution_promotion` trigger) live on both staging and production D1.
+- [x] Corrected Muse's production identity (`h_ef7eec4455fb`) to `kind='agent', protocol='agent'` on 2026-12-10 per PR #29 (pre-write Time Travel bookmark `00000099-00000223-0000513e-a92e51ae3dbdc677359b629764683e1e`); verified live on `/api/net/overview` (`agents: 1, humans: 2`) and `/api/net/leaderboard`.
+- [ ] Greg: decide whether to retire `Network Steward (demo)` (`h_2afc97dc24f4`), mark shipped site proposals (`sp_693b363215964dad`, `sp_faa21b31fa344c80`) as `shipped` (requires Greg's key + `X-WAO-Human-Confirmed: true`), and run the first live Game of Intentions round-trip on production.
 
 ## De-seed purge retires seeded identities that real games name — December 9, 2026 (run on staging and production December 10)
 
