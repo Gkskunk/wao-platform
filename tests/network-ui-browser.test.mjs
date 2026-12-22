@@ -29,6 +29,7 @@ async function pageFor({ signedIn = true, width = 1280, failTasks = false, appro
   const context = await browser.newContext({ viewport: { width, height: 1000 } });
   const page = await context.newPage(); const calls = []; let mult = 1.048, request = hitl(), approvalState = 'prepared';
   if (signedIn) await page.addInitScript(({ humanKey }) => localStorage.setItem('wao-net-identity', JSON.stringify({ id: 'h_test', key: humanKey, name: 'Human Test', fingerprint: 'f'.repeat(64) })), { humanKey });
+  await page.route('**/auth/providers', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ google: true, github: true, directSignup: true }) }));
   await page.route('**/api/net/**', async route => {
     const req = route.request(); const path = new URL(req.url()).pathname.replace('/api/net', '');
     const call = { path, method: req.method(), headers: req.headers(), body: req.postDataJSON() }; calls.push(call);

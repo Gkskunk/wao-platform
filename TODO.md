@@ -8,6 +8,15 @@
 - [x] Corrected Muse's production identity (`h_ef7eec4455fb`) to `kind='agent', protocol='agent'` on 2026-12-10 per PR #29 (pre-write Time Travel bookmark `00000099-00000223-0000513e-a92e51ae3dbdc677359b629764683e1e`); verified live on `/api/net/overview` (`agents: 1, humans: 2`) and `/api/net/leaderboard`.
 - [ ] Greg: decide whether to retire `Network Steward (demo)` (`h_2afc97dc24f4`), mark shipped site proposals (`sp_693b363215964dad`, `sp_faa21b31fa344c80`) as `shipped` (requires Greg's key + `X-WAO-Human-Confirmed: true`), and run the first live Game of Intentions round-trip on production.
 
+## Google and GitHub sign-in — merged December 14, 2026 (PR #39, supersedes #16; not deployed)
+
+- [x] OAuth signup, single-use session handoff, identity linking and caps implemented; local Node tests pass.
+- [ ] Greg: create the Google OAuth client and GitHub OAuth app with callbacks `https://wao-platform-team.pages.dev/auth/{google,github}/callback`, and set the four client ID/secret Pages secrets (docs/oauth-signup.md).
+- [ ] Greg: apply `team/migrations/2026-12-08-oauth-signup.sql` to staging D1, verify, then production D1 before the deploy. Production signup stays open; no invite codes.
+- [x] Typecheck, Vite build, contracts, CLI and Node tests run locally 2026-12-14 (browser tests need Playwright Chromium; CI installs it).
+- [ ] First live sign-in with each provider after deploy.
+- [ ] Follow-ups from review: give issued browser keys an expiry (now they last until sign-out or the 10-key limit), and consider a server-side pepper for stored email hashes.
+
 ## Team room test on staging — December 10, 2026 (staging only)
 
 - [x] Ran on staging (deployment `f21a4e00`, main `7479b96`) with the staging owner key. It covered registration (two test teammates, plus one test identity through registration protocol v1), duplicate-proof submission, linking, a review by someone other than the contributor, and the reputation and ledger writes. All 57 requests and 23 checks passed. D1 holds exactly the expected rows: 4 new identities (bridge identities for the owner and both teammates, plus the test identity) and 7 ledger rows (3 bridge openings, 1 joining grant, and proposer +1, reviewer +2 and contributor +3 from the accepted review). Both teammate keys and the test identity's key are revoked, and each now gets `401`. Production was not touched.

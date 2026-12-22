@@ -19,7 +19,9 @@
 # generated config on a separate project (see docs/preview-sandbox.md).
 #
 # Identity signup: production is open (WAO_SIGNUP_MODE = "open"), so anyone can create an
-# identity without an invite code. The daily identity and joining-grant caps in
+# identity without an invite code, ever. Google/GitHub sign-in (team/oauth.mjs) is offered
+# once GOOGLE_CLIENT_ID/SECRET and GITHUB_CLIENT_ID/SECRET are set as encrypted Pages
+# secrets (docs/oauth-signup.md); a provider without secrets is simply not offered. The daily identity and joining-grant caps in
 # team/network.mjs still apply. To make production invite-only again, set
 # WAO_SIGNUP_MODE = "invite" below and redeploy. Invite mode also needs
 # WAO_INVITE_CODE_HASHES (SHA-256 hex of each invite code, comma-separated) as an

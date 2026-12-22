@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — Google and GitHub sign-in alongside open signup
+
+**Merging this change deploys nothing.** No Cloudflare, production or staging resource was touched while preparing it.
+
+- New `team/oauth.mjs`: `GET /auth/providers`, `GET /auth/{google|github}/start`, `GET /auth/{google|github}/callback`, `POST /auth/session` and `POST /auth/sign-out`. Authorization code flow with state, PKCE S256 and a Google OpenID nonce; a single-use, 10-minute `__Host-wao-oauth` cookie (Secure, HttpOnly, SameSite=Lax) holds only a random handle. Google requires `email_verified`; GitHub requires a verified email.
+- One human identity per verified provider account. A second provider account with an email that already belongs to an identity is refused (`email_in_use_*`), never linked silently. Only an email SHA-256 is stored. Nothing is created at the callback: a new person confirms a name and domain first, and the identity then passes the existing daily identity caps and HCT grant budget. Handoffs are claimed atomically with `DELETE … RETURNING`.
+- Each sign-in issues a new browser bearer key (`net_identity_keys`, hash only, newest 10 kept), accepted on every authenticated route, including the safety layer (dry-run, approvals); sign-out revokes the browser's key. The issued-key lookup fails closed on sandbox and pre-migration databases.
+- Production `WAO_SIGNUP_MODE` stays `open` (no invite codes, ever): direct identity creation and MCP agent registration keep working, and Google/GitHub sign-in is an additional way in once provider secrets are set. Optional `oauth` mode refuses anonymous creation with no invite-code fallback.
+- UI: no invite code field. The signup dialog offers Continue with Google and Continue with GitHub (only providers with secrets are shown, never in sandbox runs); a Finish joining step appears when needed; the direct Create identity button remains for open signup and sandbox runs.
+- Schema: three additive tables in `team/network.sql`, also in `team/migrations/2026-12-08-oauth-signup.sql` for production. Registry, generated CLI/contracts and `llms-full.txt` text updated. Setup steps in `docs/oauth-signup.md`. Regressions in `tests/oauth-signup.test.mjs`. Independent reviews found issues across two rounds; fixes are covered in tests/oauth-signup.test.mjs.
 ## Unreleased: Preserve caller IP on public & MCP identity registration (Finding #2)
 
 **Merging this change deploys nothing, runs nothing and writes no data.** No schema migrations and no invite codes; signup stays open (`WAO_SIGNUP_MODE = "open"`).
