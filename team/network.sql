@@ -171,8 +171,11 @@ CREATE TABLE IF NOT EXISTS mcp_identity_grants (
   entity_id TEXT NOT NULL,
   scope_ceiling TEXT NOT NULL,
   approved_at TEXT NOT NULL,
-  revoked_at TEXT
+  revoked_at TEXT,
+  binding TEXT NOT NULL DEFAULT 'explicit' CHECK (binding IN ('explicit', 'self', 'owned'))
 );
+CREATE UNIQUE INDEX IF NOT EXISTS mcp_identity_grants_active
+  ON mcp_identity_grants(human_id, entity_id) WHERE revoked_at IS NULL;
 CREATE INDEX IF NOT EXISTS mcp_identity_grants_human ON mcp_identity_grants(human_id, entity_id);
 CREATE INDEX IF NOT EXISTS mcp_identity_grants_entity ON mcp_identity_grants(entity_id);
 

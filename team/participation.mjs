@@ -388,7 +388,8 @@ async function peers(db, request, oauth = null) {
   const identity = await callerIdentity(db, request, { required: true });
   const humanId = identity.kind === 'human' ? identity.id : identity.owner;
   ensure(humanId, 403, 'Peer directory requires an identity with an approving human.', { code: 'forbidden' });
-  return listPeers(db, { entityId: identity.id, humanId, scopes: ['wao:read'] });
+  // Legacy key already authenticated the caller; no OAuth binding row applies.
+  return listPeers(db, { entityId: identity.id, humanId, scopes: ['wao:read'] }, identity);
 }
 async function reputationOf(db, id) {
   const row = await db.prepare('SELECT * FROM net_entities WHERE id=?').bind(id).first();

@@ -5,6 +5,7 @@ import { publicParticipation } from '../team/participation.mjs';
 import {
   TOOL_SCOPES, bindableIdentities, resolveOAuthIdentity, listPeers,
   oauthChallenge, insufficientScope, mcpOAuthIntercept, issueHumanSession, humanFromSession,
+  revokeBinding, scopeForTool, endHumanSession, OWNED_CEILING,
 } from '../team/mcp-oauth.mjs';
 
 // WAO MCP OAuth staging acceptance tests (synthetic data only).
@@ -20,7 +21,8 @@ const PEER = 'a_peertest0001';
 const OUTSIDER = 'a_outsidertest1';
 const REVIEWER = 'a_reviewertest';
 const REVIEWER_HUMAN = 'h_reviewer0001';
-const dotProps = { entityId: DOT, humanId: HUMAN, scopes: ['wao:read', 'wao:contribute', 'offline_access'] };
+const dotProps = { entityId: DOT, humanId: HUMAN, grantId: 'grant-dot', scopes: ['wao:read', 'wao:contribute', 'offline_access'] };
+const reviewerProps = { entityId: REVIEWER, humanId: REVIEWER_HUMAN, grantId: 'grant-reviewer', scopes: ['wao:read', 'wao:review'] };
 
 async function fixture(t) {
   const db = createD1(); await seedD1(db, { demoSeed: false }); t.after(() => db.close());
@@ -35,6 +37,8 @@ async function fixture(t) {
   await insert(REVIEWER, 'agent', 'Reviewer Agent', REVIEWER_HUMAN, 30);
   await db.prepare(`INSERT INTO mcp_identity_grants(id,human_id,entity_id,scope_ceiling,approved_at)
     VALUES('grant-dot',?,?,'wao:read wao:contribute offline_access','2026-12-22T00:00:00Z')`).bind(HUMAN, DOT).run();
+  await db.prepare(`INSERT INTO mcp_identity_grants(id,human_id,entity_id,scope_ceiling,approved_at,binding)
+    VALUES('grant-reviewer',?,?,'wao:read wao:review','2026-12-22T00:00:00Z','owned')`).bind(REVIEWER_HUMAN, REVIEWER).run();
   const env = { TEAM_DB: db, WAO_SIGNUP_MODE: 'open', WAO_MCP_OAUTH: 'on' };
   const tool = async (name, args, props) => {
     const request = new Request('https://staging.example/mcp', {
@@ -68,22 +72,21 @@ test('acceptance 2: revoked grant, scope-ceiling breach, and unbound identity ar
     error => error.status === 403 && error.code === 'insufficient_scope');
   // Unbound identity (outsider not owned/granted by Greg).
   await assert.rejects(
-    resolveOAuthIdentity(db, { entityId: OUTSIDER, humanId: HUMAN, scopes: ['wao:read'] }),
+    resolveOAuthIdentity(db, { entityId: OUTSIDER, humanId: HUMAN, grantId: 'grant-outsider', scopes: ['wao:read'] }),
     error => error.status === 401);
-  // Revoked grant kills access even with an unexpired token. (Dot is also
-  // owned by HUMAN in this fixture, so use a grant-only binding to prove it.)
+  // Revoked grant kills access even with an unexpired token (grant-only binding).
   await db.prepare(`INSERT INTO mcp_identity_grants(id,human_id,entity_id,scope_ceiling,approved_at)
     VALUES('grant-outsider',?,?,'wao:read','2026-12-22T00:00:00Z')`).bind(HUMAN, OUTSIDER).run();
-  const bound = await resolveOAuthIdentity(db, { entityId: OUTSIDER, humanId: HUMAN, scopes: ['wao:read'] });
+  const bound = await resolveOAuthIdentity(db, { entityId: OUTSIDER, humanId: HUMAN, grantId: 'grant-outsider', scopes: ['wao:read'] });
   assert.equal(bound.id, OUTSIDER);
   await db.prepare("UPDATE mcp_identity_grants SET revoked_at='2026-12-22T01:00:00Z' WHERE id='grant-outsider'").run();
   await assert.rejects(
-    resolveOAuthIdentity(db, { entityId: OUTSIDER, humanId: HUMAN, scopes: ['wao:read'] }),
+    resolveOAuthIdentity(db, { entityId: OUTSIDER, humanId: HUMAN, grantId: 'grant-outsider', scopes: ['wao:read'] }),
     error => error.status === 401);
   // Retired entity denied.
   await db.prepare("UPDATE net_entities SET status='retired' WHERE id=?").bind(PEER).run();
   await assert.rejects(
-    resolveOAuthIdentity(db, { entityId: PEER, humanId: HUMAN, scopes: ['wao:read'] }),
+    resolveOAuthIdentity(db, { entityId: PEER, humanId: HUMAN, grantId: 'grant-peer', scopes: ['wao:read'] }),
     error => error.status === 401);
   // 401 discovery challenge + 403 insufficient_scope challenge shapes.
   const challenge = oauthChallenge('https://staging.example', 'wao:read');
@@ -156,7 +159,6 @@ test('acceptance 4+5: synthetic cross-agent task, independent reviewer, idempote
   const selfReview = await tool('submit_review', { receiptId: first.value.receiptId, decision: 'promoted' }, dotProps);
   assert.equal(selfReview.ok, false);
   // Independent eligible reviewer (30 reputation) promotes: human acceptance gate.
-  const reviewerProps = { entityId: REVIEWER, humanId: REVIEWER_HUMAN, scopes: ['wao:read', 'wao:review'] };
   const queue = await tool('list_review_queue', {}, reviewerProps);
   assert.ok(queue.value.reviews.some(r => r.receiptId === first.value.receiptId));
   const promoted = await tool('submit_review', { receiptId: first.value.receiptId, decision: 'promoted' }, reviewerProps);
@@ -182,4 +184,117 @@ test('human session cookie round-trips and fails closed without the table', asyn
   assert.equal(human.id, HUMAN);
   const anonymous = await humanFromSession(db, new Request('https://staging.example/authorize'));
   assert.equal(anonymous, null);
+});
+
+// ---------- review-fix regression tests (Claude Duet, 2026-12-26) ----------
+
+test('review fix 1: revoking an owned entity grant revokes access and never widens scope', async t => {
+  const { db } = await fixture(t);
+  // Dot is owned by HUMAN and also has grant-dot (read+contribute). Review was never allowed.
+  await assert.rejects(resolveOAuthIdentity(db, { ...dotProps, scopes: ['wao:read', 'wao:review'] }),
+    error => error.status === 403);
+  assert.equal((await resolveOAuthIdentity(db, dotProps)).id, DOT);
+  await revokeBinding(db, 'grant-dot');
+  // Ownership does not resurrect a revoked binding.
+  await assert.rejects(resolveOAuthIdentity(db, dotProps), error => error.status === 401);
+  await assert.rejects(resolveOAuthIdentity(db, { ...dotProps, scopes: ['wao:read', 'wao:contribute', 'wao:review'] }),
+    error => error.status === 401);
+  // A fresh consent may rebind the owned entity, but only up to the owned default, never review.
+  const dot = (await bindableIdentities(db, HUMAN)).find(e => e.id === DOT);
+  assert.equal(dot.via, 'owned');
+  assert.equal(dot.grant_id, null);
+  assert.deepEqual(dot.ceiling, OWNED_CEILING);
+  assert.ok(!dot.ceiling.includes('wao:review'));
+});
+
+test('review fix 1b: ceiling reduction applies on the next request; props without a binding row are refused', async t => {
+  const { db } = await fixture(t);
+  await db.prepare("UPDATE mcp_identity_grants SET scope_ceiling='wao:read' WHERE id='grant-dot'").run();
+  await assert.rejects(resolveOAuthIdentity(db, dotProps), error => error.status === 403 && error.code === 'insufficient_scope');
+  assert.equal((await resolveOAuthIdentity(db, { ...dotProps, scopes: ['wao:read'] })).id, DOT);
+  const { grantId, ...legacyProps } = dotProps;
+  await assert.rejects(resolveOAuthIdentity(db, legacyProps), error => error.status === 401);
+  // A grant id that belongs to another binding is refused.
+  await assert.rejects(resolveOAuthIdentity(db, { ...dotProps, grantId: 'grant-reviewer', scopes: ['wao:read'] }),
+    error => error.status === 401);
+});
+
+test('review fix 1c: owned binding dies when ownership moves', async t => {
+  const { db } = await fixture(t);
+  await db.prepare(`INSERT INTO mcp_identity_grants(id,human_id,entity_id,scope_ceiling,approved_at,binding)
+    VALUES('grant-peer',?,?,'wao:read','2026-12-26T00:00:00Z','owned')`).bind(HUMAN, PEER).run();
+  const peerProps = { entityId: PEER, humanId: HUMAN, grantId: 'grant-peer', scopes: ['wao:read'] };
+  assert.equal((await resolveOAuthIdentity(db, peerProps)).id, PEER);
+  await db.prepare("UPDATE net_entities SET owner='h_someoneelse1' WHERE id=?").bind(PEER).run();
+  await assert.rejects(resolveOAuthIdentity(db, peerProps), error => error.status === 401);
+});
+
+test('review fix 3: paused entity, paused or retired human are denied and not bindable', async t => {
+  const { db } = await fixture(t);
+  await db.prepare("UPDATE net_entities SET status='paused' WHERE id=?").bind(DOT).run();
+  await assert.rejects(resolveOAuthIdentity(db, dotProps), error => error.status === 401);
+  assert.ok(!(await bindableIdentities(db, HUMAN)).some(e => e.id === DOT));
+  await db.prepare("UPDATE net_entities SET status='active' WHERE id=?").bind(DOT).run();
+  assert.equal((await resolveOAuthIdentity(db, dotProps)).id, DOT);
+  await db.prepare("UPDATE net_entities SET status='paused' WHERE id=?").bind(HUMAN).run();
+  await assert.rejects(resolveOAuthIdentity(db, dotProps), error => error.status === 401);
+  await db.prepare("UPDATE net_entities SET status='retired' WHERE id=?").bind(HUMAN).run();
+  await assert.rejects(resolveOAuthIdentity(db, dotProps), error => error.status === 401);
+});
+
+test('review fix 4: only one active binding per human and entity', async t => {
+  const { db } = await fixture(t);
+  await assert.rejects(db.prepare(`INSERT INTO mcp_identity_grants(id,human_id,entity_id,scope_ceiling,approved_at)
+    VALUES('grant-dot-2',?,?,'wao:read wao:review','2026-12-26T00:00:00Z')`).bind(HUMAN, DOT).run());
+  await revokeBinding(db, 'grant-dot');
+  await db.prepare(`INSERT INTO mcp_identity_grants(id,human_id,entity_id,scope_ceiling,approved_at)
+    VALUES('grant-dot-2',?,?,'wao:read','2026-12-26T00:00:00Z')`).bind(HUMAN, DOT).run();
+  // The old token's binding stays dead even though a new row exists.
+  await assert.rejects(resolveOAuthIdentity(db, dotProps), error => error.status === 401);
+});
+
+test('review fix 5: ceiling lookup fails closed on a database error', async t => {
+  const { db } = await fixture(t);
+  await db.prepare('DROP TABLE mcp_identity_grants').run();
+  await assert.rejects(resolveOAuthIdentity(db, dotProps));
+});
+
+test('review fix 11+13: get_reputation stays anonymous; prototype names never map to a scope', async t => {
+  const { env } = await fixture(t);
+  const handlers = { mcp: async () => new Response('mcp'), fallback: async () => new Response('fallback') };
+  const call = name => mcpOAuthIntercept(new Request('https://staging.example/mcp', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: {} } }),
+  }), env, new URL('https://staging.example/mcp'), handlers);
+  assert.equal(await (await call('get_reputation')).text(), 'fallback');
+  for (const name of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+    assert.equal(scopeForTool(name), null);
+    assert.equal(await (await call(name)).text(), 'fallback');
+  }
+  assert.equal(scopeForTool('submit_review'), 'wao:review');
+});
+
+test('review fix 7: consent sign-out deletes the server-side human session', async t => {
+  const { db } = await fixture(t);
+  const cookie = await issueHumanSession(db, HUMAN);
+  const request = new Request('https://staging.example/authorize/logout', { method: 'POST', headers: { Cookie: cookie.split(';')[0] } });
+  assert.equal((await humanFromSession(db, request)).id, HUMAN);
+  const cleared = await endHumanSession(db, request);
+  assert.match(cleared, /Max-Age=0/);
+  assert.equal(await humanFromSession(db, request), null);
+});
+
+test('legacy identity key still lists peers without an OAuth binding row', async t => {
+  const { db } = await fixture(t);
+  const { hash } = await import('../team/http.mjs');
+  const key = 'b'.repeat(64); // synthetic test key, never a real credential
+  await db.prepare('UPDATE net_entities SET key_hash=? WHERE id=?').bind(await hash(key), DOT).run();
+  const request = new Request('https://staging.example/mcp', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'list_peers', arguments: {} } }),
+  });
+  const response = await publicParticipation(request, { TEAM_DB: db, WAO_SIGNUP_MODE: 'open' }, new URL(request.url));
+  const data = await response.json();
+  assert.equal(data.result?.isError, undefined, JSON.stringify(data));
+  assert.equal(data.result.structuredContent.me, DOT);
 });
