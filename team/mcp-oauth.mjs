@@ -9,7 +9,7 @@
 // Identity binding is server-side only: a human signs in with the existing
 // Google/GitHub flow (team/oauth.mjs), then explicitly consents to bind one
 // identity they may bind (themselves, an entity they own, or an
-// mcp_identity_grants row). The grant props {entityId, humanId, scopes} are
+// mcp_identity_grants row). The grant props {entityId, humanId, grantId, scopes} are
 // stored encrypted by the provider and re-checked against D1 on every
 // request. No identity is ever accepted from a client, tool argument, or
 // prompt, and identity keys never appear in URLs, schemas, logs, or chat.
@@ -59,10 +59,13 @@ const ANONYMOUS_TOOLS = new Set(['list_waos', 'get_wao', 'contribution_status', 
 // Own-property lookup so names like "constructor" never resolve to a scope.
 export const scopeForTool = name => (typeof name === 'string' && Object.hasOwn(TOOL_SCOPES, name)) ? TOOL_SCOPES[name] : null;
 // Default scope ceilings for bindings the consenting human creates at consent.
-// wao:review is never a default: it needs an explicit grant row Greg approves.
+// A human acting as themselves may take every scope. An entity they own gets
+// read only by default; contribute or review needs an explicit grant row Greg
+// approves (binding='explicit'), whose ceiling then governs.
 export const SELF_CEILING = ['wao:read', 'wao:contribute', 'wao:review', 'offline_access'];
-export const OWNED_CEILING = ['wao:read', 'wao:contribute', 'offline_access'];
+export const OWNED_CEILING = ['wao:read', 'offline_access'];
 const MAX_PENDING = 1000;
+const MAX_PENDING_PER_CLIENT = 25;
 const isActive = status => status == null || status === 'active';
 const splitScopes = value => String(value || '').split(/\s+/).filter(Boolean);
 export const mcpOAuthEnabled = env => env?.WAO_MCP_OAUTH === 'on';
@@ -143,10 +146,20 @@ export async function bindableIdentities(db, humanId) {
        AND (e.status IS NULL OR e.status='active')
      ORDER BY e.kind, e.name`)
     .bind(humanId, humanId, humanId, humanId, humanId).all();
-  return results.map(row => ({
-    ...row,
-    ceiling: row.grant_id ? splitScopes(row.scope_ceiling) : row.via === 'self' ? SELF_CEILING : row.via === 'owned' ? OWNED_CEILING : [],
-  }));
+  const out = [];
+  for (const row of results) {
+    let ceiling = row.grant_id ? splitScopes(row.scope_ceiling) : row.via === 'self' ? SELF_CEILING : row.via === 'owned' ? OWNED_CEILING : [];
+    if (!row.grant_id) {
+      // A revoked or narrowed binding never comes back wider: intersect the
+      // default with the most recent revoked row for this human + entity.
+      const last = await db.prepare(
+        'SELECT scope_ceiling FROM mcp_identity_grants WHERE human_id=? AND entity_id=? AND revoked_at IS NOT NULL ORDER BY revoked_at DESC LIMIT 1')
+        .bind(humanId, row.id).first();
+      if (last) { const prior = splitScopes(last.scope_ceiling); ceiling = ceiling.filter(s => prior.includes(s)); }
+    }
+    out.push({ ...row, ceiling });
+  }
+  return out;
 }
 // Create (or reuse) the active binding row for a consent. Returns its id.
 async function bindingRowFor(db, humanId, chosen) {
@@ -207,8 +220,11 @@ export async function listPeers(db, props, resolved = null) {
 async function storePending(db, authRequest) {
   const handle = randomHandle();
   await db.prepare('DELETE FROM mcp_oauth_pending WHERE expires_at<=?').bind(Date.now()).run();
-  const live = await db.prepare('SELECT COUNT(*) AS n FROM mcp_oauth_pending').first();
-  ensure(Number(live?.n ?? 0) < MAX_PENDING, 429, 'Too many authorization requests are waiting. Try again in a few minutes.');
+  const live = await db.prepare(
+    "SELECT COUNT(*) AS n, SUM(CASE WHEN json_extract(auth_request,'$.clientId')=? THEN 1 ELSE 0 END) AS mine FROM mcp_oauth_pending")
+    .bind(String(authRequest?.clientId ?? '')).first();
+  ensure(Number(live?.n ?? 0) < MAX_PENDING && Number(live?.mine ?? 0) < MAX_PENDING_PER_CLIENT, 429,
+    'Too many authorization requests are waiting. Try again in a few minutes.');
   await db.prepare('INSERT INTO mcp_oauth_pending(handle_hash,auth_request,expires_at) VALUES(?,?,?)')
     .bind(await hash(handle), JSON.stringify(authRequest), Date.now() + PENDING_TTL_MS).run();
   return handle;
@@ -248,23 +264,32 @@ function htmlPage(title, body, status = 200, headers = {}) {
 // client-chosen name. A client is "verified" only when its redirect origin is on
 // the deployment allowlist (WAO_MCP_OAUTH_REDIRECT_ALLOWLIST, comma-separated
 // origins). When the allowlist is set, every other redirect origin is refused.
+// Fails closed: with the flag on and no list set, no client is allowed. Set the
+// list to "*" to accept any callback (every client then shows as unverified).
+// An entry ending in ":*" (e.g. http://127.0.0.1:*) matches any port, for
+// native clients that listen on a random loopback port.
 function redirectAllowlist(env) {
   return String(env.WAO_MCP_OAUTH_REDIRECT_ALLOWLIST ?? '').split(',').map(v => v.trim()).filter(Boolean);
 }
-function describeClient(env, authRequest, client) {
+function originAllowed(list, origin) {
+  return list.some(entry => entry === origin
+    || (entry.endsWith(':*') && (origin === entry.slice(0, -2) || origin.startsWith(entry.slice(0, -1)) && /^\d+$/.test(origin.slice(entry.length - 1)))));
+}
+export function describeClient(env, authRequest, client) {
   let redirectOrigin = '';
   try { redirectOrigin = new URL(authRequest.redirectUri).origin; } catch { redirectOrigin = ''; }
   if (!redirectOrigin || redirectOrigin === 'null') redirectOrigin = String(authRequest.redirectUri ?? '').split('?')[0];
   let clientDomain = '';
   try { const u = new URL(authRequest.clientId); if (u.protocol === 'https:') clientDomain = u.hostname; } catch { /* registered client id */ }
   const allow = redirectAllowlist(env);
+  const listed = originAllowed(allow.filter(v => v !== '*'), redirectOrigin);
   return {
     name: client?.clientName?.trim() || authRequest.clientId,
     clientId: authRequest.clientId,
     clientDomain,
     redirectOrigin,
-    verified: allow.includes(redirectOrigin),
-    allowed: allow.length === 0 || allow.includes(redirectOrigin),
+    verified: listed,
+    allowed: listed || allow.includes('*'),
   };
 }
 // Navigate to the client callback with a 200 page rather than a 302 after the
@@ -316,6 +341,16 @@ async function consentPage(request, env, url, authRequest, handle) {
     200, cookie);
 }
 
+// Revoke provider grants (and their tokens) for a human that match a filter.
+export async function revokeProviderGrants(helpers, userId, match) {
+  let cursor;
+  do {
+    const page = await helpers.listUserGrants(userId, cursor ? { cursor } : undefined);
+    for (const grant of page.items ?? []) if (match(grant)) await helpers.revokeGrant(grant.id, userId);
+    cursor = page.cursor;
+  } while (cursor);
+}
+
 function sameOriginPost(request, url) {
   ensure(!request.headers.has('Origin') || request.headers.get('Origin') === url.origin, 403, 'Use the WAO origin.');
   ensure(request.headers.get('Sec-Fetch-Site') !== 'cross-site', 403, 'Cross-site writes are blocked.');
@@ -346,14 +381,16 @@ async function consentSubmit(request, env, url) {
   const authRequest = await claimPending(db, handle);
   ensure(authRequest, 400, 'This authorization request expired. Start again from your MCP client.');
   const grantId = await bindingRowFor(db, human.id, chosen);
+  await revokeProviderGrants(env.OAUTH_PROVIDER, human.id, g => g.clientId === authRequest.clientId && g.metadata?.entityId === entityId);
   const { redirectTo } = await env.OAUTH_PROVIDER.completeAuthorization({
     request: authRequest,
     userId: human.id,
     metadata: { entityId, grantId },
     scope: scopes,
     props: { entityId, humanId: human.id, grantId, scopes },
-    // One live grant per human+client: re-consent replaces the old tokens.
-    revokeExistingGrants: true,
+    // Old grants for this client + identity were revoked above; grants this
+    // client holds for the human's other identities are left alone.
+    revokeExistingGrants: false,
   });
   return continueTo(redirectTo);
 }
@@ -409,10 +446,15 @@ export async function createMcpOAuthProvider(origin, handlers) {
         }
         if (url.pathname === '/authorize/resume' && request.method === 'GET') {
           const handle = cookieValue(request, PENDING_COOKIE);
-          const authRequest = await claimPending(env.TEAM_DB, handle);
+          const authRequest = await peekPending(env.TEAM_DB, handle);
           if (!authRequest) return htmlPage('Authorization expired', '<h1>Authorization expired</h1><p>Start again from your MCP client.</p>', 400);
-          const next = await storePending(env.TEAM_DB, authRequest);
-          return consentPage(request, env, url, authRequest, next);
+          try {
+            // Reuse the same pending row: resume neither consumes nor duplicates it.
+            return await consentPage(request, env, url, authRequest, handle);
+          } catch (error) {
+            if (error instanceof Problem) return htmlPage('Authorization error', `<h1>Authorization error</h1><p>${escapeHtml(error.message)}</p>`, error.status);
+            throw error;
+          }
         }
         if (url.pathname === '/authorize/logout' && request.method === 'POST') {
           try { sameOriginPost(request, url); }

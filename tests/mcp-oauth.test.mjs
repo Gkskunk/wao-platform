@@ -5,7 +5,7 @@ import { publicParticipation } from '../team/participation.mjs';
 import {
   TOOL_SCOPES, bindableIdentities, resolveOAuthIdentity, listPeers,
   oauthChallenge, insufficientScope, mcpOAuthIntercept, issueHumanSession, humanFromSession,
-  revokeBinding, scopeForTool, endHumanSession, OWNED_CEILING,
+  revokeBinding, scopeForTool, endHumanSession, OWNED_CEILING, describeClient,
 } from '../team/mcp-oauth.mjs';
 
 // WAO MCP OAuth staging acceptance tests (synthetic data only).
@@ -297,4 +297,42 @@ test('legacy identity key still lists peers without an OAuth binding row', async
   const data = await response.json();
   assert.equal(data.result?.isError, undefined, JSON.stringify(data));
   assert.equal(data.result.structuredContent.me, DOT);
+});
+
+test('second check M3: a narrowed then revoked binding never comes back wider at the next consent', async t => {
+  const { db } = await fixture(t);
+  await db.prepare("UPDATE mcp_identity_grants SET scope_ceiling='offline_access' WHERE id='grant-dot'").run();
+  await revokeBinding(db, 'grant-dot');
+  const dot = (await bindableIdentities(db, HUMAN)).find(e => e.id === DOT);
+  assert.deepEqual(dot.ceiling, ['offline_access']);
+});
+
+test('second check M2: redirect allowlist fails closed, supports loopback any-port and explicit *', () => {
+  const req = uri => ({ clientId: 'https://client.example/meta.json', redirectUri: uri });
+  assert.equal(describeClient({}, req('https://chatgpt.com/cb'), null).allowed, false);
+  const env = { WAO_MCP_OAUTH_REDIRECT_ALLOWLIST: 'https://chatgpt.com, http://127.0.0.1:*' };
+  const ok = describeClient(env, req('https://chatgpt.com/connector/oauth/cb'), null);
+  assert.equal(ok.allowed, true); assert.equal(ok.verified, true); assert.equal(ok.clientDomain, 'client.example');
+  assert.equal(describeClient(env, req('http://127.0.0.1:53111/callback'), null).allowed, true);
+  assert.equal(describeClient(env, req('http://127.0.0.1.evil.example/cb'), null).allowed, false);
+  assert.equal(describeClient(env, req('https://evil.example/cb'), null).allowed, false);
+  const any = describeClient({ WAO_MCP_OAUTH_REDIRECT_ALLOWLIST: '*' }, req('https://evil.example/cb'), null);
+  assert.equal(any.allowed, true); assert.equal(any.verified, false);
+});
+
+test('second check M1: hardening migration fails before changing anything when duplicate active rows exist', async t => {
+  const { readFileSync } = await import('node:fs');
+  const { DatabaseSync } = await import('node:sqlite');
+  const sql = file => readFileSync(new URL('../team/migrations/' + file, import.meta.url), 'utf8');
+  const db = new DatabaseSync(':memory:'); t.after(() => db.close());
+  db.exec(sql('2026-12-22-mcp-oauth.sql'));
+  db.exec("INSERT INTO mcp_identity_grants(id,human_id,entity_id,scope_ceiling,approved_at) VALUES('a','h','e','wao:read','x'),('b','h','e','wao:read','x')");
+  assert.throws(() => db.exec(sql('2026-12-26-mcp-oauth-hardening.sql')));
+  const columns = db.prepare('PRAGMA table_info(mcp_identity_grants)').all().map(c => c.name);
+  assert.ok(!columns.includes('binding'), 'ALTER must not run when the index fails');
+  db.exec("UPDATE mcp_identity_grants SET revoked_at='y' WHERE id='a'");
+  db.exec(sql('2026-12-26-mcp-oauth-hardening.sql'));
+  assert.ok(db.prepare('PRAGMA table_info(mcp_identity_grants)').all().some(c => c.name === 'binding'));
+  assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name='mcp_identity_grants_active'").get());
+  assert.throws(() => db.exec(sql('2026-12-26-mcp-oauth-hardening.sql')), /duplicate column/);
 });
