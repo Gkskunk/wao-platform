@@ -1,6 +1,7 @@
 import { Problem, ensure, json, hash, bodyOf } from './http.mjs';
 import { spend, token, clip, today } from './workspaces.mjs';
 import { findOAuthIdentity, createOAuthIdentity, issueIdentityKey, revokeIdentityKey, emailHash } from './network.mjs';
+import { mcpOAuthEnabled, issueHumanSession, pendingReturnTo } from './mcp-oauth.mjs';
 
 // Google and GitHub sign-in for WAO network identities (OAuth 2.0 authorization code flow with state,
 // PKCE S256 and, for Google, an OpenID nonce). A verified provider account maps to exactly one human
@@ -202,7 +203,19 @@ export async function authApi(request, env, url, fetchImpl = fetch) {
     }
     ensure(entity, 404, 'Identity not found.', gone);
     const key = await issueIdentityKey(db, entity.id, `${label} sign-in`);
-    return json({ id: entity.id, key, name: entity.name, fingerprint: entity.key_hash ? entity.key_hash.slice(0, 16) : '', provider: row.provider, created }, 200, { 'Set-Cookie': clearCookie(), 'Cache-Control': 'no-store' });
+    // MCP OAuth (flag-gated): also issue a server-side human session cookie so
+    // /authorize knows who is consenting, and return the browser to a pending
+    // consent page when one exists. Fails closed if the migration is absent.
+    const headers = new Headers({ 'Cache-Control': 'no-store' });
+    headers.append('Set-Cookie', clearCookie());
+    let returnTo = null;
+    if (mcpOAuthEnabled(env)) {
+      try {
+        headers.append('Set-Cookie', await issueHumanSession(db, entity.id));
+        returnTo = await pendingReturnTo(db, request);
+      } catch { /* MCP OAuth tables not migrated yet; sign-in itself still succeeds */ }
+    }
+    return json({ id: entity.id, key, name: entity.name, fingerprint: entity.key_hash ? entity.key_hash.slice(0, 16) : '', provider: row.provider, created, ...(returnTo ? { returnTo } : {}) }, 200, headers);
   }
 
   const match = path.match(/^\/auth\/([a-z]+)\/(start|callback)$/);

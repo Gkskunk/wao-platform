@@ -163,6 +163,8 @@ async function postSession(body: unknown) {
   if (!data.needsProfile) {
     try { sessionStorage.removeItem(OAUTH_PROFILE); } catch { /* ignore */ }
     saveIdentity({ id: data.id, key: data.key, name: data.name, fingerprint: data.fingerprint });
+    // MCP OAuth consent was waiting on this sign-in: resume it (same-origin path only).
+    if (typeof data.returnTo === 'string' && data.returnTo.startsWith('/authorize/')) location.assign(data.returnTo);
   }
   return data as OAuthClaim;
 }

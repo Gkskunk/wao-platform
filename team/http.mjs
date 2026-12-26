@@ -47,16 +47,17 @@ function json(value, status = 200, headers = {}) {
     payload = { ...value, error: normalizeError(
       typeof value.error === 'string' ? { message: value.message ?? value.error } : value.error, status) };
   }
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
-      ...Object.fromEntries(new Headers(headers)),
-    },
+  const responseHeaders = new Headers({
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
   });
+  // Preserve repeated Set-Cookie headers (Object.fromEntries would collapse them).
+  const extra = new Headers(headers);
+  for (const [key, value] of extra) if (key !== 'set-cookie') responseHeaders.set(key, value);
+  for (const cookie of extra.getSetCookie?.() ?? []) responseHeaders.append('Set-Cookie', cookie);
+  return new Response(JSON.stringify(payload), { status, headers: responseHeaders });
 }
 
 function problemResponse(failure, headers = {}) {
