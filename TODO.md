@@ -1,5 +1,13 @@
 # Audit outcome tracking
 
+## MCP OAuth 2.1 staging — December 22, 2026 (branch feat/mcp-oauth-staging, not deployed)
+
+- [x] Implemented flag-gated (preview only) with acceptance tests on synthetic data; production untouched.
+- [ ] Greg: create preview OAUTH_KV namespace and replace the placeholder id in wrangler.toml (docs/mcp-oauth-staging.md).
+- [ ] Greg: approve applying team/migrations/2026-12-22-mcp-oauth.sql to staging D1, then the Dot staging replica seed (confirm Greg's human id in staging first).
+- [ ] Greg: approve preview deploy; Dot tests get_my_status/list_peers/contribution route from ChatGPT against the preview origin; verify zero production writes.
+- [ ] Production enablement is a separate decision (production KV, flag, migration, consent copy, registry metadata).
+
 ## Google and GitHub sign-in — December 8, 2026 (PR #16, not deployed)
 
 - [x] OAuth signup, single-use session handoff, identity linking and caps implemented; local Node tests pass.

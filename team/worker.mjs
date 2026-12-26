@@ -9,6 +9,7 @@ import { ensure, json, hash, field, artifactUrl, bodyOf, corsHeaders, problemRes
 import { workspaceApi, workspaceMcp, isWorkspaceMcpPath } from './workspaces.mjs';
 import { publicParticipation, moderateContribution, managePublicWAO, isParticipationPath } from './participation.mjs';
 import { credit as ledgerCredit } from './ledger.mjs';
+import { mcpOAuthEnabled, mcpOAuthIntercept, isMcpOAuthPath } from './mcp-oauth.mjs';
 
 const cookieName = '__Host-wao-team';
 const tokenPattern = /^[0-9a-f]{64}$/;
@@ -272,6 +273,19 @@ async function dispatch(request, env) {
   const discovery = await discoveryResponse(request, url);
   if (discovery) return discovery;
   if (path === '/mcp/net') return networkMcp(request, env, url, dispatch);
+  // MCP OAuth 2.1 (staging-first): only when WAO_MCP_OAUTH=on (preview env).
+  // Anonymous discovery and legacy identity keys keep the existing path;
+  // authenticated tools with an OAuth token go through the provider, which
+  // validates audience/expiry and issues WWW-Authenticate challenges.
+  if (mcpOAuthEnabled(env) && (isMcpOAuthPath(path) || path === '/mcp' || path === '/mcp/')) {
+    return mcpOAuthIntercept(request, env, url, {
+      mcp: (req, scopedEnv, scopedUrl) => withSafety(req, scopedEnv, scopedUrl,
+        (r, e, u) => publicParticipation(r, e, u)),
+      fallback: (req, scopedEnv, scopedUrl) => (scopedUrl.pathname === '/mcp' || scopedUrl.pathname === '/mcp/')
+        ? withSafety(req, scopedEnv, scopedUrl, (r, e, u) => publicParticipation(r, e, u))
+        : dispatch(req, scopedEnv),
+    });
+  }
   if (path === '/mcp' || path === '/mcp/' || isWorkspaceMcpPath(path)) {
     return withSafety(request, env, url, (scoped, scopedEnv, scopedUrl) => isWorkspaceMcpPath(path) ? workspaceMcp(scoped, scopedEnv, scopedUrl) : publicParticipation(scoped, scopedEnv, scopedUrl));
   }
