@@ -1,0 +1,17 @@
+{
+  "name": "telcoin-wao-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WAO payments MCP stub for Telcoin Adiri testnet (chain 2017): FX quotes, human-approved transfer proposals, and contribution credit settlement in mock Digital Cash. Simulated settlement only.",
+  "type": "module",
+  "bin": {
+    "telcoin-wao-mcp": "bin/telcoin-wao-mcp.mjs",
+    "telcoin-wao-approve": "bin/approve.mjs"
+  },
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node bin/telcoin-wao-mcp.mjs",
+    "approve": "node bin/approve.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}
