@@ -9,7 +9,7 @@
 //     so a retry or a race can never settle twice (the claim pattern in team/ledger.mjs)
 //   - idempotency keys replay the original response and refuse a changed payload
 
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import { APPROVAL_TOKEN_TTL_MS, DIGITAL_CASH, MAX_TRANSFER, PROPOSAL_TTL_MS, TREASURY_ID } from './config.mjs';
 import { fromMinor, toMinor } from './amounts.mjs';
 import { CURRENCIES } from './fx.mjs';
@@ -29,6 +29,31 @@ const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const KEY = /^[\x21-\x7e]{1,200}$/;
 const LIVE_STATES = new Set(['pending_approval', 'approved', 'settling', 'settled']);
 export const contributionKey = ref => String(ref).trim().toLowerCase();
+const REF = /^[A-Za-z0-9][A-Za-z0-9:_.-]{0,119}$/;
+// Control characters, line breaks and bidi overrides could spoof the approval screen.
+const UNSAFE_TEXT = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
+const RECOVER_AFTER_MS = 10 * 60_000;
+const PASSPHRASE_MIN = 12;
+
+// Approver registry: a human approver proves themselves with a passphrase whose scrypt hash is
+// stored; the plain passphrase is never stored. The first approver bootstraps the registry; every
+// later approver must be sponsored by an existing one. This stops an agent that can call the
+// library in-process (no TTY) from approving without the passphrase. It does not stop a process
+// that can rewrite the state file itself; see README "Honest limits".
+function passphraseHash(passphrase, salt) {
+  return scryptSync(passphrase, salt, 32, { N: 16384, r: 8, p: 1 }).toString('hex');
+}
+function verifyApprover(state, approverId, passphrase) {
+  need(typeof approverId === 'string' && IDENTITY.test(approverId), 'validation_failed', 'approverId must be a WAO identity id.');
+  need(!/^agent:/i.test(approverId), 'human_required', 'Agents cannot approve, reject or recover transfers. A registered human approver is required.');
+  need(typeof passphrase === 'string' && passphrase.length > 0, 'validation_failed', 'The approver passphrase is required.');
+  const entry = state.approvers?.[approverId];
+  need(entry, 'approver_unknown', `${approverId} is not a registered approver. Register with bin/approve.mjs register.`);
+  const supplied = Buffer.from(passphraseHash(passphrase, entry.salt), 'hex');
+  const stored = Buffer.from(entry.hash, 'hex');
+  need(supplied.length === stored.length && timingSafeEqual(supplied, stored), 'approver_auth_failed', 'Approver passphrase does not match.');
+  return entry;
+}
 
 function need(condition, code, message, details) { if (!condition) throw new PaymentError(code, message, details); }
 
@@ -112,16 +137,20 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
   async function proposeTransfer(input = {}, { proposer = 'agent:mcp-client' } = {}) {
     const now = clock();
     const { contributorId, recipientAddress = null, amount, currency = DIGITAL_CASH.symbol, quoteId = null, contributionRef, memo = '', idempotencyKey } = input;
+    await sweep(now);
     return store.transact(state => {
       expireStale(state, now);
       const slot = idempotent(state, 'propose', idempotencyKey, { contributorId, recipientAddress, amount, currency, quoteId, contributionRef, memo }, now);
-      if (slot.replay) return slot.replay;
+      if (slot.replay) {
+        const current = state.proposals[slot.replay.proposalId];
+        return current ? { ...slot.replay, ...publicProposal(current), idempotentReplay: true } : slot.replay;
+      }
 
       need(typeof contributorId === 'string' && IDENTITY.test(contributorId), 'validation_failed', 'contributorId must be a WAO identity id (letters, digits and : _ . @ -, up to 64 characters).');
       need(contributorId !== TREASURY_ID, 'validation_failed', 'The treasury cannot be the recipient.');
       need(recipientAddress === null || (typeof recipientAddress === 'string' && ADDRESS.test(recipientAddress)), 'validation_failed', 'recipientAddress, if given, must be a 0x-prefixed 20-byte testnet address.');
-      need(typeof contributionRef === 'string' && contributionRef.trim().length >= 1 && contributionRef.length <= 120, 'validation_failed', 'contributionRef (the contribution receipt id) is required, up to 120 characters.');
-      need(typeof memo === 'string' && memo.length <= 280, 'validation_failed', 'memo must be at most 280 characters.');
+      need(typeof contributionRef === 'string' && REF.test(contributionRef), 'validation_failed', 'contributionRef (the contribution receipt id) is required: ASCII letters, digits and : _ . -, up to 120 characters.');
+      need(typeof memo === 'string' && memo.length <= 280 && !UNSAFE_TEXT.test(memo), 'validation_failed', 'memo must be at most 280 characters with no control characters, line breaks or direction overrides.');
       const cur = fx.normalize(currency);
       const sourceMinor = toMinor(amount, CURRENCIES[cur].decimals);
       need(sourceMinor > 0n, 'validation_failed', 'amount must be greater than zero.');
@@ -137,6 +166,7 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
         need(q, 'quote_not_found', 'That quote does not exist or has been cleaned up. Request a new quote.');
         need(Date.parse(q.expiresAt) > now, 'quote_expired', 'That quote has expired. Request a new quote and propose again.');
         need(q.from === cur && q.to === DIGITAL_CASH.symbol, 'quote_mismatch', `That quote is ${q.from}->${q.to}; this transfer needs ${cur}->${DIGITAL_CASH.symbol}.`);
+        need(!q.usedBy, 'quote_used', 'That quote already locked the rate for another proposal. Request a new quote.');
         settleMinor = fx.convertWithQuote(q, sourceMinor);
         quote = { quoteId: q.quoteId, rate: q.rate, source: q.source, live: q.live, asOf: q.asOf };
       }
@@ -156,10 +186,11 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
         sourceCurrency: cur,
         sourceAmount: fromMinor(sourceMinor, CURRENCIES[cur].decimals),
         quote,
-        contributionRef: contributionRef.trim(),
+        contributionRef,
         memo,
       };
       const id = `tp_${randomUUID()}`;
+      if (quote) state.quotes[quote.quoteId].usedBy = id;
       state.proposals[id] = {
         id, state: 'pending_approval', action, actionHash: actionHashOf(action),
         proposedBy: proposer, proposedAt: new Date(now).toISOString(), expiresAt: new Date(now + PROPOSAL_TTL_MS).toISOString(),
@@ -172,14 +203,40 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
     });
   }
 
-  // Human-only. Called by bin/approve.mjs, never by an MCP tool.
-  async function confirmProposal(proposalId, { approverId, approverName } = {}) {
+  // Human-only. The first call bootstraps the registry; later approvers need a registered sponsor.
+  async function registerApprover({ approverId, approverName, passphrase, sponsorId, sponsorPassphrase } = {}) {
     const now = clock();
     return store.transact(state => {
-      expireStale(state, now);
+      state.approvers ??= {};
       need(typeof approverId === 'string' && IDENTITY.test(approverId), 'validation_failed', 'approverId must be a WAO identity id.');
-      need(!/^agent:/i.test(approverId), 'human_required', 'Agents cannot approve transfers. A human approver id is required.');
-      need(typeof approverName === 'string' && approverName.trim().length >= 2 && approverName.length <= 120, 'validation_failed', 'approverName (the human approver\'s full name) is required.');
+      need(!/^agent:/i.test(approverId), 'human_required', 'Agents cannot be approvers.');
+      need(typeof approverName === 'string' && approverName.trim().length >= 2 && approverName.length <= 120 && !UNSAFE_TEXT.test(approverName), 'validation_failed', 'approverName (the human approver\'s full name) is required.');
+      need(typeof passphrase === 'string' && passphrase.length >= PASSPHRASE_MIN && passphrase.length <= 1024, 'weak_passphrase', `The passphrase must be at least ${PASSPHRASE_MIN} characters.`);
+      need(!state.approvers[approverId], 'approver_exists', `${approverId} is already registered.`);
+      const bootstrap = Object.keys(state.approvers).length === 0;
+      if (!bootstrap) {
+        need(sponsorId, 'sponsor_required', 'Adding an approver needs an existing approver as sponsor (--sponsor).');
+        verifyApprover(state, sponsorId, sponsorPassphrase);
+      }
+      const salt = randomBytes(16).toString('hex');
+      state.approvers[approverId] = { name: approverName.trim(), salt, hash: passphraseHash(passphrase, salt), registeredAt: new Date(now).toISOString(), registeredBy: bootstrap ? 'bootstrap' : sponsorId };
+      return { approverId, approverName: approverName.trim(), bootstrap };
+    });
+  }
+
+  // Runs the expiry sweep in its own transaction so a later failing call cannot roll it back.
+  async function sweep(now) {
+    await store.transact(state => { expireStale(state, now); });
+  }
+
+  // Human-only. Called by bin/approve.mjs, never by an MCP tool.
+  async function confirmProposal(proposalId, { approverId, approverPassphrase } = {}) {
+    const now = clock();
+    await sweep(now);
+    return store.transact(state => {
+      expireStale(state, now);
+      const approver = verifyApprover(state, approverId, approverPassphrase);
+      const approverName = approver.name;
       const p = state.proposals[proposalId];
       need(p, 'not_found', 'No proposal with that id.');
       need(approverId !== p.proposedBy, 'self_approval', 'The proposer cannot approve its own proposal.');
@@ -203,10 +260,11 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
   }
 
   // Human-only. Rejects a pending or approved (unsettled) proposal and releases any escrow.
-  async function rejectProposal(proposalId, { approverId, reason = '' } = {}) {
+  async function rejectProposal(proposalId, { approverId, approverPassphrase, reason = '' } = {}) {
     const now = clock();
+    await sweep(now);
     return store.transact(state => {
-      need(typeof approverId === 'string' && IDENTITY.test(approverId) && !/^agent:/i.test(approverId), 'human_required', 'A human approver id is required to reject.');
+      verifyApprover(state, approverId, approverPassphrase);
       const p = state.proposals[proposalId];
       need(p, 'not_found', 'No proposal with that id.');
       need(['pending_approval', 'approved'].includes(p.state), 'invalid_state', `Proposal is ${p.state} and cannot be rejected.`);
@@ -220,6 +278,7 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
 
   async function settleContributionCredit({ proposalId, approvalToken, idempotencyKey } = {}) {
     const now = clock();
+    await sweep(now);
     const claimed = await store.transact(state => {
       expireStale(state, now);
       const slot = idempotent(state, 'settle', idempotencyKey, { proposalId, tokenHash: sha256(String(approvalToken ?? '')) }, now);
@@ -240,6 +299,7 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
       p.state = 'settling';
       p.claim = claim;
       p.settleSlot = slot.id;
+      p.settlingSince = new Date(now).toISOString();
       p.history.push({ at: new Date(now).toISOString(), event: 'settlement_started', backend: backend.name });
       state.idempotency[slot.id] = { payloadHash: slot.payloadHash, state: 'pending', at: new Date(now).toISOString() };
       return { claim, slotId: slot.id, proposal: structuredClone(p) };
@@ -256,6 +316,7 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
           p.state = 'approved';
           delete p.claim;
           delete p.settleSlot;
+          delete p.settlingSince;
           p.lastError = { at: new Date(clock()).toISOString(), code: error.code || 'settlement_failed', message: error.message };
           p.history.push({ at: new Date(clock()).toISOString(), event: 'settlement_failed', code: error.code || 'settlement_failed' });
         }
@@ -272,6 +333,7 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
       p.state = 'settled';
       delete p.claim;
       delete p.settleSlot;
+      delete p.settlingSince;
       p.lastError = null;
       p.settlement = { reference: outcome.reference, backend: backend.name, chainId: backend.chainId, simulated: backend.simulated, settledAt: new Date(finishedAt).toISOString(), approvedBy: p.approval.approverId };
       p.history.push({ at: new Date(finishedAt).toISOString(), event: 'settled', reference: outcome.reference });
@@ -289,16 +351,18 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
   // Human-only. Returns a proposal stuck in 'settling' (process crashed between claim and finish)
   // to 'approved' so it can be retried or rejected. With a real chain backend the approver must first
   // confirm on the explorer that no release transaction landed; the simulated backend moves nothing.
-  async function recoverProposal(proposalId, { approverId } = {}) {
+  async function recoverProposal(proposalId, { approverId, approverPassphrase } = {}) {
     const now = clock();
     return store.transact(state => {
-      need(typeof approverId === 'string' && IDENTITY.test(approverId) && !/^agent:/i.test(approverId), 'human_required', 'A human approver id is required to recover a proposal.');
+      verifyApprover(state, approverId, approverPassphrase);
       const p = state.proposals[proposalId];
       need(p, 'not_found', 'No proposal with that id.');
       need(p.state === 'settling', 'invalid_state', `Proposal is ${p.state}; only a proposal stuck in settling can be recovered.`);
+      need(now - Date.parse(p.settlingSince ?? 0) >= RECOVER_AFTER_MS, 'recover_too_soon', 'Settlement started less than 10 minutes ago and may still be running. Wait, then recover.');
       if (p.settleSlot) delete state.idempotency[p.settleSlot];
       delete p.claim;
       delete p.settleSlot;
+      delete p.settlingSince;
       p.state = 'approved';
       p.lastError = { at: new Date(now).toISOString(), code: 'recovered', message: `Returned to approved by ${approverId} after an interrupted settlement.` };
       p.history.push({ at: new Date(now).toISOString(), event: 'recovered', by: approverId });
@@ -326,5 +390,5 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
     };
   }
 
-  return { quoteFx, proposeTransfer, confirmProposal, rejectProposal, recoverProposal, settleContributionCredit, getProposal, listProposals, ledgerView, backend };
+  return { quoteFx, proposeTransfer, registerApprover, confirmProposal, rejectProposal, recoverProposal, settleContributionCredit, getProposal, listProposals, ledgerView, backend };
 }

@@ -37,6 +37,7 @@ export function createDispatcher(payments, { proposer = 'agent:mcp-client', log 
       case 'tools/list':
         return ok({ tools: TOOLS });
       case 'tools/call': {
+        if (isNotification) return null; // never run a tool whose result nobody can receive
         const name = message.params?.name;
         const args = message.params?.arguments ?? {};
         const tool = TOOLS.find(t => t.name === name);
@@ -47,8 +48,14 @@ export function createDispatcher(payments, { proposer = 'agent:mcp-client', log 
           const result = await handlers[name](args);
           return ok({ content: [{ type: 'text', text: JSON.stringify(result, null, 2) }], structuredContent: result, isError: false });
         } catch (error) {
-          if (!error?.code) log(`internal error in ${name}: ${error?.stack || error}`);
-          return ok(toolError(error?.code || 'internal_error', error?.code ? error.message : 'The tool failed. Retry with the same idempotencyKey.', error?.details));
+          // Domain errors use lowercase snake_case codes. Anything else (fs errors carry codes such
+          // as ENOENT, plus paths in their messages) is logged to stderr and returned generically.
+          const domain = typeof error?.code === 'string' && /^[a-z][a-z_]+$/.test(error.code);
+          if (!domain) {
+            log(`internal error in ${name}: ${error?.stack || error}`);
+            return ok(toolError('internal_error', 'The tool failed. Retry with the same idempotencyKey.'));
+          }
+          return ok(toolError(error.code, error.message, error.details));
         }
       }
       default:

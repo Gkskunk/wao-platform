@@ -22,7 +22,7 @@ test('Adiri backend refuses to settle and the proposal stays approved', async ()
   const intent = backend.releaseIntent({ id: 'tp_x', settleAmountMinor: '1000000', recipientAddress: null });
   assert.equal(intent.chainId, 2017);
   assert.match(intent.signedBy, /human/);
-  const { payments } = harness({ backend });
+  const { payments } = await harness({ backend });
   const p = await payments.proposeTransfer({ contributorId: 'human:ada', amount: '1', contributionRef: 'r-chain', idempotencyKey: key() }, { proposer: 'agent:cowork' });
   const { approvalToken } = await payments.confirmProposal(p.proposalId, HUMAN);
   await assert.rejects(payments.settleContributionCredit({ proposalId: p.proposalId, approvalToken, idempotencyKey: key() }), e => e.code === 'onchain_disabled');

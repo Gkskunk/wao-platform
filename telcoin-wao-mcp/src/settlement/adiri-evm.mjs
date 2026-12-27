@@ -20,6 +20,7 @@ export function adiriEvmBackend(options = {}, env = process.env) {
   const escrowAddress = options.escrowAddress ?? null;
   if (escrowAddress !== null && !ADDRESS.test(escrowAddress)) throw new SettlementError('invalid_address', 'escrowAddress must be a 0x-prefixed 20-byte address.');
   const rpcUrl = options.rpcUrl ?? 'https://rpc.adiri.tel';
+  if (!/^https:\/\/[^\s/@]+(\/[^\s]*)?$/.test(rpcUrl)) throw new SettlementError('invalid_rpc_url', 'rpcUrl must be an https URL with no credentials.');
 
   return Object.freeze({
     name: 'adiri-evm',

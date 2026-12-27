@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { harness, key, HUMAN } from './helpers.mjs';
+import { harness, key, HUMAN, OTHER } from './helpers.mjs';
 import { totalSupply } from '../src/ledger.mjs';
 import { TREASURY_ID } from '../src/config.mjs';
 
@@ -9,7 +9,7 @@ async function proposeTeusd(payments, over = {}) {
 }
 
 test('full flow: propose -> human approve -> settle credits the contributor exactly once', async () => {
-  const { payments, store } = harness();
+  const { payments, store } = await harness();
   const before = totalSupply(await store.read());
   const p = await proposeTeusd(payments);
   assert.equal(p.state, 'pending_approval');
@@ -41,19 +41,19 @@ test('full flow: propose -> human approve -> settle credits the contributor exac
 });
 
 test('pending proposal cannot settle, even with a well-formed token', async () => {
-  const { payments } = harness();
+  const { payments } = await harness();
   const p = await proposeTeusd(payments);
   await assert.rejects(payments.settleContributionCredit({ proposalId: p.proposalId, approvalToken: 'a'.repeat(64), idempotencyKey: key() }), e => e.code === 'approval_required' && /approve\.mjs/.test(e.details.nextStep));
 });
 
 test('wrong token, expired token and token reissue', async () => {
-  const { payments, advance } = harness();
+  const { payments, advance } = await harness();
   const p = await proposeTeusd(payments);
   const { approvalToken } = await payments.confirmProposal(p.proposalId, HUMAN);
   await assert.rejects(payments.settleContributionCredit({ proposalId: p.proposalId, approvalToken: 'b'.repeat(64), idempotencyKey: key() }), e => e.code === 'invalid_approval_token');
   advance(15 * 60_000 + 1);
   await assert.rejects(payments.settleContributionCredit({ proposalId: p.proposalId, approvalToken, idempotencyKey: key() }), e => e.code === 'approval_expired');
-  await assert.rejects(payments.confirmProposal(p.proposalId, { approverId: 'human:other', approverName: 'Someone Else' }), e => e.code === 'approver_mismatch');
+  await assert.rejects(payments.confirmProposal(p.proposalId, OTHER), e => e.code === 'approver_mismatch');
   const reissued = await payments.confirmProposal(p.proposalId, HUMAN);
   assert.notEqual(reissued.approvalToken, approvalToken);
   const settled = await payments.settleContributionCredit({ proposalId: p.proposalId, approvalToken: reissued.approvalToken, idempotencyKey: key() });
@@ -61,16 +61,16 @@ test('wrong token, expired token and token reissue', async () => {
 });
 
 test('agents and the proposer cannot approve', async () => {
-  const { payments } = harness();
+  const { payments } = await harness();
   const p = await proposeTeusd(payments);
-  await assert.rejects(payments.confirmProposal(p.proposalId, { approverId: 'agent:cowork', approverName: 'Cowork' }), e => e.code === 'human_required');
+  await assert.rejects(payments.confirmProposal(p.proposalId, { approverId: 'agent:cowork', approverPassphrase: 'x' }), e => e.code === 'human_required');
   const q = await payments.proposeTransfer({ contributorId: 'human:ada', amount: '1', contributionRef: 'r-self', idempotencyKey: key() }, { proposer: 'human:greg' });
   await assert.rejects(payments.confirmProposal(q.proposalId, HUMAN), e => e.code === 'self_approval');
   await assert.rejects(payments.confirmProposal(p.proposalId, { approverId: 'human:greg' }), e => e.code === 'validation_failed');
 });
 
 test('tampering with the stored action after approval blocks settlement', async () => {
-  const { payments, store } = harness();
+  const { payments, store } = await harness();
   const p = await proposeTeusd(payments);
   const { approvalToken } = await payments.confirmProposal(p.proposalId, HUMAN);
   await store.transact(state => { state.proposals[p.proposalId].action.recipient = 'human:mallory'; });
@@ -78,7 +78,7 @@ test('tampering with the stored action after approval blocks settlement', async 
 });
 
 test('FX path: non-teUSD amount needs a fresh matching quote and locks its rate', async () => {
-  const { payments, advance } = harness();
+  const { payments, advance } = await harness();
   await assert.rejects(proposeTeusd(payments, { amount: '100', currency: 'EUR' }), e => e.code === 'quote_required');
   const wrong = await payments.quoteFx({ from: 'GBP', amount: '100' });
   await assert.rejects(proposeTeusd(payments, { amount: '100', currency: 'EUR', quoteId: wrong.quoteId }), e => e.code === 'quote_mismatch');
@@ -95,7 +95,7 @@ test('FX path: non-teUSD amount needs a fresh matching quote and locks its rate'
 });
 
 test('idempotency replays the original proposal and refuses a changed payload', async () => {
-  const { payments } = harness();
+  const { payments } = await harness();
   const k = key();
   const a = await proposeTeusd(payments, { contributionRef: 'r-idem', idempotencyKey: k });
   const b = await proposeTeusd(payments, { contributionRef: 'r-idem', idempotencyKey: k });
@@ -106,7 +106,7 @@ test('idempotency replays the original proposal and refuses a changed payload', 
 });
 
 test('settle idempotency key replays the settled result without crediting twice', async () => {
-  const { payments, store } = harness();
+  const { payments, store } = await harness();
   const p = await proposeTeusd(payments);
   const { approvalToken } = await payments.confirmProposal(p.proposalId, HUMAN);
   const k = key();
@@ -118,7 +118,7 @@ test('settle idempotency key replays the settled result without crediting twice'
 });
 
 test('concurrent settles with different keys settle once', async () => {
-  const { payments, store } = harness();
+  const { payments, store } = await harness();
   const p = await proposeTeusd(payments);
   const { approvalToken } = await payments.confirmProposal(p.proposalId, HUMAN);
   const results = await Promise.allSettled([1, 2, 3].map(() => payments.settleContributionCredit({ proposalId: p.proposalId, approvalToken, idempotencyKey: key() })));
@@ -128,12 +128,12 @@ test('concurrent settles with different keys settle once', async () => {
 });
 
 test('one live proposal per contribution; rejection releases escrow and frees the ref', async () => {
-  const { payments, store } = harness();
+  const { payments, store } = await harness();
   const p = await proposeTeusd(payments, { contributionRef: 'r-dup' });
   await assert.rejects(proposeTeusd(payments, { contributionRef: 'r-dup' }), e => e.code === 'duplicate_contribution');
   await payments.confirmProposal(p.proposalId, HUMAN);
   await assert.rejects(payments.rejectProposal(p.proposalId, { approverId: 'agent:cowork' }), e => e.code === 'human_required');
-  const rejected = await payments.rejectProposal(p.proposalId, { approverId: 'human:greg', reason: 'test' });
+  const rejected = await payments.rejectProposal(p.proposalId, { ...HUMAN, reason: 'test' });
   assert.equal(rejected.state, 'rejected');
   assert.equal((await store.read()).accounts[TREASURY_ID].locked, '0');
   const again = await proposeTeusd(payments, { contributionRef: 'r-dup' });
@@ -141,14 +141,14 @@ test('one live proposal per contribution; rejection releases escrow and frees th
 });
 
 test('pending proposals expire after 24 hours and cannot then be approved', async () => {
-  const { payments, advance } = harness();
+  const { payments, advance } = await harness();
   const p = await proposeTeusd(payments);
   advance(24 * 3600_000 + 1);
   await assert.rejects(payments.confirmProposal(p.proposalId, HUMAN), e => e.code === 'proposal_expired');
 });
 
 test('limits and validation: cap, treasury overdraft, bad ids', async () => {
-  const { payments } = harness();
+  const { payments } = await harness();
   await assert.rejects(proposeTeusd(payments, { amount: '5000.000001' }), e => e.code === 'over_limit');
   await assert.rejects(proposeTeusd(payments, { contributorId: 'wao:treasury' }), e => e.code === 'validation_failed');
   await assert.rejects(proposeTeusd(payments, { recipientAddress: '0x123' }), e => e.code === 'validation_failed');
@@ -164,7 +164,7 @@ test('limits and validation: cap, treasury overdraft, bad ids', async () => {
 
 test('backend failure rolls the proposal back to approved with nothing credited', async () => {
   const failing = { name: 'flaky', chainId: null, simulated: true, describe: () => ({}), async settle() { throw Object.assign(new Error('rpc down'), { code: 'upstream_unavailable' }); } };
-  const { payments, store } = harness({ backend: failing });
+  const { payments, store } = await harness({ backend: failing });
   const p = await proposeTeusd(payments);
   const { approvalToken } = await payments.confirmProposal(p.proposalId, HUMAN);
   const k = key();
@@ -178,7 +178,7 @@ test('backend failure rolls the proposal back to approved with nothing credited'
 });
 
 test('checker fix: a settle replay with a different or missing token is refused', async () => {
-  const { payments } = harness();
+  const { payments } = await harness();
   const p = await proposeTeusd(payments);
   const { approvalToken } = await payments.confirmProposal(p.proposalId, HUMAN);
   const k = key();
@@ -188,13 +188,14 @@ test('checker fix: a settle replay with a different or missing token is refused'
 });
 
 test('checker fix: contribution refs are compared trimmed and case-insensitively', async () => {
-  const { payments } = harness();
+  const { payments } = await harness();
   await proposeTeusd(payments, { contributionRef: 'rcpt-1' });
-  await assert.rejects(proposeTeusd(payments, { contributionRef: ' RCPT-1 ' }), e => e.code === 'duplicate_contribution');
+  await assert.rejects(proposeTeusd(payments, { contributionRef: 'RCPT-1' }), e => e.code === 'duplicate_contribution');
+  await assert.rejects(proposeTeusd(payments, { contributionRef: ' rcpt-1 ' }), e => e.code === 'validation_failed');
 });
 
 test('checker fix: an unused approval lapses and releases escrow', async () => {
-  const { payments, store, advance } = harness();
+  const { payments, store, advance } = await harness();
   const p = await proposeTeusd(payments);
   await payments.confirmProposal(p.proposalId, HUMAN);
   advance(15 * 60_000 + 24 * 3600_000 + 1);
@@ -204,7 +205,7 @@ test('checker fix: an unused approval lapses and releases escrow', async () => {
 });
 
 test('checker fix: a human can recover a proposal stuck in settling; nothing was credited', async () => {
-  const { payments, store } = harness();
+  const { payments, store } = await harness();
   const p = await proposeTeusd(payments);
   const { approvalToken } = await payments.confirmProposal(p.proposalId, HUMAN);
   const k = key();
@@ -215,7 +216,7 @@ test('checker fix: a human can recover a proposal stuck in settling; nothing was
     state.idempotency['settle:stuck'] = { payloadHash: 'h', state: 'pending' };
   });
   await assert.rejects(payments.recoverProposal(p.proposalId, { approverId: 'agent:cowork' }), e => e.code === 'human_required');
-  const recovered = await payments.recoverProposal(p.proposalId, { approverId: 'human:greg' });
+  const recovered = await payments.recoverProposal(p.proposalId, HUMAN);
   assert.equal(recovered.state, 'approved');
   assert.equal((await store.read()).idempotency['settle:stuck'], undefined);
   const settled = await payments.settleContributionCredit({ proposalId: p.proposalId, approvalToken, idempotencyKey: k });

@@ -29,7 +29,7 @@ export const TOOLS = [
   {
     name: 'propose_transfer',
     title: 'Propose a contribution credit transfer (needs human approval)',
-    description: `Create a pending transfer that pays a WAO contributor a contribution credit in ${DIGITAL_CASH.symbol} (mock Digital Cash, testnet only, no value). Nothing moves when you call this. The proposal cannot settle until a named human approves it outside MCP; the result says how. Amounts in other currencies need a quoteId from quote_fx. One live proposal per contributionRef. Cap: ${MAX_TRANSFER} ${DIGITAL_CASH.symbol}.`,
+    description: `Create a pending transfer that pays a WAO contributor a contribution credit in ${DIGITAL_CASH.symbol} (mock Digital Cash, testnet only, no value). Nothing moves when you call this. The proposal cannot settle until a named human approves it outside MCP; the result says how. Amounts in other currencies need a quoteId from quote_fx. Each quote locks one proposal. One live proposal per contributionRef. Cap: ${MAX_TRANSFER} ${DIGITAL_CASH.symbol}.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -37,9 +37,9 @@ export const TOOLS = [
         recipientAddress: { type: 'string', pattern: '^0x[0-9a-fA-F]{40}$', description: 'Optional Adiri testnet address for future on-chain settlement. Never a private key.' },
         amount: decimal,
         currency: { ...currencyCode, description: `Currency of amount. Defaults to ${DIGITAL_CASH.symbol}.` },
-        quoteId: { type: 'string', description: 'quoteId from quote_fx, required when currency is not the Digital Cash token.' },
-        contributionRef: { type: 'string', minLength: 1, maxLength: 120, description: 'Receipt id of the contribution being credited.' },
-        memo: { type: 'string', maxLength: 280 },
+        quoteId: { type: 'string', pattern: '^q_[0-9a-f-]{36}$', description: 'quoteId from quote_fx, required when currency is not the Digital Cash token.' },
+        contributionRef: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9:_.-]{0,119}$', description: 'Receipt id of the contribution being credited (ASCII letters, digits, : _ . -).' },
+        memo: { type: 'string', maxLength: 280, description: 'Plain text, no control characters or line breaks.' },
         idempotencyKey,
       },
       required: ['contributorId', 'amount', 'contributionRef', 'idempotencyKey'],

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createDispatcher, SUPPORTED_PROTOCOL_VERSIONS } from '../src/server.mjs';
-import { harness, key, HUMAN } from './helpers.mjs';
+import { harness, key, HUMAN, registerApprovers } from './helpers.mjs';
 import { fileStore } from '../src/store.mjs';
 import { createFx } from '../src/fx.mjs';
 import { createPayments } from '../src/payments.mjs';
@@ -16,7 +16,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const call = (dispatch, id, name, args) => dispatch({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } });
 
 test('initialize negotiates a supported protocol and lists exactly three tools, no approve tool', async () => {
-  const { payments } = harness();
+  const { payments } = await harness();
   const dispatch = createDispatcher(payments);
   const init = await dispatch({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } });
   assert.equal(init.result.protocolVersion, '2025-06-18');
@@ -31,7 +31,7 @@ test('initialize negotiates a supported protocol and lists exactly three tools, 
 });
 
 test('tools/call validates arguments and returns tool errors, not protocol errors', async () => {
-  const { payments } = harness();
+  const { payments } = await harness();
   const dispatch = createDispatcher(payments, { proposer: 'agent:cowork' });
   const bad = await call(dispatch, 1, 'propose_transfer', { contributorId: 'human:ada', amount: '-5', contributionRef: 'r', idempotencyKey: 'k', extra: 1 });
   assert.equal(bad.result.isError, true);
@@ -42,7 +42,7 @@ test('tools/call validates arguments and returns tool errors, not protocol error
 });
 
 test('MCP flow end to end through the dispatcher with an out-of-band human approval', async () => {
-  const { payments } = harness();
+  const { payments } = await harness();
   const dispatch = createDispatcher(payments, { proposer: 'agent:cowork' });
   const quote = (await call(dispatch, 1, 'quote_fx', { from: 'CAD', amount: '137' })).result.structuredContent;
   assert.equal(quote.convertedAmount, '99.500000');
@@ -83,6 +83,7 @@ test('stdio server speaks newline-delimited JSON-RPC and shares a state file wit
 
     // The human approves from another process sharing the same file (what bin/approve.mjs does).
     const approver = createPayments({ store: fileStore(statePath), fx: createFx(), backend: simulatedBackend() });
+    await registerApprovers(approver);
     const { approvalToken } = await approver.confirmProposal(proposal.proposalId, HUMAN);
 
     const settled = (await ask(3, 'tools/call', { name: 'settle_contribution_credit', arguments: { proposalId: proposal.proposalId, approvalToken, idempotencyKey: 'stdio-2' } })).result.structuredContent;

@@ -11,11 +11,11 @@ const DECIMAL = /^(?:0|[1-9]\d{0,17})(?:\.(\d+))?$/;
 export function toMinor(value, decimals) {
   const text = typeof value === 'number' ? String(value) : value;
   if (typeof text !== 'string') throw new AmountError('Amount must be a decimal string such as "25.00".');
-  const match = DECIMAL.exec(text.trim());
+  const match = DECIMAL.exec(text);
   if (!match) throw new AmountError(`Amount "${text}" is not a plain positive decimal.`);
   const fraction = match[1] ?? '';
   if (fraction.length > decimals) throw new AmountError(`Amount "${text}" has more than ${decimals} decimal places.`);
-  const [whole] = text.trim().split('.');
+  const [whole] = text.split('.');
   return BigInt(whole) * 10n ** BigInt(decimals) + BigInt((fraction + '0'.repeat(decimals)).slice(0, decimals) || '0');
 }
 

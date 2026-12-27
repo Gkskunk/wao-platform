@@ -29,7 +29,9 @@ export function assertNoKeyMaterial(options = {}, env = {}) {
     if (SECRET_NAMES.test(name)) throw new SettlementError('key_material_refused', `Option "${name}" looks like key material. This stub never takes private keys; signing happens in Greg's own wallet.`);
   }
   for (const name of Object.keys(env)) {
-    if (/^WAO_/.test(name) && SECRET_NAMES.test(name)) throw new SettlementError('key_material_refused', `Environment variable ${name} looks like key material. Remove it; this stub never reads private keys.`);
+    const anyPrefix = /private.?key|mnemonic|seed.?phrase/i.test(name);
+    const waoNamed = /^WAO_/.test(name) && (SECRET_NAMES.test(name) || /_PK$/i.test(name));
+    if (anyPrefix || waoNamed) throw new SettlementError('key_material_refused', `Environment variable ${name} looks like key material. Remove it; this stub never reads private keys.`);
   }
 }
 
