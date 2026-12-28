@@ -57,6 +57,10 @@ test('submit_contribution honours a client idempotency key: retry returns the or
   const conflict = await tool('submit_contribution', contribution({ idempotencyKey: 'agent-retry-1', title: 'A different title entirely' }));
   assert.equal(conflict.ok, false);
   assert.equal(conflict.error.code, 'idempotency_conflict');
+  const queued = db.sqlite.prepare('SELECT id, title, status FROM public_contributions').all();
+  assert.deepEqual(queued.map(row => ({ ...row })), [
+    { id: first.value.receiptId, title: payload.title, status: 'pending' },
+  ]);
   // The Idempotency-Key header works the same way on the REST surface.
   const viaHeader = await rest('/api/public/contributions', { method: 'POST', body: contribution({ title: 'Header keyed submission' }), headers: { 'Idempotency-Key': 'header-key-1' } });
   assert.equal(viaHeader.status, 202);
