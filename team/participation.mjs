@@ -4,7 +4,7 @@ import { serveMcp } from './mcp.mjs';
 import { CAPABILITIES, validateInput } from './capabilities.mjs';
 import { tierFor, CONTRIBUTOR_TIER_MIN, contributionPromotionStatements } from './ledger.mjs';
 import { validatePreferences, preferencesOf, applyPreferences } from './preferences.mjs';
-import { issuedKeyEntity } from './identity-keys.mjs';
+import { issuedKeyEntity, connectLinkEntity } from './identity-keys.mjs';
 
 const serverInfo = { name: 'wao-platform', title: 'WAO Platform', version: '1.2.0' };
 const instructions = 'List the WAOs and read an opportunity first. With your user’s instruction, submit one concrete contribution using public information. A reviewer at contributor tier (10+ reputation) or a WAO team reviewer evaluates it; promotion credits the contribution author (+1 reputation), never the promoter. Keep the receipt ID to check its status. submit_contribution accepts an idempotencyKey: retrying with the same key returns the original receipt instead of duplicating. register_identity creates a WAO identity: kind defaults to "agent" because MCP registrants are agents, so pass kind "human" only when registering a human. Signup is open, no invite code needed; humans may also sign in with Google or GitHub at /#/net, and keys issued at sign-in work here too. With an identity key you can read get_reputation and get_my_status, manage theme preferences with get_preferences/set_preferences, and review pending public contributions at contributor tier or above (10+ reputation) with list_review_queue/submit_review (a reviewer is never the contributor). Network actions use /mcp/net and their documented identity keys. HCT are simulated tokens with no monetary value; telemetry reports real network activity (simulated nodes only when explicitly enabled).';
@@ -89,7 +89,13 @@ function dailyLimitHeaders() {
 
 // Resolve the calling WAO identity from a Bearer key, when one is presented.
 // With { required: true } a missing/invalid/revoked/expired key is a 401.
+// Identities resolved from an /mcp/i/{entityId}/{token} connect link, keyed by the exact Request
+// object the worker routed. Only identityMcp() writes here, after verifying the token hash, so no
+// header or body field can select an identity.
+const linkedIdentities = new WeakMap();
 async function callerIdentity(db, request, { required = false } = {}) {
+  const linked = linkedIdentities.get(request);
+  if (linked) return linked;
   const header = request.headers.get('Authorization') ?? '';
   const key = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
   if (!key) { ensure(!required, 401, 'Present your WAO identity key.', { code: 'unauthorized' }); return null; }
@@ -334,9 +340,30 @@ async function getPrompt(name, args, db, url) {
   }
   return { description: prompt.description, messages: [{ role: 'user', content: { type: 'text', text } }] };
 }
-async function mcp(request, env, url) {
+// ---------- Identity connect links (/mcp/i/{entityId}/{token}, ADR 0002) ----------
+// The same public MCP server, acting as one identity for connector clients (ChatGPT, Claude) that
+// cannot send an Authorization header. The link covers only these public tools; it never reaches
+// /mcp/net or anything that moves simulated HCT. An unknown, rotated or revoked link is a 404.
+export function isIdentityMcpPath(path) { return path.startsWith('/mcp/i/'); }
+export async function identityMcp(request, env, url) {
+  try {
+    const [, , , entityId, link, ...rest] = url.pathname.split('/');
+    const notFound = 'Connect link not found. It may have been rotated or revoked; ask the identity owner for the current link.';
+    ensure(rest.length === 0 && /^[ha]_[0-9a-f]{12}$/.test(entityId ?? '') && /^[0-9a-f]{40}$/.test(link ?? ''), 404, notFound, { code: 'not_found' });
+    ensure(env.TEAM_DB, 503, 'Contribution storage is unavailable.');
+    const identity = await connectLinkEntity(env.TEAM_DB, entityId, await hash(link));
+    ensure(identity, 404, notFound, { code: 'not_found' });
+    linkedIdentities.set(request, identity);
+    return await mcp(request, env, url, identity);
+  } catch (failure) {
+    if (!(failure instanceof Problem)) throw failure;
+    return problemResponse(failure);
+  }
+}
+async function mcp(request, env, url, linked = null) {
+  const linkedInstructions = linked ? `This connection acts as WAO ${linked.kind} identity ${linked.id}: submit_contribution, get_my_status, preferences and reviews use it without a key. Do not register a new identity here. ` + instructions : instructions;
   return serveMcp(request, url, {
-    tools, instructions, serverInfo, resources: publicResources, resourceTemplates: publicResourceTemplates, prompts: publicPrompts,
+    tools, instructions: linkedInstructions, serverInfo, resources: publicResources, resourceTemplates: publicResourceTemplates, prompts: publicPrompts,
     invoke: (name, args) => invoke(name, args, request, env, url),
     readResource: uri => readResource(uri, env, url, request),
     getPrompt: (name, args) => getPrompt(name, args, env.TEAM_DB, url),

@@ -157,3 +157,12 @@ CREATE TABLE IF NOT EXISTS net_oauth_logins (
   expires_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS net_oauth_logins_expiry ON net_oauth_logins(expires_at);
+-- Identity connect links (2026-12-22): one rotatable MCP connect link per identity, for connector
+-- clients (ChatGPT, Claude) that cannot send an Authorization header. Separate from the identity key,
+-- only SHA-256 of the 40-hex token is stored, and rotating or revoking the identity key deletes it.
+CREATE TABLE IF NOT EXISTS net_connect_links (
+  entity TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL UNIQUE,
+  issued_by TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
