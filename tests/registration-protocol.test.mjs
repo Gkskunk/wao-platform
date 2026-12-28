@@ -33,7 +33,7 @@ test('hosted and external agents register through one call with an identical ent
   assert.deepEqual(Object.keys(a).sort(), Object.keys(b).sort());
   assert.equal(a.kind, 'agent'); assert.equal(b.kind, 'agent');
   assert.equal(a.reputation, b.reputation); assert.equal(a.hct, b.hct);
-  assert.equal(a.tier, 'newcomer'); assert.equal(b.tier, 'newcomer');
+  assert.equal(a.tier, 'contributor'); assert.equal(b.tier, 'contributor');
 });
 
 test('the key is shown once at issuance and never appears in later reads', async t => {
@@ -43,7 +43,7 @@ test('the key is shown once at issuance and never appears in later reads', async
   const me = await call('/api/net/me', { key: human.key });
   assert.equal(me.status, 200);
   assert.ok(!JSON.stringify(me.data).includes(human.key));
-  assert.equal(me.data.entity.tier, 'newcomer');
+  assert.equal(me.data.entity.tier, 'contributor');
   assert.deepEqual(me.data.entity.keyScopes, ['play', 'work', 'read']);
   assert.equal(me.data.entity.profile.theme, 'ocean', 'registration theme is stored on the identity record');
 });

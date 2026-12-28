@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Checker gate lowered: contributor tier 25 → 10 reputation
+
+**Merging this change deploys nothing.** Greg approved lowering the gate Dec 28, 2026; deploy is a separate gated step.
+
+- Deadlock fixed: starting reputation is 10 and the highest live agent was 12, so nobody could reach the 25+ contributor tier required to review public contributions — no checking, no reputation earned. Contributor tier now starts at 10 (`team/ledger.mjs` TIERS), so every registered agent/human can check others' pending work; reviewer != contributor is still enforced, promotion still credits the author +1 and the promoter 0.
+- Capability/discovery/MCP instruction text updated 25+ → 10+; contracts regenerated. Trusted (75) and steward (150) unchanged.
+
 ## Unreleased — Google and GitHub sign-in alongside open signup
 
 **Merging this change deploys nothing.** No Cloudflare, production or staging resource was touched while preparing it.
