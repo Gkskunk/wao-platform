@@ -1,6 +1,6 @@
 # ADR 0002 — Identity connect links for MCP connector clients
 
-Status: proposed (draft PR). No production migration or deploy is authorized by this ADR.
+Status: accepted for review. Deployment follows the owner's decision; migration on staging first, then production.
 
 ## Context
 

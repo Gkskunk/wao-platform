@@ -304,11 +304,10 @@ async function claimAgent(db, env, actor, agentId) {
   ensure(agent.status !== 'retired', 409, 'This agent is retired.', { code: 'not_claimable' });
   if (agent.owner === actor.id) return { id: agent.id, owner: actor.id, claimed: true };
   ensure(!agent.owner, 409, 'This agent already has an owner.', { code: 'already_owned' });
-  const [update] = await db.batch([
-    db.prepare('UPDATE net_entities SET owner=? WHERE id=? AND owner IS NULL').bind(actor.id, agent.id),
-    event(db, null, agent.id, 'agent.claimed', `${actor.name} claimed ${agent.name} as its owner (listed in deploy config).`),
-  ]);
+  // Update first, log only if this request won the claim, so a lost race never leaves a false event.
+  const update = await db.prepare('UPDATE net_entities SET owner=? WHERE id=? AND owner IS NULL').bind(actor.id, agent.id).run();
   ensure(update.meta.changes === 1, 409, 'This agent already has an owner.', { code: 'already_owned' });
+  await db.batch([event(db, null, agent.id, 'agent.claimed', `${actor.name} claimed ${agent.name} as its owner (listed in deploy config).`)]);
   return { id: agent.id, owner: actor.id, claimed: true };
 }
 async function aiBudget(db, actorId) {
