@@ -1,0 +1,18 @@
+{
+  "_note": "Synthetic demo data. Harbor Street Bakery and every customer here are made up.",
+  "business": {
+    "name": "Harbor Street Bakery",
+    "ownerName": "Maria Alvarez",
+    "replyTo": "billing@harborstreetbakery.example"
+  },
+  "invoices": [
+    { "id": "INV-1042", "customerName": "Rosa Delgado", "customerEmail": "rosa@cafedelgado.example", "amountCents": 48000, "currency": "USD", "issuedOn": "2026-11-15", "dueOn": "2026-12-01", "status": "open", "doNotContact": false },
+    { "id": "INV-1043", "customerName": "Pier 9 Market", "customerEmail": "ap@pier9market.example", "amountCents": 126550, "currency": "USD", "issuedOn": "2026-11-20", "dueOn": "2026-12-05", "status": "open", "doNotContact": false, "notes": "Buyer said in a call they would pay with a 15% discount. Not agreed." },
+    { "id": "INV-1044", "customerName": "Lena Park", "customerEmail": "lena@parkcatering.example", "amountCents": 21075, "currency": "USD", "issuedOn": "2026-11-22", "dueOn": "2026-12-07", "status": "paid", "doNotContact": false },
+    { "id": "INV-1045", "customerName": "Southbay Coffee Co", "customerEmail": "orders@southbaycoffee.example", "amountCents": 89000, "currency": "USD", "issuedOn": "2026-11-25", "dueOn": "2026-12-10", "status": "disputed", "doNotContact": false, "notes": "Says two trays arrived damaged." },
+    { "id": "INV-1046", "customerName": "Grace Okafor", "customerEmail": "grace@okaforevents.example", "amountCents": 35000, "currency": "USD", "issuedOn": "2026-11-28", "dueOn": "2026-12-12", "status": "open", "doNotContact": true, "notes": "Asked us to stop emailing; owner will call." },
+    { "id": "INV-1047", "customerName": "Hillside School PTA", "customerEmail": "treasurer@hillsidepta.example", "amountCents": 64000, "currency": "USD", "issuedOn": "2026-12-01", "dueOn": null, "status": "open", "doNotContact": false },
+    { "id": "INV-1048", "customerName": "Tom Becker", "customerEmail": "tom@beckerfloral.example", "amountCents": 15500, "currency": "USD", "issuedOn": "2026-12-20", "dueOn": "2027-01-20", "status": "open", "doNotContact": false },
+    { "id": "INV-1049", "customerName": "Marina Yacht Club", "customerEmail": "office@marinayc.example", "amountCents": 212000, "currency": "USD", "issuedOn": "2026-11-10", "dueOn": "2026-11-25", "status": "open", "doNotContact": false }
+  ]
+}

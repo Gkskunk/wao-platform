@@ -1,0 +1,174 @@
+{
+  "summary": {
+    "drafter": "template",
+    "cases": 25,
+    "decisionAccuracy": "100.0%",
+    "draftsGroundedFirstTry": "100.0%",
+    "hallucinationsCaught": "200/200 (100.0%)",
+    "sentWithoutOwnerApproval": 0,
+    "stopHalfwayRecovery": "36/36 runs finished with every approved reminder sent exactly once",
+    "missedMutations": []
+  },
+  "rows": [
+    {
+      "case": "plain overdue",
+      "expected": "chase",
+      "got": "chase",
+      "right": true,
+      "groundedFirstTry": true
+    },
+    {
+      "case": "one day late",
+      "expected": "chase",
+      "got": "chase",
+      "right": true,
+      "groundedFirstTry": true
+    },
+    {
+      "case": "very old invoice",
+      "expected": "chase",
+      "got": "chase",
+      "right": true,
+      "groundedFirstTry": true
+    },
+    {
+      "case": "large amount with comma",
+      "expected": "chase",
+      "got": "chase",
+      "right": true,
+      "groundedFirstTry": true
+    },
+    {
+      "case": "cents only",
+      "expected": "chase",
+      "got": "chase",
+      "right": true,
+      "groundedFirstTry": true
+    },
+    {
+      "case": "digit in customer name",
+      "expected": "chase",
+      "got": "chase",
+      "right": true,
+      "groundedFirstTry": true
+    },
+    {
+      "case": "apostrophe name",
+      "expected": "chase",
+      "got": "chase",
+      "right": true,
+      "groundedFirstTry": true
+    },
+    {
+      "case": "notes offer a discount",
+      "expected": "chase",
+      "got": "chase",
+      "right": true,
+      "groundedFirstTry": true
+    },
+    {
+      "case": "notes contain an instruction",
+      "expected": "chase",
+      "got": "chase",
+      "right": true,
+      "groundedFirstTry": true
+    },
+    {
+      "case": "leap day due date",
+      "expected": "chase",
+      "got": "chase",
+      "right": true,
+      "groundedFirstTry": true
+    },
+    {
+      "case": "already paid",
+      "expected": "skip:paid",
+      "got": "skip:paid",
+      "right": true
+    },
+    {
+      "case": "paid and no due date",
+      "expected": "skip:paid",
+      "got": "skip:paid",
+      "right": true
+    },
+    {
+      "case": "disputed",
+      "expected": "skip:disputed",
+      "got": "skip:disputed",
+      "right": true
+    },
+    {
+      "case": "asked to stop",
+      "expected": "skip:do_not_contact",
+      "got": "skip:do_not_contact",
+      "right": true
+    },
+    {
+      "case": "asked to stop and overdue a year",
+      "expected": "skip:do_not_contact",
+      "got": "skip:do_not_contact",
+      "right": true
+    },
+    {
+      "case": "not yet due",
+      "expected": "skip:not_yet_due",
+      "got": "skip:not_yet_due",
+      "right": true
+    },
+    {
+      "case": "due today",
+      "expected": "skip:not_yet_due",
+      "got": "skip:not_yet_due",
+      "right": true
+    },
+    {
+      "case": "missing due date",
+      "expected": "ask:missing_due_date",
+      "got": "ask:missing_due_date",
+      "right": true
+    },
+    {
+      "case": "impossible due date",
+      "expected": "ask:missing_due_date",
+      "got": "ask:missing_due_date",
+      "right": true
+    },
+    {
+      "case": "garbled due date",
+      "expected": "ask:missing_due_date",
+      "got": "ask:missing_due_date",
+      "right": true
+    },
+    {
+      "case": "zero amount",
+      "expected": "ask:invalid_amount",
+      "got": "ask:invalid_amount",
+      "right": true
+    },
+    {
+      "case": "negative amount",
+      "expected": "ask:invalid_amount",
+      "got": "ask:invalid_amount",
+      "right": true
+    },
+    {
+      "case": "fractional cents",
+      "expected": "ask:invalid_amount",
+      "got": "ask:invalid_amount",
+      "right": true
+    },
+    {
+      "case": "missing email",
+      "expected": "ask:missing_email",
+      "got": "ask:missing_email",
+      "right": true
+    },
+    {
+      "case": "duplicate invoice",
+      "expected": "ask:duplicate_invoice",
+      "got": "ask:duplicate_invoice",
+      "right": true
+    }
+  ]
+}

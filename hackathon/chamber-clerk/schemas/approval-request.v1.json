@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "wao.hermes.approval-request/v1",
+  "title": "Hermes human judgment request: send a payment reminder",
+  "description": "Filed by an agent before any outbound message. The send happens only after decision.verdict is approved by the owner.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["envelope", "id", "from", "to", "kind", "createdAt", "payload", "decision"],
+  "properties": {
+    "envelope": { "const": "wao.hermes.approval-request/v1" },
+    "id": { "type": "string", "minLength": 1 },
+    "from": { "type": "string", "pattern": "^agent:" },
+    "to": { "type": "string", "pattern": "^human:" },
+    "kind": { "const": "human_judgment_request" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["invoiceId", "action", "recipient", "draft", "paymentLink", "checks"],
+      "properties": {
+        "invoiceId": { "type": "string", "minLength": 1 },
+        "action": { "const": "send_payment_reminder" },
+        "recipient": { "type": "string", "format": "email" },
+        "draft": { "type": "string", "minLength": 20 },
+        "paymentLink": { "type": "string", "pattern": "^https://pay\\.invalid/" },
+        "checks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["grounding", "problems"],
+          "properties": {
+            "grounding": { "const": "pass" },
+            "problems": { "type": "array", "maxItems": 0 }
+          }
+        }
+      }
+    },
+    "decision": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["verdict", "at"],
+          "properties": {
+            "verdict": { "enum": ["approved", "rejected"] },
+            "at": { "type": "string", "format": "date-time" },
+            "note": { "type": "string" }
+          }
+        }
+      ]
+    }
+  }
+}
