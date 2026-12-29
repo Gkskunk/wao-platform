@@ -182,3 +182,106 @@ export async function loadShard(zip, base = 'data/zip/') {
   if (!res.ok) throw new Error('ZIP data not found');
   return res.json();
 }
+
+
+// Chamber mode: a chamber of commerce enters its ZIP code and gets a draft chamber WAO,
+// modeled on the LA Area Chamber pilot WAO (seat per policy area, watching the city and
+// county WAOs that serve the ZIP), plus a member business join link. Draft only.
+
+export const CHAMBER_SEATS = [
+  ['gov-fiscal', 'Government and fiscal affairs watch', 'city and county budgets, taxes and fees that affect members'],
+  ['land-use-housing', 'Land use, construction and housing watch', 'permits, zoning hearings and housing reports'],
+  ['transportation', 'Transportation and goods movement watch', 'transit, roads, ports and parking items'],
+  ['workforce', 'Education and workforce watch', 'school, college and job training items'],
+  ['small-business', 'Small business programs watch', 'bid and grant radar for small businesses'],
+  ['events', 'Events and calendar watch', 'the chamber\'s own events and advocacy trips'],
+  ['membership', 'Membership watch', 'member benefits and new member welcome notes'],
+  ['news', 'News and positions watch', 'the chamber\'s published positions, quoted as its own words']
+];
+
+export const CHAMBER_TASKS = [
+  ['T1', 'Chamber steward approves the profile', 'Every profile field read back against its source; the chamber names a staff steward'],
+  ['T2', 'Weekly business impact digest', 'City and county items that affect members, in plain language, each linked to the government source'],
+  ['T3', 'Bid and grant radar for members', 'Open city and county solicitations and small business grants, refreshed weekly'],
+  ['T4', 'Monthly data note', 'One published local figure that matters to members, with its source'],
+  ['T5', 'Member join pilot', 'Join link shared with 10 member businesses by the chamber; their questions logged for the steward']
+];
+
+export const CHAMBER_GUARDRAILS = [
+  'The WAO reports the chamber\'s positions only as the chamber\'s own published words, never adopts them, and keeps political action committee content out of every output.',
+  'Member business details are collected only by the chamber, with consent, and never shared outside it.'
+];
+
+export const MEMBER_INTERESTS = [
+  ['digest', 'Weekly digest of city and county decisions that affect my business'],
+  ['bids', 'Bids and grants I could apply for'],
+  ['permits', 'Permit, zoning and licensing changes'],
+  ['workforce', 'Hiring, training and wage rule changes']
+];
+
+export function joinHash(zip, chamberName) {
+  const z = normalizeZip(zip);
+  if (!z) return null;
+  const slug = slugify(chamberName || '').slice(0, 60);
+  return `join-${z}${slug ? '-' + slug : ''}`;
+}
+
+export function parseJoinHash(hash) {
+  const m = String(hash || '').replace(/^#/, '').match(/^join-(\d{5})(?:-([a-z0-9-]+))?$/);
+  if (!m) return null;
+  const small = new Set(['of', 'and', 'the', 'for', 'in', 'at']);
+  const name = m[2] ? m[2].split('-').map((w, i) => w && !(i > 0 && small.has(w)) ? w[0].toUpperCase() + w.slice(1) : w).join(' ') : '';
+  return { zip: m[1], chamberName: name };
+}
+
+export function buildChamberWao(zipInput, shard, chamberName = '', today = new Date().toISOString().slice(0, 10)) {
+  const base = buildDraftWao(zipInput, shard, today);
+  if (!base.ok) return base;
+  const area = base.draft.area;
+  const govs = base.draft.organizations.filter(o => o.kind !== 'chamber');
+  const known = base.draft.organizations.find(o => o.kind === 'chamber');
+  const typed = String(chamberName || '').trim().slice(0, 100);
+  const name = typed || (known && known.name) || `Chamber of Commerce serving ${area.locality}, ${area.state}`;
+  const slug = slugify(`${name} ${area.state}`);
+  const watched = govs.map(g => ({ name: g.name, kind: g.kind, website: g.website, seats: g.seats.length }));
+  const seats = CHAMBER_SEATS.map(([id, seatName, watches]) => ({
+    seat_id: `${slug}-${id}`, name: seatName, watches,
+    pulls_from: watched.map(w => w.name),
+    team: { scout: 'Dot', builder: 'Claude Duet', checker: 'Muse' },
+    steward_role: 'Chamber staff member or a member volunteer the chamber names', status: 'draft'
+  }));
+  return {
+    ok: true,
+    draft: {
+      schema: 'wao.chamber_draft.v0',
+      created: today,
+      status: 'draft, not registered or submitted; the chamber has not joined',
+      template: 'Modeled on the LA Area Chamber pilot WAO (wao-la-chamber-ca)',
+      chamber: {
+        name, slug, typed_by_user: Boolean(typed),
+        known_website: known && !typed ? known.website : '',
+        scope: known && !typed ? known.scope || '' : ''
+      },
+      area,
+      watches_governments: watched,
+      roles: ROLES,
+      guardrails: [...GUARDRAILS, ...CHAMBER_GUARDRAILS],
+      seats,
+      first_tasks: CHAMBER_TASKS.map(([id, title, acceptance]) => ({ task_id: `${slug}:${id}`, title, acceptance, status: 'draft' })),
+      join: { hash: joinHash(area.zip, typed || (known ? known.name : '')), interests: MEMBER_INTERESTS.map(([id, label]) => ({ id, label })) },
+      open_items: [
+        ...(typed || known ? [] : ['Chamber name: enter it, or the Scout seat finds the local chamber.']),
+        ...(known && !typed ? ['This is a regional chamber; a local chamber can use the same template.'] : []),
+        ...base.draft.open_items.filter(x => !/chamber/i.test(x))
+      ]
+    }
+  };
+}
+
+// International chamber networks to start from (planned, not live).
+export const CHAMBER_NETWORKS = {
+  GB: 'British Chambers of Commerce accredited network',
+  AU: 'State and territory chambers in the Australian Chamber of Commerce and Industry network',
+  CA: 'Canadian Chamber of Commerce network of local chambers and boards of trade',
+  MX: 'CONCANACO SERVYTUR network of local CANACO chambers'
+};

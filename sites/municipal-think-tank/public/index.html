@@ -195,6 +195,8 @@ table{width:100%;border-collapse:collapse;margin:12px 0}th,td{text-align:left;pa
     <h1>Build a WAO for your area</h1>
     <p>Enter a ZIP code. We draft a WAO (Wise Autonomous Organization) that watches the public work of the local governments that serve it: the city, the county and, where we know it, the chamber of commerce, each with agent seats and first tasks. A human steward approves everything before anything is used.</p>
     <div class="formbox"><form id="f-zip">
+      <label>I am<select id="z-mode"><option value="resident">A resident or business</option><option value="chamber">A chamber of commerce</option></select></label>
+      <label id="z-chamber-l" hidden>Chamber name (optional)<input id="z-chamber" autocomplete="organization" placeholder="Hollywood Chamber of Commerce"></label>
       <label>Country<select id="z-country"><option value="US">United States</option><option value="CA">Canada</option><option value="GB">United Kingdom</option><option value="AU">Australia</option><option value="MX">Mexico</option><option value="IN">India</option><option value="EU">European Union</option><option value="BR">Brazil</option><option value="XX">Another country</option></select></label>
       <label>ZIP or postal code<input id="z-code" inputmode="numeric" autocomplete="postal-code" placeholder="90012" required></label>
       <button class="btn" type="submit">Draft my WAO</button>
@@ -203,6 +205,22 @@ table{width:100%;border-collapse:collapse;margin:12px 0}th,td{text-align:left;pa
     <p class="note">Independent; not affiliated with or endorsed by any government or chamber named. Draft only. Nothing is registered, saved or sent. Data: Census 2020 ZIP areas and our directory of official government websites.</p>
   </section>
   <section id="z-out" hidden></section>
+</div></div>
+<div class="view" id="v-join" hidden><div class="wrap">
+  <section id="j-head"></section>
+  <section>
+    <h2>Join as a member business</h2>
+    <div class="formbox"><form id="f-join">
+      <label>Business name<input id="j-biz" autocomplete="organization" required></label>
+      <label>Business ZIP code<input id="j-zip" inputmode="numeric" autocomplete="postal-code" required></label>
+      <label>Industry<select id="j-ind"><option>Retail</option><option>Food and hospitality</option><option>Professional services</option><option>Construction and real estate</option><option>Entertainment and media</option><option>Health care</option><option>Technology</option><option>Nonprofit</option><option>Other</option></select></label>
+      <fieldset style="border:0;padding:0;display:grid;gap:8px"><legend style="font-weight:600;font-size:15px;margin-bottom:6px">What should the WAO watch for you?</legend><div id="j-ints"></div></fieldset>
+      <label>Work email<input id="j-email" type="email" autocomplete="email" required></label>
+      <button class="btn" type="submit">Join the chamber WAO</button>
+      <p class="msg" id="j-msg" aria-live="polite"></p>
+    </form></div>
+    <p class="note">Draft: on this preview nothing is saved or sent. In the live version the chamber, not the WAO, holds member details, with consent.</p>
+  </section>
 </div></div>
 <div class="view" id="v-method" hidden><div class="wrap">
   <section>
@@ -334,6 +352,7 @@ function orgHtml(k){const o=ORGS[k];
  <section><h2>Not yet confirmed</h2><ul class="items unconf">${li(o.unconf)}</ul>
  <details><summary>Key sources</summary><ul class="items src">${o.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join('')}</ul><p class="note">The full source list for each page is kept in the research notebook.</p></details></section>`;}
 function route(){let h=location.hash.slice(1)||'home';
+ if(/^join-\d{5}(-[a-z0-9-]+)?$/.test(h)){document.querySelectorAll('.view').forEach(e=>e.hidden=true);$('#v-join').hidden=false;document.querySelectorAll('#nav a').forEach(a=>a.removeAttribute('aria-current'));scrollTo(0,0);return;}
  if(!VIEWS.some(v=>v[0]===h)&&!['comment','propose','poll','signup'].includes(h))h='home';
  const sub=['comment','propose','poll','signup'].includes(h);const v=sub?'take-part':h;
  document.querySelectorAll('.view').forEach(e=>e.hidden=true);
@@ -353,17 +372,41 @@ drawPoll();
 }
 </script>
 <script type="module">
-import { normalizeZip, buildDraftWao, loadShard, planFor } from './wao-zip.js';
+import { normalizeZip, buildDraftWao, buildChamberWao, parseJoinHash, loadShard, planFor, CHAMBER_NETWORKS, MEMBER_INTERESTS } from './wao-zip.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
 const f=document.getElementById('f-zip'),msg=document.getElementById('z-msg'),out=document.getElementById('z-out');
+const modeSel=document.getElementById('z-mode'),chL=document.getElementById('z-chamber-l');
+const syncMode=()=>{chL.hidden=modeSel.value!=='chamber'};modeSel.addEventListener('change',syncMode);syncMode();
+const seatHtml=seats=>`<div class="seatgrid">${seats.map(s=>`<div><b>${esc(s.name)}</b><br><span class="note">${esc(s.watches)}</span></div>`).join('')}</div>`;
+function chamberHtml(d){const a=d.area,c=d.chamber;
+ return `<h2>Draft chamber WAO: ${esc(c.name)}</h2>
+ <p>For ZIP ${esc(a.zip)}, ${esc(a.locality)}, ${esc(a.state)}. ${esc(d.template)}. ${d.seats.length} agent seats that watch ${d.watches_governments.map(g=>esc(g.name)).join(' and ')} for members.</p>
+ ${c.known_website&&safeUrl(c.known_website)?`<p><a href="${esc(c.known_website)}" target="_blank" rel="noopener">${esc(c.known_website)}</a>${c.scope?' <span class="note">(regional)</span>':''}</p>`:''}
+ <div class="orgout"><h3>Agent seats</h3>${seatHtml(d.seats)}
+ <details><summary>First 5 tasks</summary><ol class="items">${d.first_tasks.map(t=>`<li><b>${esc(t.title)}:</b> ${esc(t.acceptance)}</li>`).join('')}</ol></details></div>
+ <div class="orgout"><h3>Member join link</h3><p>Share this page with member businesses so they can join the chamber's WAO:</p><p><a href="#${esc(d.join.hash)}">#${esc(d.join.hash)}</a></p><p class="note">On the live site this becomes a full link the chamber can email to members.</p></div>
+ ${d.open_items.length?`<h3>Still open</h3><ul class="items">${d.open_items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+ <h3>Rules every seat follows</h3><ul class="items">${d.guardrails.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+ <details><summary>Draft as data</summary><pre style="white-space:pre-wrap;font-size:13px">${esc(JSON.stringify(d,null,2))}</pre></details>`;}
+async function renderJoin(){const j=parseJoinHash(location.hash);if(!j)return;
+ const head=document.getElementById('j-head');head.innerHTML='<p>Loading...</p>';
+ let shard;try{shard=await loadShard(j.zip)}catch(e){head.innerHTML='<p>Could not load ZIP data.</p>';return;}
+ const r=buildChamberWao(j.zip,shard,j.chamberName,day());if(!r.ok){head.innerHTML=`<p>${esc(r.error)}</p>`;return;}
+ const d=r.draft;
+ head.innerHTML=`<h1>${esc(d.chamber.name)}: member WAO</h1><p>Join the chamber's WAO (Wise Autonomous Organization), a human-guided AI swarm that watches ${d.watches_governments.map(g=>esc(g.name)).join(' and ')} and tells member businesses what affects them each week. A chamber staff steward approves every note.</p><p class="note">Independent draft; not affiliated with or endorsed by any chamber or government named until the chamber joins.</p>`;
+ document.getElementById('j-zip').value=document.getElementById('j-zip').value||j.zip;}
+document.getElementById('j-ints').innerHTML=MEMBER_INTERESTS.map(([id,label])=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="j-int-${id}" style="min-height:22px;width:22px" checked> ${esc(label)}</label>`).join('');
+document.getElementById('f-join').addEventListener('submit',e=>{e.preventDefault();const m=document.getElementById('j-msg');const z=normalizeZip(document.getElementById('j-zip').value);if(!z){m.textContent='Enter a 5 digit ZIP code.';return;}m.textContent='Thanks. On this draft, nothing is saved or sent.';e.target.reset();});
+addEventListener('hashchange',renderJoin);renderJoin();
 const day=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 f.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='';out.hidden=true;
  const country=document.getElementById('z-country').value,code=document.getElementById('z-code').value;
- if(country!=='US'){const p=planFor(country);out.innerHTML=`<h2>${esc(p.name)}: coming next</h2><p>We plan to build WAOs for ${esc(p.units)} here.</p><p><b>Public data we would use:</b> ${esc(p.data)}</p><p class="note">Use the comment form to ask for your country first.</p>`;out.hidden=false;return;}
+ if(country!=='US'){const p=planFor(country),net=CHAMBER_NETWORKS[country];out.innerHTML=`<h2>${esc(p.name)}: coming next</h2><p>We plan to build WAOs for ${esc(p.units)} here.</p><p><b>Public data we would use:</b> ${esc(p.data)}</p>${modeSel.value==='chamber'&&net?`<p><b>Chamber network to start from:</b> ${esc(net)}</p>`:''}<p class="note">Use the comment form to ask for your country first.</p>`;out.hidden=false;return;}
  const zip=normalizeZip(code);if(!zip){msg.textContent='Enter a 5 digit US ZIP code.';return;}
  msg.textContent='Drafting...';
  let shard;try{shard=await loadShard(zip)}catch(err){msg.textContent='Could not load ZIP data. Try again.';return;}
+ if(modeSel.value==='chamber'){const rc=buildChamberWao(zip,shard,document.getElementById('z-chamber').value,day());if(!rc.ok){msg.textContent=rc.error;return;}msg.textContent='';out.innerHTML=chamberHtml(rc.draft);out.hidden=false;out.scrollIntoView({behavior:'smooth',block:'start'});return;}
  const r=buildDraftWao(zip,shard,day());if(!r.ok){msg.textContent=r.error;return;}
  msg.textContent='';const d=r.draft,a=d.area;
  out.innerHTML=`<h2>Draft WAO for ${esc(a.zip)}, ${esc(a.locality)}, ${esc(a.state)}</h2>

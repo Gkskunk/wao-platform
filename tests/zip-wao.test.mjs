@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { normalizeZip, shardKey, slugify, buildDraftWao, planFor, SCHEMA } from '../sites/municipal-think-tank/public/wao-zip.js';
+import { normalizeZip, shardKey, slugify, buildDraftWao, planFor, SCHEMA, buildChamberWao, joinHash, parseJoinHash, CHAMBER_NETWORKS } from '../sites/municipal-think-tank/public/wao-zip.js';
 
 const dir = new URL('../sites/municipal-think-tank/public/data/zip/', import.meta.url);
 const shard = (k) => JSON.parse(readFileSync(new URL(`${k}.json`, dir), 'utf8'));
@@ -83,4 +83,38 @@ test('Puerto Rico municipios and unincorporated ZIP codes', () => {
 test('international plan falls back to a default', () => {
   assert.equal(planFor('gb').name, 'United Kingdom');
   assert.equal(planFor('ZZ').name, 'Other countries');
+});
+
+test('chamber mode builds a chamber WAO that watches the governments of the ZIP', () => {
+  const r = buildChamberWao('90028', shard('90'), 'Hollywood Chamber of Commerce', '2026-12-29');
+  assert.equal(r.ok, true);
+  const d = r.draft;
+  assert.equal(d.schema, 'wao.chamber_draft.v0');
+  assert.equal(d.chamber.name, 'Hollywood Chamber of Commerce');
+  assert.deepEqual(d.watches_governments.map(g => g.name), ['City of Los Angeles', 'Los Angeles County']);
+  assert.equal(d.seats.length, 8);
+  assert.equal(d.first_tasks.length, 5);
+  assert.ok(d.guardrails.some(g => /political action committee/.test(g)));
+  assert.equal(d.join.hash, 'join-90028-hollywood-chamber-of-commerce');
+});
+
+test('chamber mode falls back to the known regional chamber or a placeholder', () => {
+  const la = buildChamberWao('90012', shard('90')).draft;
+  assert.equal(la.chamber.name, 'Los Angeles Area Chamber of Commerce');
+  assert.equal(la.chamber.scope, 'regional');
+  const ny = buildChamberWao('10001', shard('10')).draft;
+  assert.match(ny.chamber.name, /^Chamber of Commerce serving New York, NY$/);
+  assert.ok(ny.open_items.some(x => /Chamber name/.test(x)));
+});
+
+test('join links round trip and reject anything else', () => {
+  assert.equal(joinHash('90210', 'Beverly Hills Chamber of Commerce'), 'join-90210-beverly-hills-chamber-of-commerce');
+  assert.deepEqual(parseJoinHash('#join-90210-beverly-hills-chamber-of-commerce'), { zip: '90210', chamberName: 'Beverly Hills Chamber of Commerce' });
+  assert.deepEqual(parseJoinHash('join-90210'), { zip: '90210', chamberName: '' });
+  for (const bad of ['join-9021', 'join-90210-<script>', 'home', '']) assert.equal(parseJoinHash(bad), null);
+  assert.equal(joinHash('abc', 'x'), null);
+});
+
+test('international chamber networks cover the first four countries', () => {
+  assert.deepEqual(Object.keys(CHAMBER_NETWORKS).sort(), ['AU', 'CA', 'GB', 'MX']);
 });
