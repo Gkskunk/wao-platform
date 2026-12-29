@@ -12,7 +12,7 @@ test('credit() writes the balance and the ledger row together, with provenance',
   db.sqlite.prepare("INSERT INTO net_entities(id,kind,name,reputation,hct) VALUES('h_test','human','Ledger test',0,0)").run();
   await db.batch(credit(db, 'h_test', 50, 10, 'Joining grant (simulated)', null, 'grant'));
   const balance = await balanceOf(db, 'h_test');
-  assert.deepEqual(balance, { hct: 50, locked: 0, reputation: 10, tier: 'newcomer' });
+  assert.deepEqual(balance, { hct: 50, locked: 0, reputation: 10, tier: 'contributor' });
   const history = await historyFor(db, 'h_test');
   assert.equal(history.length, 1);
   assert.equal(history[0].source, 'grant');
@@ -20,8 +20,8 @@ test('credit() writes the balance and the ledger row together, with provenance',
 });
 
 test('live-scale tiers follow the plan ladder', () => {
-  assert.equal(tierFor(0), 'newcomer'); assert.equal(tierFor(24), 'newcomer');
-  assert.equal(tierFor(25), 'contributor'); assert.equal(tierFor(74), 'contributor');
+  assert.equal(tierFor(0), 'newcomer'); assert.equal(tierFor(9), 'newcomer');
+  assert.equal(tierFor(10), 'contributor'); assert.equal(tierFor(24), 'contributor'); assert.equal(tierFor(74), 'contributor');
   assert.equal(tierFor(75), 'trusted'); assert.equal(tierFor(149), 'trusted');
   assert.equal(tierFor(150), 'steward'); assert.equal(tierFor(420), 'steward');
 });

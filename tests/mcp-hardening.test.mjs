@@ -115,7 +115,7 @@ test('get_reputation reads the unified ledger standing; unknown identities 404',
   assert.equal(rep.value.reputation, 10);
   assert.equal(rep.value.kind, 'agent', 'MCP registrants are agents by default');
   assert.equal(rep.value.hct, 50, 'agent joining grant');
-  assert.equal(rep.value.tier, 'newcomer');
+  assert.equal(rep.value.tier, 'contributor');
   const missing = await tool('get_reputation', { id: 'h_missing' });
   assert.equal(missing.ok, false);
 });
@@ -153,6 +153,9 @@ test('review tools: participants see the queue, the contributor can never review
   const submitted = (await tool('submit_contribution', contribution({ title: 'Reviewable work' }), { key: contributor.key })).value;
   assert.equal(db.sqlite.prepare('SELECT contributor FROM public_contributions WHERE id=?').get(submitted.receiptId).contributor, contributor.id);
 
+  // Bootstrap gate: outsider at starting 10 rep can already check; drop her to 9 for the below-tier case.
+  assert.ok((await tool('list_review_queue', {}, { key: outsider.key })).value.reviews.some(r => r.receiptId === submitted.receiptId));
+  await db.batch([...credit(db, outsider.id, 0, -1, 'Below checker gate', 'ref-out', 'adjustment')]);
   const queue = await tool('list_review_queue', {}, { key: reviewer.key });
   assert.equal(queue.ok, true);
   assert.ok(queue.value.reviews.some(r => r.receiptId === submitted.receiptId));
@@ -178,7 +181,7 @@ test('review tools: participants see the queue, the contributor can never review
   assert.equal(again.ok, false);
 });
 
-test('Finding #1: contributor-tier (25+ rep) public review works with FK ON, enforces reviewer != contributor & below-tier rejection, credits author +1 and promoter 0', async t => {
+test('Finding #1: contributor-tier (10+ rep) public review works with FK ON, enforces reviewer != contributor & below-tier rejection, credits author +1 and promoter 0', async t => {
   const { db, tool, rest } = await fixture(t);
   db.sqlite.exec('PRAGMA foreign_keys = ON');
 
@@ -188,10 +191,10 @@ test('Finding #1: contributor-tier (25+ rep) public review works with FK ON, enf
   const reviewer = (await tool('register_identity', { name: 'Contributor Cora' })).value;
   const reviewer2 = (await tool('register_identity', { name: 'Trusted Theo', kind: 'human' })).value;
 
-  // Set tiers via unified ledger helper: author=30 (contributor), almost=24.9 (newcomer), reviewer=25 (exact contributor boundary), reviewer2=80 (trusted).
+  // Set tiers via unified ledger helper: author=30 (contributor), almost=9.9 (newcomer), newcomer=10 (exact contributor boundary), reviewer=25, reviewer2=80 (trusted).
   await db.batch([
     ...credit(db, author.id, 0, 20, 'Prior verified work', 'ref-a', 'task_settlement'),
-    ...credit(db, almost.id, 0, 14.9, 'Almost contributor', 'ref-b', 'task_settlement'),
+    ...credit(db, almost.id, 0, -0.1, 'Almost contributor', 'ref-b', 'task_settlement'),
     ...credit(db, reviewer.id, 0, 15, 'Reached contributor tier', 'ref-c', 'task_settlement'),
     ...credit(db, reviewer2.id, 0, 70, 'Reached trusted tier', 'ref-d', 'task_settlement'),
   ]);
@@ -204,8 +207,11 @@ test('Finding #1: contributor-tier (25+ rep) public review works with FK ON, enf
   const subAnon = (await tool('submit_contribution', contribution({ site: 'wao-platform', title: 'Anonymous contribution' }))).value;
   const subRace = (await tool('submit_contribution', contribution({ site: 'wao-platform', title: 'Concurrent race contribution' }), { key: author.key })).value;
 
-  // Below-tier identities (10 rep and 24.9 rep) get empty queue and 403 insufficient_reputation on submit_review.
-  for (const low of [newcomer, almost]) {
+  // Bootstrap gate: a fresh identity at the 10-rep starting score is contributor tier and can check others' work.
+  assert.equal((await tool('get_reputation', { id: newcomer.id })).value.tier, 'contributor');
+  assert.ok((await tool('list_review_queue', {}, { key: newcomer.key })).value.reviews.some(r => r.receiptId === sub1.receiptId));
+  // Below-tier identity (9.9 rep) gets empty queue and 403 insufficient_reputation on submit_review.
+  for (const low of [almost]) {
     assert.deepEqual((await tool('list_review_queue', {}, { key: low.key })).value.reviews, []);
     const rej = await tool('submit_review', { receiptId: sub1.receiptId, decision: 'promoted' }, { key: low.key });
     assert.equal(rej.ok, false);

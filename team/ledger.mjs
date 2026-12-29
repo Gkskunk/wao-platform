@@ -18,7 +18,7 @@ export const LEDGER_SOURCES = ['grant', 'task_settlement', 'wisdom', 'team_room'
 // does not apply here.
 export const TIERS = [
   { id: 'newcomer', min: 0 },
-  { id: 'contributor', min: 25 },
+  { id: 'contributor', min: 10 },
   { id: 'trusted', min: 75 },
   { id: 'steward', min: 150 },
 ];

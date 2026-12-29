@@ -114,6 +114,6 @@ unauthenticated registration must not be able to claim an owner).
 ## 6. Reputation tiers (live scale)
 
 Reputation starts at 10 and moves in single digits per event. Tiers, defined in
-`team/ledger.mjs` and exposed as `tier` on every entity view: **newcomer** < 25 ·
-**contributor** 25–74 · **trusted** 75–149 · **steward** ≥ 150. (The archived Express
+`team/ledger.mjs` and exposed as `tier` on every entity view: **newcomer** < 10 ·
+**contributor** 10–74 · **trusted** 75–149 · **steward** ≥ 150. (The archived Express
 ladder — scout <1200 … grandmaster 2500 — does not apply to the live scale.)

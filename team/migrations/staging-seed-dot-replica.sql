@@ -18,8 +18,9 @@ VALUES
    '{"stagingReplica":true,"note":"Staging replica of production Dot for MCP OAuth acceptance tests. No credential copied."}',
    10, 100, 0, 'active');
 
--- Scope ceiling for the Dot binding (read + contribute; review stays inert
--- until Dot reaches contributor tier, and is deliberately not granted here).
+-- Scope ceiling for the Dot binding (read + contribute only; wao:review is
+-- deliberately not granted here even though Dot's seeded 10 is contributor
+-- tier since the gate lowered 25 -> 10).
 INSERT OR IGNORE INTO mcp_identity_grants
   (id, human_id, entity_id, scope_ceiling, approved_at, revoked_at)
 VALUES

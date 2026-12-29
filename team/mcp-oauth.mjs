@@ -109,6 +109,7 @@ export async function humanFromSession(db, request) {
 
 // ---------- bindable identities + grant re-check ----------
 export async function bindableIdentities(db, humanId) {
+  try {
   const { results } = await db.prepare(
     `SELECT e.id,e.name,e.kind,e.domain,e.status,e.reputation,
             CASE WHEN e.id=? THEN 'self' WHEN e.owner=? THEN 'owned' ELSE 'grant' END AS via,
@@ -120,6 +121,20 @@ export async function bindableIdentities(db, humanId) {
      ORDER BY e.kind, e.name`)
     .bind(humanId, humanId, humanId, humanId, humanId).all();
   return results;
+  } catch {
+    // Migration not applied yet (e.g. production): peers degrade to
+    // self/owned only instead of 500ing. Grants simply don't exist yet.
+    const { results } = await db.prepare(
+      `SELECT e.id,e.name,e.kind,e.domain,e.status,e.reputation,
+              CASE WHEN e.id=? THEN 'self' ELSE 'owned' END AS via,
+              NULL AS scope_ceiling
+       FROM net_entities e
+       WHERE (e.id=? OR e.owner=?)
+         AND (e.status IS NULL OR e.status!='retired')
+       ORDER BY e.kind, e.name`)
+      .bind(humanId, humanId, humanId).all();
+    return results;
+  }
 }
 // Resolve OAuth grant props to a live entity, re-checking D1 every request:
 // entity active, binding still authorized (self / owner / unrevoked grant),
@@ -127,6 +142,8 @@ export async function bindableIdentities(db, humanId) {
 export async function resolveOAuthIdentity(db, props) {
   const entityId = props?.entityId, humanId = props?.humanId;
   ensure(typeof entityId === 'string' && typeof humanId === 'string', 401, 'OAuth grant is missing its identity binding.', { code: 'unauthorized' });
+  const human = await db.prepare("SELECT * FROM net_entities WHERE id=? AND kind='human'").bind(humanId).first();
+  ensure(human && human.status !== 'retired', 401, 'Approving human is unavailable.', { code: 'unauthorized' });
   const entity = await db.prepare('SELECT * FROM net_entities WHERE id=?').bind(entityId).first();
   ensure(entity && entity.status !== 'retired', 401, 'Bound identity is unavailable.', { code: 'unauthorized' });
   let grant = null;
@@ -230,6 +247,8 @@ async function consentSubmit(request, env, url) {
   const db = env.TEAM_DB;
   ensure(!request.headers.has('Origin') || request.headers.get('Origin') === url.origin, 403, 'Use the WAO origin.');
   ensure(request.headers.get('Sec-Fetch-Site') !== 'cross-site', 403, 'Cross-site writes are blocked.');
+  const human = await humanFromSession(db, request);
+  ensure(human, 401, 'Sign in again to authorize.');
   const form = await request.formData();
   const handle = String(form.get('handle') ?? '');
   const authRequest = await claimPending(db, handle);
@@ -237,8 +256,6 @@ async function consentSubmit(request, env, url) {
   if (form.get('decision') !== 'approve') {
     return Response.redirect(authorizationErrorRedirect(authRequest, 'access_denied'), 302);
   }
-  const human = await humanFromSession(db, request);
-  ensure(human, 401, 'Sign in again to authorize.');
   const entityId = String(form.get('entityId') ?? '');
   const bindable = await bindableIdentities(db, human.id);
   const chosen = bindable.find(e => e.id === entityId);
@@ -313,6 +330,9 @@ export async function createMcpOAuthProvider(origin, handlers) {
             if (error instanceof Problem) return htmlPage('Authorization error', `<h1>Authorization error</h1><p>${escapeHtml(error.message)}</p>`, error.status);
             throw error;
           }
+        }
+        if (isMcpOAuthPath(url.pathname)) {
+          return htmlPage('Method not allowed', '<h1>Method not allowed</h1>', 405);
         }
         return handlers.fallback(request, env, url, ctx);
       },
