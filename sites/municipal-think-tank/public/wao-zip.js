@@ -230,7 +230,8 @@ export function parseJoinHash(hash) {
   const m = String(hash || '').replace(/^#/, '').match(/^join-(\d{5})(?:-([a-z0-9-]+))?$/);
   if (!m) return null;
   const small = new Set(['of', 'and', 'the', 'for', 'in', 'at']);
-  const name = m[2] ? m[2].split('-').map((w, i) => w && !(i > 0 && small.has(w)) ? w[0].toUpperCase() + w.slice(1) : w).join(' ') : '';
+  const upper = new Set(['wao', 'la', 'us']);
+  const name = m[2] ? m[2].split('-').map((w, i) => upper.has(w) ? w.toUpperCase() : w && !(i > 0 && small.has(w)) ? w[0].toUpperCase() + w.slice(1) : w).join(' ') : '';
   return { zip: m[1], chamberName: name };
 }
 
@@ -256,7 +257,7 @@ export function buildChamberWao(zipInput, shard, chamberName = '', today = new D
       schema: 'wao.chamber_draft.v0',
       created: today,
       status: 'draft, not registered or submitted; the chamber has not joined',
-      template: 'Modeled on the LA Area Chamber pilot WAO (wao-la-chamber-ca)',
+      template: 'Modeled on our independent draft WAO for the LA Area Chamber (not affiliated)',
       chamber: {
         name, slug, typed_by_user: Boolean(typed),
         known_website: known && !typed ? known.website : '',

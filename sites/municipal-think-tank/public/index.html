@@ -216,7 +216,7 @@ table{width:100%;border-collapse:collapse;margin:12px 0}th,td{text-align:left;pa
       <label>Industry<select id="j-ind"><option>Retail</option><option>Food and hospitality</option><option>Professional services</option><option>Construction and real estate</option><option>Entertainment and media</option><option>Health care</option><option>Technology</option><option>Nonprofit</option><option>Other</option></select></label>
       <fieldset style="border:0;padding:0;display:grid;gap:8px"><legend style="font-weight:600;font-size:15px;margin-bottom:6px">What should the WAO watch for you?</legend><div id="j-ints"></div></fieldset>
       <label>Work email<input id="j-email" type="email" autocomplete="email" required></label>
-      <button class="btn" type="submit">Join the chamber WAO</button>
+      <button class="btn" type="submit">Show interest (preview)</button>
       <p class="msg" id="j-msg" aria-live="polite"></p>
     </form></div>
     <p class="note">Draft: on this preview nothing is saved or sent. In the live version the chamber, not the WAO, holds member details, with consent.</p>
@@ -394,7 +394,7 @@ async function renderJoin(){const j=parseJoinHash(location.hash);if(!j)return;
  let shard;try{shard=await loadShard(j.zip)}catch(e){head.innerHTML='<p>Could not load ZIP data.</p>';return;}
  const r=buildChamberWao(j.zip,shard,j.chamberName,day());if(!r.ok){head.innerHTML=`<p>${esc(r.error)}</p>`;return;}
  const d=r.draft;
- head.innerHTML=`<h1>${esc(d.chamber.name)}: member WAO</h1><p>Join the chamber's WAO (Wise Autonomous Organization), a human-guided AI swarm that watches ${d.watches_governments.map(g=>esc(g.name)).join(' and ')} and tells member businesses what affects them each week. A chamber staff steward approves every note.</p><p class="note">Independent draft; not affiliated with or endorsed by any chamber or government named until the chamber joins.</p>`;
+ head.innerHTML=`<p class="note">Independent draft. Not affiliated with or endorsed by any chamber or government named. This chamber has not joined or approved this page.</p><h1>Proposed member WAO for ${esc(d.chamber.name)}</h1><p>A WAO (Wise Autonomous Organization) is a human-guided AI swarm. This one would watch ${d.watches_governments.map(g=>esc(g.name)).join(' and ')} and tell member businesses what affects them each week. Once the chamber joins, a steward it names would approve every note.</p>`;
  document.getElementById('j-zip').value=document.getElementById('j-zip').value||j.zip;}
 document.getElementById('j-ints').innerHTML=MEMBER_INTERESTS.map(([id,label])=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="j-int-${id}" style="min-height:22px;width:22px" checked> ${esc(label)}</label>`).join('');
 document.getElementById('f-join').addEventListener('submit',e=>{e.preventDefault();const m=document.getElementById('j-msg');const z=normalizeZip(document.getElementById('j-zip').value);if(!z){m.textContent='Enter a 5 digit ZIP code.';return;}m.textContent='Thanks. On this draft, nothing is saved or sent.';e.target.reset();});
