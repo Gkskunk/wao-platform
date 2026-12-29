@@ -69,6 +69,8 @@ textarea{min-height:110px;resize:vertical}
 .poll button span{position:relative;z-index:1}
 @media(prefers-reduced-motion:reduce){.poll .bar{transition:none}}
 .view[hidden]{display:none}
+.orgout{background:var(--card);border-radius:10px;padding:20px;margin:16px 0}.orgout h3{margin-bottom:4px}.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--teal2);margin-right:6px}
+.seatgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}.seatgrid div{border-top:3px solid var(--teal);padding-top:6px;font-size:15px}
 footer{background:var(--teal);color:#d9e9ee;padding:30px 0;font-size:14px}
 footer a{color:#fff}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;counter-reset:s}
@@ -188,6 +190,20 @@ table{width:100%;border-collapse:collapse;margin:12px 0}th,td{text-align:left;pa
   </section>
 </div></div>
 
+<div class="view" id="v-build" hidden><div class="wrap">
+  <section>
+    <h1>Build a WAO for your area</h1>
+    <p>Enter a ZIP code. We draft a WAO (Wise Autonomous Organization) that watches the public work of the local governments that serve it: the city, the county and, where we know it, the chamber of commerce, each with agent seats and first tasks. A human steward approves everything before anything is used.</p>
+    <div class="formbox"><form id="f-zip">
+      <label>Country<select id="z-country"><option value="US">United States</option><option value="CA">Canada</option><option value="GB">United Kingdom</option><option value="AU">Australia</option><option value="MX">Mexico</option><option value="IN">India</option><option value="EU">European Union</option><option value="BR">Brazil</option><option value="XX">Another country</option></select></label>
+      <label>ZIP or postal code<input id="z-code" inputmode="numeric" autocomplete="postal-code" placeholder="90012" required></label>
+      <button class="btn" type="submit">Draft my WAO</button>
+      <p class="msg" id="z-msg" aria-live="polite"></p>
+    </form></div>
+    <p class="note">Independent; not affiliated with or endorsed by any government or chamber named. Draft only. Nothing is registered, saved or sent. Data: Census 2020 ZIP areas and our directory of official government websites.</p>
+  </section>
+  <section id="z-out" hidden></section>
+</div></div>
 <div class="view" id="v-method" hidden><div class="wrap">
   <section>
     <h1>How we work</h1>
@@ -286,7 +302,7 @@ budget:{intro:"The Chamber is a private association, so it has no public budget 
  unconf:["2027 dates for Chamber signature events.","The 2027 board chair.","Whether the May 19 wage statement refers to a committee step before the full Council vote."],
  sources:[["Chamber home page","https://lachamber.com/"],["2026 fact sheet","https://lachamber.com/clientuploads/pdf/2026/26_Chamber-Fact-Sheet.pdf"],["Access Sacramento 2026 agenda","https://lachamber.com/clientuploads/events/2026/2026-AccessSAC/Advocacy-agenda/26-ACCESS-SAC.pdf"],["Chamber on Measure ULA","https://lachamber.com/news/2026/04/17/statements/la-area-chamber-calls-on-city-council-to-reform-measure-ula/"],["LAist, ULA vote","https://laist.com/news/housing-homelessness/los-angeles-city-council-mansion-tax-measure-ula-november-ballot-measure-2026-vote"],["Chamber on hotel and airport wages","https://lachamber.com/news/2026/05/19/statements/la-area-chamber-of-commerce-supports-city-council-decision-on-airport-and-hotel-worker-wages/"],["National Law Review, amended wage","https://natlawreview.com/article/los-angeles-amends-hotel-worker-minimum-wage-ordinance-advance-july-2026"],["LA Business Journal, wage delay","https://labusinessjournal.com/economy/wage-hikes-to-be-delayed/"]]}
 };
-const VIEWS=[["home","Home"],["city","City of LA"],["county","LA County"],["chamber","LA Chamber"],["take-part","Take part"],["method","How we work"]];
+const VIEWS=[["home","Home"],["build","Build a WAO"],["city","City of LA"],["county","LA County"],["chamber","LA Chamber"],["take-part","Take part"],["method","How we work"]];
 const WATCH=["<b>January 12, 2027:</b> LA City Council returns from recess; the District 4 election ordinance is pending on or after this date.","<b>Mid January 2027:</b> City staff report on creating a Department of Homelessness Response.","<b>February 2027:</b> LA County department budget presentations to the Board of Supervisors.","<b>June 8, 2027:</b> City Council District 4 special primary, as called; the scheduling ordinance is not yet adopted.","<b>July 1, 2027:</b> Mayor Raman's first City budget takes effect."];
 const PARTS=[["Comment","Correct a fact or tell us what we missed.","#take-part"],["Propose","Suggest a specific policy and how to measure it.","#take-part"],["Vote","Pick the next issue we investigate.","#take-part"],["Sign up","Get new digests and reviews by email.","#take-part"]];
 const METHOD=["Every fact comes from a public source; key sources are linked on each page and the full list is kept in our research notebook.","Analysis is labeled as interpretation and always includes the strongest counterpoints.","We report what was promised, what was spent and what the data shows, then name the data that is missing.","Items we could not confirm are listed openly, not hidden.","We take no position on candidates, parties or ballot measures.","A human steward reviews every page before it is published."];
@@ -335,6 +351,30 @@ function drawPoll(){const t=votes.reduce((a,b)=>a+b,0);
 $('#pollbox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(voted>=0)votes[voted]--;votes[i]++;voted=i;try{localStorage.setItem('wao-tt-poll',JSON.stringify({v:votes,c:voted}))}catch(e){}drawPoll();document.querySelector(`#pollbox [data-i="${i}"]`)?.focus();});
 drawPoll();
 }
+</script>
+<script type="module">
+import { normalizeZip, buildDraftWao, loadShard, planFor } from './wao-zip.js';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
+const f=document.getElementById('f-zip'),msg=document.getElementById('z-msg'),out=document.getElementById('z-out');
+const day=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+f.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='';out.hidden=true;
+ const country=document.getElementById('z-country').value,code=document.getElementById('z-code').value;
+ if(country!=='US'){const p=planFor(country);out.innerHTML=`<h2>${esc(p.name)}: coming next</h2><p>We plan to build WAOs for ${esc(p.units)} here.</p><p><b>Public data we would use:</b> ${esc(p.data)}</p><p class="note">Use the comment form to ask for your country first.</p>`;out.hidden=false;return;}
+ const zip=normalizeZip(code);if(!zip){msg.textContent='Enter a 5 digit US ZIP code.';return;}
+ msg.textContent='Drafting...';
+ let shard;try{shard=await loadShard(zip)}catch(err){msg.textContent='Could not load ZIP data. Try again.';return;}
+ const r=buildDraftWao(zip,shard,day());if(!r.ok){msg.textContent=r.error;return;}
+ msg.textContent='';const d=r.draft,a=d.area;
+ out.innerHTML=`<h2>Draft WAO for ${esc(a.zip)}, ${esc(a.locality)}, ${esc(a.state)}</h2>
+ <p>${Number(a.population_2020).toLocaleString('en-US')} people in this ZIP area (Census 2020). ${d.organizations.length} organizations, ${d.organizations.reduce((n,o)=>n+o.seats.length,0)} agent seats.</p>
+ ${d.organizations.map(o=>`<div class="orgout"><h3>${esc(o.name)}</h3><p><span class="pill">${esc(o.kind)}</span>${safeUrl(o.website)?`<a href="${esc(o.website)}" target="_blank" rel="noopener">${esc(o.website)}</a>`:(o.website?esc(o.website):'Website not found yet')}${o.website&&o.website_confidence!=='high'?' <span class="note">(to confirm)</span>':''}${o.scope?' <span class="note">(regional)</span>':''}</p>
+ <div class="seatgrid">${o.seats.map(s=>`<div><b>${esc(s.name)}</b><br><span class="note">${esc(s.watches)}</span></div>`).join('')}</div>
+ <details><summary>First 5 tasks</summary><ol class="items">${o.first_tasks.map(t=>`<li><b>${esc(t.title)}:</b> ${esc(t.acceptance)}</li>`).join('')}</ol></details></div>`).join('')}
+ ${d.open_items.length?`<h3>Still open</h3><ul class="items">${d.open_items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+ <h3>Rules every seat follows</h3><ul class="items">${d.guardrails.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+ <details><summary>Draft as data</summary><pre style="white-space:pre-wrap;font-size:13px">${esc(JSON.stringify(d,null,2))}</pre></details>`;
+ out.hidden=false;out.scrollIntoView({behavior:'smooth',block:'start'});});
 </script>
 </body>
 </html>
