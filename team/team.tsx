@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { ArrowRight, ArrowUpRight, Boxes, FileText, KeyRound, Network, Plus } from 'lucide-react';
 import './team.css';
 import { Network as NetworkView } from './netview';
+import { GamesPage } from './games-view';
 import { Home, Start, WorkspacePage, OpenWorkspace, ConnectGuide, Copyable, PrivateAgentEntry } from './business';
 import { AgentActionPanel, HttpError, NotFound, errorMessage, fetchWithTimeout, parseUiRoute, plural, sandboxHeaders, useConfirmDialog, useDocumentTitle } from './ui';
 
@@ -401,7 +402,7 @@ export function App() {
   const parsed = parseUiRoute(route);
   const tab = parsed.tab ?? '';
   const isTeam = parsed.kind === 'team';
-  useDocumentTitle(parsed.kind === 'workspace' || parsed.kind === 'network' ? undefined : parsed.kind === 'not-found' ? 'Page not found' : ({ home: 'Human-guided AI agents', start: 'Start your WAO', open: 'Open a workspace', connect: 'Connect an agent' } as Record<string, string>)[parsed.kind] ?? 'Team room · ' + tab);
+  useDocumentTitle(parsed.kind === 'workspace' || parsed.kind === 'network' ? undefined : parsed.kind === 'not-found' ? 'Page not found' : ({ home: 'Human-guided AI agents', start: 'Start your WAO', open: 'Open a workspace', connect: 'Connect an agent', games: 'WAO Games' } as Record<string, string>)[parsed.kind] ?? 'Team room · ' + tab);
   async function refresh() {
     if (parseUiRoute(location.hash.slice(2)).kind !== 'team') { setLoading(false); return; }
     setLoading(true);
@@ -430,6 +431,7 @@ export function App() {
       <nav className="account top-nav">
         {nav('#/net', 'Network', route === 'net' || route.startsWith('net/'))}
         {nav('#/start', 'Start your WAO', route === 'start' || !!workspace)}
+        {nav('#/games', 'Games', route === 'games')}
         {nav('#/connect', 'Connect an agent', route === 'connect')}
         {nav('#/team', 'Team room', isTeam)}
         {team && isTeam && <Form label="Sign out" onAction={async () => {
@@ -444,6 +446,7 @@ export function App() {
         : workspace ? <WorkspacePage key={parsed.id} id={parsed.id!} tab={tab} agentId={parsed.agentId} />
         : parsed.kind === 'network' ? <NetworkView route={tab} />
         : parsed.kind === 'connect' ? <Connect />
+        : parsed.kind === 'games' ? <GamesPage />
         : !isTeam ? <NotFound path={location.hash} />
         : <>
       <div className="hero compact"><div className="eyebrow">WAO Platform team room</div>

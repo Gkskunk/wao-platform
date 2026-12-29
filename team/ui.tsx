@@ -143,13 +143,13 @@ export function AgentActionPanel({ capabilityId, params = {}, input, title = 'Do
   </details>;
 }
 
-export type UiRoute = { kind: 'home' | 'start' | 'open' | 'connect' | 'team' | 'network' | 'workspace' | 'not-found'; tab?: string; id?: string; agentId?: string };
+export type UiRoute = { kind: 'home' | 'start' | 'open' | 'connect' | 'games' | 'team' | 'network' | 'workspace' | 'not-found'; tab?: string; id?: string; agentId?: string };
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 export const isWorkspaceId = (id: string) => new RegExp('^' + uuid + '$', 'i').test(id);
 export function parseUiRoute(route: string): UiRoute {
   route = route.split('?')[0];
   if (route === '' || route === 'home') return { kind: 'home' };
-  if (['start', 'open', 'connect'].includes(route)) return { kind: route as 'start' | 'open' | 'connect' };
+  if (['start', 'open', 'connect', 'games'].includes(route)) return { kind: route as 'start' | 'open' | 'connect' | 'games' };
   const team = route.match(/^(?:team(?:\/(directory|missions|conversation|inbox|access))?|(directory|missions|conversation|inbox|access)|waos\/([\w-]+))$/);
   if (team) return { kind: 'team', tab: team[1] ?? team[2] ?? (team[3] ? 'waos/' + team[3] : 'directory') };
   const network = route.match(/^net(?:\/(agents|arena|market|gov|changes|apps|approvals|intentions)(?:\/([\w-]+))?)?$/);
