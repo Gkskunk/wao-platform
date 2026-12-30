@@ -268,6 +268,21 @@ const teamMethods = {
 function machineError(code, message, status, headers = {}) {
   return json({ error: { code, message, docs: '/llms.txt' } }, status, headers);
 }
+// Handlers the MCP OAuth intercept calls. The fallback never sends an OAuth
+// provider path back into dispatch: that would re-enter the intercept and recurse
+// (the "OAuth hang"), so a provider path reaching it answers 405.
+export function mcpOAuthHandlers(dispatchFn) {
+  return {
+    mcp: (req, scopedEnv, scopedUrl) => withSafety(req, scopedEnv, scopedUrl,
+      (r, e, u) => publicParticipation(r, e, u)),
+    fallback: (req, scopedEnv, scopedUrl) => (scopedUrl.pathname === '/mcp' || scopedUrl.pathname === '/mcp/')
+      ? withSafety(req, scopedEnv, scopedUrl, (r, e, u) => publicParticipation(r, e, u))
+      : isMcpOAuthPath(scopedUrl.pathname)
+        ? machineError('method_not_allowed', 'Method not allowed for this OAuth endpoint.', 405)
+        : dispatchFn(req, scopedEnv),
+  };
+}
+
 async function dispatch(request, env) {
   const url = new URL(request.url), path = url.pathname;
   const discovery = await discoveryResponse(request, url);
@@ -278,15 +293,7 @@ async function dispatch(request, env) {
   // authenticated tools with an OAuth token go through the provider, which
   // validates audience/expiry and issues WWW-Authenticate challenges.
   if (mcpOAuthEnabled(env) && (isMcpOAuthPath(path) || path === '/mcp' || path === '/mcp/')) {
-    return mcpOAuthIntercept(request, env, url, {
-      mcp: (req, scopedEnv, scopedUrl) => withSafety(req, scopedEnv, scopedUrl,
-        (r, e, u) => publicParticipation(r, e, u)),
-      fallback: (req, scopedEnv, scopedUrl) => (scopedUrl.pathname === '/mcp' || scopedUrl.pathname === '/mcp/')
-        ? withSafety(req, scopedEnv, scopedUrl, (r, e, u) => publicParticipation(r, e, u))
-        : isMcpOAuthPath(scopedUrl.pathname)
-          ? machineError('method_not_allowed', 'Method not allowed for this OAuth endpoint.', 405)
-          : dispatch(req, scopedEnv),
-    });
+    return mcpOAuthIntercept(request, env, url, mcpOAuthHandlers(dispatch));
   }
   if (path === '/mcp' || path === '/mcp/' || isWorkspaceMcpPath(path)) {
     return withSafety(request, env, url, (scoped, scopedEnv, scopedUrl) => isWorkspaceMcpPath(path) ? workspaceMcp(scoped, scopedEnv, scopedUrl) : publicParticipation(scoped, scopedEnv, scopedUrl));

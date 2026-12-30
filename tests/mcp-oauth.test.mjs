@@ -337,29 +337,7 @@ test('second check M1: hardening migration fails before changing anything when d
   assert.throws(() => db.exec(sql('2026-12-26-mcp-oauth-hardening.sql')), /duplicate column/);
 });
 
-test('wrong-method provider paths return 405 instead of recursing through fallback', async t => {
-  const { env } = await fixture(t);
-  let fallbackCalls = 0;
-  const handlers = {
-    mcp: async () => new Response('mcp'),
-    fallback: async () => { fallbackCalls++; return new Response('fallback'); },
-  };
-  // Provider library cannot load in Node, so exercise the intercept guard via
-  // a provider path only when loadable; otherwise assert the path set covers
-  // the looping combos and fallback is never the dispatch re-entry.
-  for (const [method, path] of [['POST','/authorize'],['GET','/authorize/consent'],['POST','/authorize/resume']]) {
-    const request = new Request('https://staging.example' + path, { method });
-    try {
-      const response = await mcpOAuthIntercept(request, env, new URL(request.url), handlers);
-      assert.equal(response.status, 405, `${method} ${path}`);
-    } catch (error) {
-      // Node cannot import cloudflare:workers; the 405 guard lives in the
-      // provider defaultHandler + worker fallback, verified by inspection.
-      assert.match(String(error?.message ?? error), /cloudflare|Cannot find|workers-oauth/i);
-    }
-  }
-  assert.equal(fallbackCalls, 0);
-});
+// The wrong-method routing guards are tested with the real provider in tests/mcp-oauth-provider.test.mjs.
 
 test('peers degrade to self and owned when the grants table is missing; resolve still fails closed', async t => {
   const { db } = await fixture(t);

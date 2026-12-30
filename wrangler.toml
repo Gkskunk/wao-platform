@@ -52,7 +52,9 @@ database_id = "b382c535-76d7-4fc5-92ae-4ff1896a366d"
 # production has no WAO_MCP_OAUTH var and no OAUTH_KV binding, so production
 # behavior is unchanged. Greg must create the preview KV namespace and
 # replace the placeholder id below before a preview deploy can serve OAuth:
-#   npx wrangler kv namespace create OAUTH_KV --preview
+#   npx wrangler kv namespace create wao-platform-team-preview-oauth-kv
+# WAO_MCP_OAUTH_REDIRECT_ALLOWLIST lists the MCP client callback origins
+# allowed to receive codes (host:* = any port); unset allows no client.
 # global_fetch_strictly_public enables Client ID Metadata Documents (CIMD).
 [env.preview]
 compatibility_flags = ["global_fetch_strictly_public"]
@@ -64,6 +66,7 @@ id = "REPLACE_WITH_PREVIEW_OAUTH_KV_NAMESPACE_ID"
 [env.preview.vars]
 WAO_SIGNUP_MODE = "open"
 WAO_MCP_OAUTH = "on"
+WAO_MCP_OAUTH_REDIRECT_ALLOWLIST = "https://claude.ai,https://chatgpt.com,http://127.0.0.1:*,http://localhost:*"
 
 # Production. The code reads the database exclusively as env.TEAM_DB.
 # database_id is the production database identified in docs/preview-sandbox.md

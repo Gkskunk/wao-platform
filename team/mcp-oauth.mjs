@@ -381,13 +381,15 @@ async function consentSubmit(request, env, url) {
   // Validate everything first; the pending request is consumed only on a final answer.
   const pending = await peekPending(db, handle);
   ensure(pending, 400, 'This authorization request expired. Start again from your MCP client.');
+  // Approve and deny both need the signed-in human; without one the pending
+  // request is kept so the human can sign in and answer it.
+  const human = await humanFromSession(db, request);
+  ensure(human, 401, 'Sign in again to authorize.');
   if (form.get('decision') !== 'approve') {
     const authRequest = await claimPending(db, handle);
     ensure(authRequest, 400, 'This authorization request expired. Start again from your MCP client.');
     return continueTo(authorizationErrorRedirect(authRequest, 'access_denied'));
   }
-  const human = await humanFromSession(db, request);
-  ensure(human, 401, 'Sign in again to authorize.');
   const entityId = String(form.get('entityId') ?? '');
   const bindable = await bindableIdentities(db, human.id);
   const chosen = bindable.find(e => e.id === entityId);

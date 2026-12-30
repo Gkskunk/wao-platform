@@ -44,26 +44,52 @@ rotation, and RFC 7009 revocation at the token endpoint.
 
 ## Staging setup (each step needs Greg's approval)
 
-1. **Create the preview KV namespace** and put its id in `wrangler.toml`
-   (replacing `REPLACE_WITH_PREVIEW_OAUTH_KV_NAMESPACE_ID`):
-   `npx wrangler kv namespace create OAUTH_KV --preview`
-2. **Apply the migration to staging D1** (`b382c535-…`):
-   `team/migrations/2026-12-22-mcp-oauth.sql` (additive, idempotent).
-   Production D1 is not touched.
-3. **Seed the Dot staging replica** — separate approval, file prepared but
-   not run: `team/migrations/staging-seed-dot-replica.sql`. Replace the
-   owner placeholder with Greg's human identity id **as it exists in
-   staging** (confirm first; do not guess). Same id `a_3ee8204259fa`,
-   `key_hash` NULL, no credential copied; this does not mint another Dot.
-4. **Preview deploy** of this branch (Pages preview environment binds
-   staging D1 + preview KV + `WAO_MCP_OAUTH=on`). Note: preview hostnames
-   are per-deployment; the OAuth resource/issuer are derived from the
-   request origin, so point the test client at that exact preview origin.
-5. **Dot tests the route**: point the ChatGPT plugin / Claude connector at
-   `https://<preview-origin>/mcp`, call `get_my_status`, complete sign-in +
-   consent binding Dot with `wao:read wao:contribute offline_access`, and
-   run the acceptance checks (status, peers, synthetic contribution +
-   independent review + idempotent retry). Verify zero production writes.
+Staging origin: `https://staging.wao-platform-team.pages.dev` (the `staging`
+branch alias of the `wao-platform-team` Pages project, preview environment,
+shared staging D1 `b382c535-…`). Use this alias, not a per-deployment hash
+hostname: the OAuth resource and issuer come from the request origin.
+
+- MCP resource: `https://staging.wao-platform-team.pages.dev/mcp`
+- Discovery: `/.well-known/oauth-protected-resource/mcp`,
+  `/.well-known/oauth-authorization-server`
+- Endpoints: `/authorize`, `/oauth/token` (also RFC 7009 revocation),
+  `/oauth/register`, `/authorize/logout`
+- Google sign-in callback (add to the Google OAuth client's Authorized
+  redirect URIs): `https://staging.wao-platform-team.pages.dev/auth/google/callback`
+- MCP client callbacks allowed by `WAO_MCP_OAUTH_REDIRECT_ALLOWLIST` in
+  `[env.preview.vars]` (wrangler.toml): `https://claude.ai`,
+  `https://chatgpt.com`, `http://127.0.0.1:*`, `http://localhost:*`. Unset
+  means no client is allowed (fails closed); `host:*` matches any port.
+
+Preview secrets (names only; values are set in Cloudflare, never in the repo):
+`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (and optionally
+`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`). Preview vars: `WAO_MCP_OAUTH=on`,
+`WAO_SIGNUP_MODE`, `WAO_MCP_OAUTH_REDIRECT_ALLOWLIST`.
+
+1. **KV namespace for OAuth grants**: create `wao-platform-team-preview-oauth-kv`
+   and put its id in `[[env.preview.kv_namespaces]]` (replacing
+   `REPLACE_WITH_PREVIEW_OAUTH_KV_NAMESPACE_ID`) for the deploy only.
+2. **Migrations on staging D1**, in this order (production D1 is never touched):
+   - `team/migrations/2026-12-08-oauth-signup.sql` (Google/GitHub sign-in
+     tables; additive, idempotent).
+   - `team/migrations/2026-12-22-mcp-oauth.sql` (OAuth tables; additive,
+     idempotent).
+   - `team/migrations/2026-12-26-mcp-oauth-hardening.sql` (**run once**:
+     unique active binding index first, then the `binding` column; a second
+     run fails with "duplicate column name: binding" after the index exists).
+     Check first: skip it when `pragma_table_info('mcp_identity_grants')` has
+     `binding` and `mcp_identity_grants_active` exists.
+3. **Seed the Dot staging replica**: separate approval, file prepared but not
+   run: `team/migrations/staging-seed-dot-replica.sql`. Replace the owner
+   placeholder with Greg's human identity id **as it exists in staging**
+   (confirm first; do not guess). Same id `a_3ee8204259fa`, `key_hash` NULL,
+   no credential copied; this does not mint another Dot. Its explicit grant
+   ceiling is `wao:read wao:contribute offline_access`.
+4. **Deploy** to the `staging` branch of `wao-platform-team`.
+5. **Acceptance**: a client at `https://staging.wao-platform-team.pages.dev/mcp`
+   calls `get_my_status`, completes sign-in and consent, and checks identity
+   readback, scope denial, refresh, revocation, and binding revoke/narrow/pause.
+   Verify zero production writes.
 
 ## Production gates (separate decisions, not part of this branch)
 
