@@ -33,7 +33,7 @@ rotation, and RFC 7009 revocation at the token endpoint.
   (entity active, binding unrevoked, scopes within the grant ceiling).
   No identity is accepted from a client, tool argument, or prompt, and
   identity keys never appear in URLs, tool schemas, logs, or chat.
-- Scope is necessary, never sufficient: contributor tier (25+ reputation),
+- Scope is necessary, never sufficient: contributor tier (10+ reputation),
   reviewer != contributor, daily caps, and human approvals still decide.
 - `list_peers` returns only peers under the same approving human (or an
   explicit grant) with capability status. Private workspace agents

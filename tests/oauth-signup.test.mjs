@@ -21,10 +21,17 @@ async function setup(t, extra = {}) {
     GOOGLE_CLIENT_ID: 'google-client', GOOGLE_CLIENT_SECRET: 'google-secret',
     GITHUB_CLIENT_ID: 'github-client', GITHUB_CLIENT_SECRET: 'github-secret', ...extra };
   // Fake provider: tests set `google` claims or `github` profile before each callback.
-  const provider = { google: null, github: null, calls: [] };
+  const provider = { google: null, github: null, calls: [], hang: false };
   const fakeFetch = async (input, init = {}) => {
     const href = String(input);
     provider.calls.push({ href, body: init.body ? String(init.body) : '' });
+    // A stalled provider: settle only when the caller's timeout aborts. Node's
+    // AbortSignal.timeout timer is unref'd, so hold the event loop open with a
+    // ref'd timer until the abort, or node:test cancels the test as "still pending".
+    if (provider.hang) return new Promise((_, reject) => {
+      const hold = setTimeout(() => { provider.neverAborted = true; reject(new Error('stalled provider was never aborted')); }, 5000);
+      init.signal?.addEventListener('abort', () => { clearTimeout(hold); reject(init.signal.reason); }, { once: true });
+    });
     const reply = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } });
     if (href === 'https://oauth2.googleapis.com/token') return reply({ access_token: 'g-at', id_token: idToken(provider.google) });
     if (href === 'https://github.com/login/oauth/access_token') return reply({ access_token: 'gh-at', token_type: 'bearer' });
@@ -295,4 +302,18 @@ test('identity revoke kills issued browser keys; issued keys work on public MCP'
   google('g-r', 'r@example.com');
   const two = await signIn('google');
   assert.equal((await net('/api/net/me', { key: two.data.key })).status, 200);
+});
+
+test('a stalled provider token endpoint fails the callback instead of hanging it', async t => {
+  const { auth, provider, cookieOf } = await setup(t, { WAO_OAUTH_FETCH_TIMEOUT_MS: '20' });
+  provider.hang = true;
+  const start = await auth('/auth/google/start');
+  const state = new URL(start.headers.get('Location')).searchParams.get('state');
+  const began = Date.now();
+  const callback = await auth(`/auth/google/callback?code=abc&state=${encodeURIComponent(state)}`, { cookie: cookieOf(start) });
+  // The provider timeout (20 ms here) must end the call, not the test's 5 s safety timer.
+  assert.notEqual(provider.neverAborted, true, 'the provider fetch was never aborted by its timeout');
+  assert.ok(Date.now() - began < 2000, 'callback took too long');
+  assert.equal(callback.status, 302);
+  assert.equal(callback.headers.get('Location'), '/?signin_error=failed#/net');
 });

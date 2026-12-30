@@ -29,6 +29,7 @@ const COOKIE = '__Host-wao-oauth';
 const LOGIN_TTL_MS = 10 * 60 * 1000;
 const STARTS_PER_IP_PER_DAY = 60;
 const RETURN_PATH = '#/net';
+const PROVIDER_FETCH_TIMEOUT_MS = 8000;
 
 export const OAUTH_PROVIDERS = {
   google: {
@@ -99,9 +100,25 @@ function decodeJwtPayload(jwt) {
   } catch { return null; }
 }
 
+// Provider calls must never hang the callback: bound every token/profile
+// fetch (and its body read) so a stalled provider fails as a clean sign-in
+// error instead of an indefinitely spinning redirect.
+async function providerFetch(fetchImpl, env, input, init = {}) {
+  const configured = Number(env?.WAO_OAUTH_FETCH_TIMEOUT_MS);
+  const timeoutMs = Number.isFinite(configured) && configured > 0 ? Math.min(configured, PROVIDER_FETCH_TIMEOUT_MS) : PROVIDER_FETCH_TIMEOUT_MS;
+  try {
+    return await fetchImpl(input, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+  } catch (error) {
+    if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
+      throw new Problem(504, 'Sign-in provider timed out.', { code: 'exchange_timeout' });
+    }
+    throw new Problem(502, 'Sign-in provider unreachable.', { code: 'exchange_failed' });
+  }
+}
+
 async function exchange(provider, env, url, code, verifier, fetchImpl) {
   const p = OAUTH_PROVIDERS[provider];
-  const response = await fetchImpl(p.token, {
+  const response = await providerFetch(fetchImpl, env, p.token, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
     body: new URLSearchParams({
@@ -129,12 +146,12 @@ async function googleAccount(env, tokens, row) {
   return { provider: 'google', subject: String(claims.sub), email: String(claims.email), name: String(claims.name ?? claims.given_name ?? '') };
 }
 
-async function githubAccount(tokens, fetchImpl) {
+async function githubAccount(env, tokens, fetchImpl) {
   ensure(tokens.access_token, 502, 'GitHub returned no access token.', { code: 'exchange_failed' });
   const headers = { Authorization: `Bearer ${tokens.access_token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'wao-platform', 'X-GitHub-Api-Version': '2022-11-28' };
   const [userResponse, emailResponse] = await Promise.all([
-    fetchImpl('https://api.github.com/user', { headers }),
-    fetchImpl('https://api.github.com/user/emails', { headers }),
+    providerFetch(fetchImpl, env, 'https://api.github.com/user', { headers }),
+    providerFetch(fetchImpl, env, 'https://api.github.com/user/emails', { headers }),
   ]);
   ensure(userResponse.ok && emailResponse.ok, 502, 'GitHub profile lookup failed.', { code: 'exchange_failed' });
   const user = await userResponse.json();
@@ -255,7 +272,7 @@ export async function authApi(request, env, url, fetchImpl = fetch) {
   let account, found;
   try {
     const tokens = await exchange(provider, env, url, code, row.verifier, fetchImpl);
-    account = provider === 'google' ? await googleAccount(env, tokens, row) : await githubAccount(tokens, fetchImpl);
+    account = provider === 'google' ? await googleAccount(env, tokens, row) : await githubAccount(env, tokens, fetchImpl);
     account.emailHash = await emailHash(account.email);
     found = await findOAuthIdentity(db, account);
   } catch (error) {

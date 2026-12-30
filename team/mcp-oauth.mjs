@@ -136,7 +136,9 @@ export async function endHumanSession(db, request) {
 // consent creates a new row that old tokens cannot use. Ownership never
 // overrides a revoked or narrowed row.
 export async function bindableIdentities(db, humanId) {
-  const { results } = await db.prepare(
+  let results;
+  try {
+    ({ results } = await db.prepare(
     `SELECT e.id,e.name,e.kind,e.domain,e.status,e.reputation,
             CASE WHEN e.id=? THEN 'self' WHEN e.owner=? THEN 'owned' ELSE 'grant' END AS via,
             g.id AS grant_id, g.scope_ceiling
@@ -145,11 +147,25 @@ export async function bindableIdentities(db, humanId) {
      WHERE (e.id=? OR e.owner=? OR g.id IS NOT NULL)
        AND (e.status IS NULL OR e.status='active')
      ORDER BY e.kind, e.name`)
-    .bind(humanId, humanId, humanId, humanId, humanId).all();
+    .bind(humanId, humanId, humanId, humanId, humanId).all());
+  } catch (error) {
+    // Only a missing grants table (migration not applied, e.g. production)
+    // degrades to self/owned; any other error fails closed. Degraded rows are
+    // marked so consent refuses them; resolveOAuthIdentity never falls back.
+    if (!/no such table: mcp_identity_grants/i.test(String(error?.message ?? error))) throw error;
+    ({ results } = await db.prepare(
+      `SELECT e.id,e.name,e.kind,e.domain,e.status,e.reputation,
+              CASE WHEN e.id=? THEN 'self' ELSE 'owned' END AS via,
+              NULL AS grant_id, NULL AS scope_ceiling, 1 AS no_grants_table
+       FROM net_entities e
+       WHERE (e.id=? OR e.owner=?) AND (e.status IS NULL OR e.status='active')
+       ORDER BY e.kind, e.name`)
+      .bind(humanId, humanId, humanId).all());
+  }
   const out = [];
   for (const row of results) {
     let ceiling = row.grant_id ? splitScopes(row.scope_ceiling) : row.via === 'self' ? SELF_CEILING : row.via === 'owned' ? OWNED_CEILING : [];
-    if (!row.grant_id) {
+    if (!row.grant_id && !row.no_grants_table) {
       // A revoked or narrowed binding never comes back wider: intersect the
       // default with the most recent revoked row for this human + entity.
       const last = await db.prepare(
@@ -157,7 +173,8 @@ export async function bindableIdentities(db, humanId) {
         .bind(humanId, row.id).first();
       if (last) { const prior = splitScopes(last.scope_ceiling); ceiling = ceiling.filter(s => prior.includes(s)); }
     }
-    out.push({ ...row, ceiling });
+    const { no_grants_table, ...rest } = row;
+    out.push({ ...rest, ceiling, ...(no_grants_table ? { degraded: true } : {}) });
   }
   return out;
 }
@@ -375,6 +392,7 @@ async function consentSubmit(request, env, url) {
   const bindable = await bindableIdentities(db, human.id);
   const chosen = bindable.find(e => e.id === entityId);
   ensure(chosen, 403, 'That identity is not bindable by your human identity.');
+  ensure(!chosen.degraded, 503, 'Identity bindings are not set up on this deployment yet.');
   const requested = (pending.scope ?? []).filter(s => MCP_OAUTH_SCOPES.includes(s));
   const scopes = form.getAll('scope').map(String).filter(s => requested.includes(s) && chosen.ceiling.includes(s));
   ensure(scopes.length > 0, 400, 'Select at least one scope that this identity is allowed to receive.');
@@ -468,6 +486,11 @@ export async function createMcpOAuthProvider(origin, handlers) {
             if (error instanceof Problem) return htmlPage('Authorization error', `<h1>Authorization error</h1><p>${escapeHtml(error.message)}</p>`, error.status);
             throw error;
           }
+        }
+        // A provider path with the wrong method answers 405 here; sending it to
+        // the fallback would re-enter the OAuth intercept and recurse.
+        if (isMcpOAuthPath(url.pathname)) {
+          return htmlPage('Method not allowed', '<h1>Method not allowed</h1>', 405);
         }
         return handlers.fallback(request, env, url, ctx);
       },

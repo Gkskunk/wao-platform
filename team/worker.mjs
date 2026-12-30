@@ -283,7 +283,9 @@ async function dispatch(request, env) {
         (r, e, u) => publicParticipation(r, e, u)),
       fallback: (req, scopedEnv, scopedUrl) => (scopedUrl.pathname === '/mcp' || scopedUrl.pathname === '/mcp/')
         ? withSafety(req, scopedEnv, scopedUrl, (r, e, u) => publicParticipation(r, e, u))
-        : dispatch(req, scopedEnv),
+        : isMcpOAuthPath(scopedUrl.pathname)
+          ? machineError('method_not_allowed', 'Method not allowed for this OAuth endpoint.', 405)
+          : dispatch(req, scopedEnv),
     });
   }
   if (path === '/mcp' || path === '/mcp/' || isWorkspaceMcpPath(path)) {
