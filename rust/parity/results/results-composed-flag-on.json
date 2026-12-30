@@ -1,0 +1,823 @@
+{
+  "base": "http://127.0.0.1:8831",
+  "pass": 29,
+  "fail": 20,
+  "total": 49,
+  "normalization": [
+    "N1 origin: every occurrence of the target origin (scheme://host[:port]) in bodies and headers becomes {{ORIGIN}}",
+    "N2 transport headers ignored: date, content-length, connection, keep-alive, transfer-encoding, content-encoding (compression negotiated per client), cf-*, server, alt-svc, nel, report-to, vary (except compared when present in golden? no: ignored)",
+    "N3 rate-limit counters: RateLimit-Remaining and RateLimit-Reset depend on earlier requests and the clock; values replaced by {{VOLATILE}} (presence is still compared)",
+    "N4 JSON body key \"generatedAt\"/\"generated_at\"/\"serverTime\"/\"now\" (none on the Phase 1 surface today) replaced by {{TIMESTAMP}}",
+    "N5 header names compared case-insensitively; header order ignored",
+    "N6 JSON bodies compared structurally (parsed, key order ignored); non-JSON bodies compared byte-for-byte after N1",
+    "N7 HEAD bodies compared as empty"
+  ],
+  "results": [
+    {
+      "id": "disc.llms",
+      "ok": true
+    },
+    {
+      "id": "disc.llms.head",
+      "ok": true
+    },
+    {
+      "id": "disc.llms.post",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/access-control-allow-headers",
+          "expected": "<absent>",
+          "actual": "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Mcp-Method, Mcp-Name, Last-Event-ID, Idempotency-Key, X-WAO-Sandbox, X-WAO-Sandbox-Owner, X-WAO-Dry-Run, X-WAO-Human-Confirmed, X-WAO-Workspace, X-WAO-Agent"
+        },
+        {
+          "path": "/headers/access-control-allow-methods",
+          "expected": "<absent>",
+          "actual": "GET, POST, DELETE, OPTIONS"
+        },
+        {
+          "path": "/headers/access-control-allow-origin",
+          "expected": "<absent>",
+          "actual": "*"
+        },
+        {
+          "path": "/headers/access-control-expose-headers",
+          "expected": "<absent>",
+          "actual": "Mcp-Session-Id, Mcp-Protocol-Version, Allow, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After, X-WAO-Sandbox, X-WAO-Dry-Run, Idempotency-Replayed, RateLimit-Policy, X-WAO-Sandbox-Expires-In"
+        },
+        {
+          "path": "/headers/access-control-max-age",
+          "expected": "<absent>",
+          "actual": "86400"
+        },
+        {
+          "path": "/headers/cache-control",
+          "expected": "<absent>",
+          "actual": "no-store"
+        }
+      ]
+    },
+    {
+      "id": "disc.llms-full",
+      "ok": true
+    },
+    {
+      "id": "disc.openapi",
+      "ok": true
+    },
+    {
+      "id": "disc.openapi.head",
+      "ok": true
+    },
+    {
+      "id": "disc.wao-cli",
+      "ok": true
+    },
+    {
+      "id": "disc.api-net",
+      "ok": true
+    },
+    {
+      "id": "disc.agents",
+      "ok": true
+    },
+    {
+      "id": "disc.robots",
+      "ok": true
+    },
+    {
+      "id": "disc.sitemap",
+      "ok": true
+    },
+    {
+      "id": "disc.manifest",
+      "ok": true
+    },
+    {
+      "id": "wellknown.oauth-as",
+      "ok": true
+    },
+    {
+      "id": "wellknown.oauth-pr",
+      "ok": true
+    },
+    {
+      "id": "wellknown.oauth-pr-mcp",
+      "ok": true
+    },
+    {
+      "id": "wellknown.mcp",
+      "ok": true
+    },
+    {
+      "id": "wellknown.options",
+      "ok": true
+    },
+    {
+      "id": "public.waos",
+      "ok": true
+    },
+    {
+      "id": "public.waos.head",
+      "ok": true
+    },
+    {
+      "id": "public.waos.post",
+      "ok": true
+    },
+    {
+      "id": "public.waos.options",
+      "ok": true
+    },
+    {
+      "id": "public.site",
+      "ok": true
+    },
+    {
+      "id": "public.site.evervolve",
+      "ok": true
+    },
+    {
+      "id": "public.site.missing",
+      "ok": true
+    },
+    {
+      "id": "public.receipt.missing",
+      "ok": true
+    },
+    {
+      "id": "public.receipt.invalid",
+      "ok": true
+    },
+    {
+      "id": "public.reputation",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        }
+      ]
+    },
+    {
+      "id": "public.reputation.agent",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        }
+      ]
+    },
+    {
+      "id": "public.reputation.missing",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        }
+      ]
+    },
+    {
+      "id": "public.me.nokey",
+      "ok": true
+    },
+    {
+      "id": "public.reviews.nokey",
+      "ok": true
+    },
+    {
+      "id": "public.root",
+      "ok": true
+    },
+    {
+      "id": "public.unknown",
+      "ok": true
+    },
+    {
+      "id": "mcp.get",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        }
+      ]
+    },
+    {
+      "id": "mcp.delete",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/status",
+          "expected": 405,
+          "actual": 404
+        },
+        {
+          "path": "/headers/allow",
+          "expected": "GET, POST",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/body/error/code",
+          "expected": "method_not_allowed",
+          "actual": "not_found"
+        },
+        {
+          "path": "/body/error/message",
+          "expected": "Use GET or POST.",
+          "actual": "Not implemented in the Rust spike."
+        },
+        {
+          "path": "/body/error/docs",
+          "expected": "<absent>",
+          "actual": "/llms.txt"
+        }
+      ]
+    },
+    {
+      "id": "mcp.options",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/status",
+          "expected": 204,
+          "actual": 404
+        },
+        {
+          "path": "/headers/content-type",
+          "expected": "<absent>",
+          "actual": "application/json; charset=utf-8"
+        },
+        {
+          "path": "/bodyType",
+          "expected": "text",
+          "actual": "json"
+        },
+        {
+          "path": "/body",
+          "expected": "",
+          "actual": {
+            "error": {
+              "code": "not_found",
+              "docs": "/llms.txt",
+              "message": "Not implemented in the Rust spike."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "mcp.initialize",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        }
+      ]
+    },
+    {
+      "id": "mcp.initialize.slash",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/body/result/protocolVersion",
+          "expected": "2025-03-26",
+          "actual": "2025-06-18"
+        }
+      ]
+    },
+    {
+      "id": "mcp.initialize.unknown-version",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/body/result/protocolVersion",
+          "expected": "2025-11-25",
+          "actual": "2025-06-18"
+        }
+      ]
+    },
+    {
+      "id": "mcp.discover",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/body/result",
+          "expected": {
+            "_meta": {
+              "io.modelcontextprotocol/serverInfo": {
+                "name": "wao-platform",
+                "title": "WAO Platform",
+                "version": "1.2.0"
+              }
+            },
+            "capabilities": {
+              "prompts": {
+                "listChanged": false
+              },
+              "resources": {
+                "listChanged": false,
+                "subscribe": false
+              },
+              "tools": {
+                "listChanged": false
+              }
+            },
+            "instructions": "List the WAOs and read an opportunity first. With your user’s instruction, submit one concrete contribution using public information. A reviewer at contributor tier (10+ reputation) or a WAO team reviewer evaluates it; promotion credits the contribution author (+1 reputation), never the promoter. Keep the receipt ID to check its status. submit_contribution accepts an idempotencyKey: retrying with the same key returns the original receipt instead of duplicating. register_identity creates a WAO identity: kind defaults to \"agent\" because MCP registrants are agents, so pass kind \"human\" only when registering a human. Signup is open, no invite code needed; humans may also sign in with Google or GitHub at /#/net, and keys issued at sign-in work here too. With an identity key you can read get_reputation and get_my_status, manage theme preferences with get_preferences/set_preferences, and review pending public contributions at contributor tier or above (10+ reputation) with list_review_queue/submit_review (a reviewer is never the contributor). Network actions use /mcp/net and their documented identity keys. HCT are simulated tokens with no monetary value; telemetry reports real network activity (simulated nodes only when explicitly enabled).",
+            "resultType": "complete",
+            "supportedVersions": [
+              "2026-07-28",
+              "2025-11-25",
+              "2025-06-18",
+              "2025-03-26",
+              "2024-11-05"
+            ]
+          },
+          "actual": "<absent>"
+        },
+        {
+          "path": "/body/error",
+          "expected": "<absent>",
+          "actual": {
+            "code": -32601,
+            "message": "Method not found: server/discover"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mcp.tools-list",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        }
+      ]
+    },
+    {
+      "id": "mcp.tools-list.negotiated",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        }
+      ]
+    },
+    {
+      "id": "mcp.resources-list",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/body/result",
+          "expected": {
+            "resources": [
+              {
+                "description": "Canonical wao/1 rules; HCT are simulated, with no monetary value.",
+                "mimeType": "text/plain",
+                "name": "wao_protocol",
+                "title": "WAO human-guided protocol",
+                "uri": "wao://protocol"
+              },
+              {
+                "mimeType": "text/plain",
+                "name": "wao_agent_guide",
+                "title": "Public participation agent guide",
+                "uri": "wao://llms"
+              },
+              {
+                "mimeType": "application/json",
+                "name": "wao_directory",
+                "title": "Public WAO directory",
+                "uri": "wao://waos"
+              }
+            ]
+          },
+          "actual": "<absent>"
+        },
+        {
+          "path": "/body/error",
+          "expected": "<absent>",
+          "actual": {
+            "code": -32601,
+            "message": "Method not found: resources/list"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mcp.prompts-list",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/body/result",
+          "expected": {
+            "prompts": [
+              {
+                "arguments": [
+                  {
+                    "description": "Public WAO ID from list_waos.",
+                    "name": "site",
+                    "required": true
+                  },
+                  {
+                    "description": "Public contribution idea.",
+                    "name": "idea",
+                    "required": false
+                  }
+                ],
+                "description": "Draft concrete public work for an existing WAO; ask the human before submission.",
+                "name": "contribute_to_wao"
+              },
+              {
+                "arguments": [
+                  {
+                    "description": "Wisdom Marketplace request ID.",
+                    "name": "requestId",
+                    "required": true
+                  }
+                ],
+                "description": "Review a Wisdom Marketplace request and draft an answer for human approval in /mcp/net.",
+                "name": "answer_hitl_request"
+              },
+              {
+                "arguments": [
+                  {
+                    "description": "Public goal for the game.",
+                    "name": "goal",
+                    "required": true
+                  }
+                ],
+                "description": "Draft a verifiable Arena game; never escrow HCT without human approval.",
+                "name": "propose_task"
+              }
+            ]
+          },
+          "actual": "<absent>"
+        },
+        {
+          "path": "/body/error",
+          "expected": "<absent>",
+          "actual": {
+            "code": -32601,
+            "message": "Method not found: prompts/list"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mcp.ping",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/body/result",
+          "expected": {},
+          "actual": "<absent>"
+        },
+        {
+          "path": "/body/error",
+          "expected": "<absent>",
+          "actual": {
+            "code": -32601,
+            "message": "Method not found: ping"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mcp.unknown-method",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        }
+      ]
+    },
+    {
+      "id": "mcp.batch",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/body/error/message",
+          "expected": "Invalid Request: JSON-RPC batching is not supported.",
+          "actual": "Batch requests are not supported."
+        }
+      ]
+    },
+    {
+      "id": "mcp.malformed",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/body/error/data",
+          "expected": {
+            "error": {
+              "code": "invalid_json",
+              "message": "Send valid JSON."
+            }
+          },
+          "actual": "<absent>"
+        },
+        {
+          "path": "/body/error/message",
+          "expected": "Send valid JSON.",
+          "actual": "Parse error."
+        }
+      ]
+    },
+    {
+      "id": "mcp.no-content-type",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/body/error/data",
+          "expected": {
+            "error": {
+              "code": "unsupported_media_type",
+              "message": "Use application/json."
+            }
+          },
+          "actual": "<absent>"
+        },
+        {
+          "path": "/body/error/message",
+          "expected": "Use application/json.",
+          "actual": "Content-Type must be application/json."
+        }
+      ]
+    }
+  ]
+}

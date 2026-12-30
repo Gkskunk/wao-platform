@@ -1,0 +1,52 @@
+{
+    "A_won_claim": [
+        {
+            "changes": 1
+        },
+        {
+            "changes": 1
+        },
+        {
+            "changes": 0
+        }
+    ],
+    "A_select_changes": [
+        {
+            "changes_after_guard": 1
+        }
+    ],
+    "B_lost_claim": [
+        {
+            "changes": 0
+        },
+        {
+            "changes": 0
+        }
+    ],
+    "C_lost_claim_ledger_guard": [
+        {
+            "changes": 0
+        },
+        {
+            "changes": 0
+        },
+        {
+            "changes": 0
+        }
+    ],
+    "D_rollback": {
+        "batch_failed": true,
+        "error": "D1_ERROR: UNIQUE constraint failed: rust_spike_claims.id: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_PRIMARYKEY)",
+        "log_rows_before": 1,
+        "log_rows_after": 1
+    },
+    "log": [
+        {
+            "label": "A-guarded-after-won-claim"
+        }
+    ],
+    "h_maya_balance": {
+        "hct": 791,
+        "locked": 109
+    }
+}

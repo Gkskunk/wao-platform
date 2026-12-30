@@ -1,0 +1,9 @@
+# Local-only spike config. Never deployed.
+name = "wao-rust-spike"
+main = "build/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "TEAM_DB"
+database_name = "wao-local"
+database_id = "b382c535-76d7-4fc5-92ae-4ff1896a366d"

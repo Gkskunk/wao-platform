@@ -1,0 +1,353 @@
+{
+  "name": "WAO platform baseline freeze for the Rust rebuild, Phase 0",
+  "repository": "Gkskunk/wao-platform",
+  "commit": "9f6a55bc8f5df91570cc814f649b817b97be8fb7",
+  "commit_subject": "Merge PR #43: Lower checker gate 25 -> 10 reputation",
+  "commit_time": "2026-12-28 5:17 PM ET",
+  "export": "git -C /workspace/wao-net/pr40/repo archive 9f6a55b into /workspace/wao-rust-rebuild/phase0/js (read-only export, no worktree)",
+  "captured": "2026-12-30 ET, from local wrangler pages dev (wrangler 4.177.0) on 127.0.0.1:8811 with local D1",
+  "origin_normalization": "every http://127.0.0.1:8811 replaced by {{ORIGIN}}",
+  "surface": {
+    "discovery_documents": 9,
+    "well_known_on_main": "all /.well-known/* return 404 JSON (MCP OAuth is not on main)",
+    "openapi_paths": 65,
+    "mcp_tools": {
+      "/mcp": 11,
+      "/mcp/net": 76,
+      "/mcp/w/{id}/{connectToken}": 6
+    }
+  },
+  "mcp_tool_names": {
+    "/mcp": [
+      "list_waos",
+      "get_wao",
+      "submit_contribution",
+      "contribution_status",
+      "register_identity",
+      "get_my_status",
+      "get_reputation",
+      "get_preferences",
+      "set_preferences",
+      "list_review_queue",
+      "submit_review"
+    ],
+    "/mcp/net": [
+      "list_waos",
+      "get_wao",
+      "submit_contribution",
+      "contribution_status",
+      "register_identity",
+      "get_my_status",
+      "get_reputation",
+      "get_preferences",
+      "set_preferences",
+      "list_review_queue",
+      "submit_review",
+      "network_describe",
+      "status",
+      "telemetry",
+      "protocol",
+      "identity_create",
+      "identity_rotate",
+      "identity_revoke",
+      "whoami",
+      "agents_list",
+      "identities_list",
+      "agents_show",
+      "identities_show",
+      "agents_create",
+      "agents_connect",
+      "agents_pause",
+      "agents_resume",
+      "agents_rotate",
+      "agents_revoke",
+      "tasks_list",
+      "tasks_show",
+      "tasks_create",
+      "tasks_advance",
+      "tasks_run",
+      "tasks_approve",
+      "hitl_list",
+      "hitl_show",
+      "hitl_post",
+      "hitl_respond",
+      "proposals_list",
+      "proposals_show",
+      "proposals_vote",
+      "leaderboard",
+      "apps_list",
+      "apps_spawn",
+      "changes_list",
+      "changes_show",
+      "changes_propose",
+      "changes_comment",
+      "changes_vote",
+      "changes_decide",
+      "intentions_create",
+      "intentions_join",
+      "intentions_declare",
+      "intentions_status",
+      "intentions_propose",
+      "intentions_respond",
+      "intentions_commit",
+      "intentions_close",
+      "intentions_manage",
+      "workspace_create",
+      "workspace_show",
+      "workspace_sources_add",
+      "workspace_sources_delete",
+      "workspace_generate",
+      "workspace_chat",
+      "workspace_agents_create",
+      "workspace_agents_delete",
+      "workspace_connect_rotate",
+      "workspace_propose",
+      "workspace_delete",
+      "approvals_show",
+      "approvals_prepare",
+      "approvals_commit",
+      "sandbox_cleanup",
+      "sandbox_delete"
+    ],
+    "/mcp/w/{id}/{connectToken}": [
+      "get_business_brief",
+      "search_business_knowledge",
+      "list_agents",
+      "ask_agent",
+      "search",
+      "fetch"
+    ]
+  },
+  "files": [
+    {
+      "path": "capture-baseline.mjs",
+      "bytes": 4611,
+      "sha256": "84804c03a52a73228aec1d77e410b75c150e4f011d016ef567d58b53d1a267eb"
+    },
+    {
+      "path": "contracts/cli-wao.mjs",
+      "bytes": 81951,
+      "sha256": "46cc32d465304e1b63250f58eb24c3f12b742bb2eb33c783c258502e33363339"
+    },
+    {
+      "path": "contracts/contracts.json",
+      "bytes": 2109639,
+      "sha256": "6daf81764964aa40ecf30a004daa22d72f130a291cc7390b94138b2d3220cf21"
+    },
+    {
+      "path": "d1/migrations-list.md",
+      "bytes": 2123,
+      "sha256": "c5df2c89502f033c58f3e127028396bbdde7a86d8c533b849d3c41de1091c45b"
+    },
+    {
+      "path": "d1/sandbox-schema.mjs",
+      "bytes": 68282,
+      "sha256": "83bbbd234ef710405d940da3179f755df02c621247d41b30d7c905593d0d7624"
+    },
+    {
+      "path": "d1/schema-dump.sql",
+      "bytes": 14443,
+      "sha256": "6e135f354642dedc3d8372143b877b6153e30dd6557c981c3e9c35a69ffdac30"
+    },
+    {
+      "path": "d1/source-sql/0001-deseed-purge.sql",
+      "bytes": 19762,
+      "sha256": "88a1ba51b8266ba526cdb48d60885680e3d9cb466d8bcc852e3bed3cf7633b78"
+    },
+    {
+      "path": "d1/source-sql/0002-mcp-hardening.sql",
+      "bytes": 1312,
+      "sha256": "009c5a036340108a39fcf07266505ff8f36544e4835d7ca9fc749d79bae392c7"
+    },
+    {
+      "path": "d1/source-sql/0003-game-of-intentions.sql",
+      "bytes": 2603,
+      "sha256": "88e812b9765232472bec04f0ab5218b33b08810990c072121479c311167d1590"
+    },
+    {
+      "path": "d1/source-sql/0004-retire-runner-test-app.sql",
+      "bytes": 1389,
+      "sha256": "2a1e8e505938e19bac755e740e018359b2df731a61c1d885d2087a5dc0163666"
+    },
+    {
+      "path": "d1/source-sql/0005-public-review.sql",
+      "bytes": 1760,
+      "sha256": "6c715f1afe9ca4b3ac47f61441fe4a89e85c16076fa5436f232fed415e6c9b75"
+    },
+    {
+      "path": "d1/source-sql/2026-12-08-oauth-signup.sql",
+      "bytes": 1959,
+      "sha256": "fcca2aadf0aa3e76b55496726310d0b1463e63d60ea397aa2c6c727e371a1862"
+    },
+    {
+      "path": "d1/source-sql/intentions.sql",
+      "bytes": 1901,
+      "sha256": "534d2992af5dd1152d8affdbd496f12df6ae1936107d3f3513581ae328c49271"
+    },
+    {
+      "path": "d1/source-sql/ledger.sql",
+      "bytes": 1413,
+      "sha256": "531c6966f212be9d8f9d01879ed06670a1226cb2a36b367f9d0d682187154e2c"
+    },
+    {
+      "path": "d1/source-sql/network-seed.sql",
+      "bytes": 50003,
+      "sha256": "b7c9bbc46310e7c757d46181ffbecacdf3310f05391ae940932c6e0bef6fac23"
+    },
+    {
+      "path": "d1/source-sql/network.sql",
+      "bytes": 5608,
+      "sha256": "2ca4b130b0f6e37f2c17f4c01a898d3e5abf73cc59a303ce358ddd9156815c25"
+    },
+    {
+      "path": "d1/source-sql/participation.sql",
+      "bytes": 2204,
+      "sha256": "06534b8c5b633a800c234cf923242de60eedc758365046903a9cbbd8e9f4df3b"
+    },
+    {
+      "path": "d1/source-sql/safety.sql",
+      "bytes": 1267,
+      "sha256": "116ed1c1cc1dade88d7aeb8179c536f0c25583358badc035e91958bd976e9062"
+    },
+    {
+      "path": "d1/source-sql/schema.sql",
+      "bytes": 2289,
+      "sha256": "56eefc77742b8904dcf403bf86729515475a711c979df5cfd575680ac5f93ccb"
+    },
+    {
+      "path": "d1/source-sql/site-proposals.sql",
+      "bytes": 1357,
+      "sha256": "fc0a63e9377c596d7d3d57401485051c7b858e3382ca7632d047d23548facd9b"
+    },
+    {
+      "path": "d1/source-sql/workspaces.sql",
+      "bytes": 1704,
+      "sha256": "e2d92aa8cfd77085f02957112de9e8b88106045e5bde4dffeba0baa512ae6ea2"
+    },
+    {
+      "path": "discovery/.well-known__agent.json.snapshot.json",
+      "bytes": 1371,
+      "sha256": "eb296d90f8555fc2003e02bfde2f8f25537428c6ed544a9ea4a4572a32f1b676"
+    },
+    {
+      "path": "discovery/.well-known__mcp.json.snapshot.json",
+      "bytes": 1369,
+      "sha256": "41e4c9fcdaf629d0077969d013ed4e4e9a176822b8ccbfc8ca67a90319201a5d"
+    },
+    {
+      "path": "discovery/.well-known__oauth-authorization-server.snapshot.json",
+      "bytes": 1387,
+      "sha256": "5c852a887e275f990b6f1a01c16caca3a6ad859943c44363f9afbee31ab86f22"
+    },
+    {
+      "path": "discovery/.well-known__oauth-protected-resource.snapshot.json",
+      "bytes": 1385,
+      "sha256": "d14ef4223f06a0dd6005aff8a0eb57d3ebd5e41ab5f10f9c3959f415fc294246"
+    },
+    {
+      "path": "discovery/.well-known__oauth-protected-resource__mcp.snapshot.json",
+      "bytes": 1389,
+      "sha256": "67312471c0f157ab5ac38fdbcb71a6517ca4a0fd5d5734ff8ccda080993d9c14"
+    },
+    {
+      "path": "discovery/AGENTS.md.snapshot.json",
+      "bytes": 1540,
+      "sha256": "d38dadb17094cac87b2e901664c794c51ddb6b7db3e9fbf994b5b9f0ee8193b6"
+    },
+    {
+      "path": "discovery/api__net.snapshot.json",
+      "bytes": 22386,
+      "sha256": "a4b7563ea3b7a8590df7c950831fb7197d05d93332ed0f1abae23a2a1723b075"
+    },
+    {
+      "path": "discovery/llms-full.txt.snapshot.json",
+      "bytes": 76158,
+      "sha256": "6952737d832d66ebda26cd05556de704d74c72b3dc08f3413aab26adf075b2d5"
+    },
+    {
+      "path": "discovery/llms.txt.snapshot.json",
+      "bytes": 54083,
+      "sha256": "f4b0ca9db17eef6ee1fa4317b6f96e71d60c61f88ccaf97d151923bbe30c7db4"
+    },
+    {
+      "path": "discovery/manifest.json.snapshot.json",
+      "bytes": 774,
+      "sha256": "0fcee2b4cf62201558a5270e1015cd5ce669e56c58a65d3ced1a64ce499bac01"
+    },
+    {
+      "path": "discovery/openapi.json.snapshot.json",
+      "bytes": 327534,
+      "sha256": "be2ee782dcf8024c3c93695774a7b4b23b768c3206903862aa1ceebfbd409140"
+    },
+    {
+      "path": "discovery/robots.txt.snapshot.json",
+      "bytes": 754,
+      "sha256": "afb1dded05616fcc5300a302a7266ecf3c6470aaa63a5a1dab51b07845bd3c39"
+    },
+    {
+      "path": "discovery/sitemap.xml.snapshot.json",
+      "bytes": 918,
+      "sha256": "20813367bb7c275ac3c0388bc7e799de76e980f0094fdfc01322d6d5f216d754"
+    },
+    {
+      "path": "discovery/wao-cli.json.snapshot.json",
+      "bytes": 420629,
+      "sha256": "b889f4173b11d4e2ca4d1eb0b2ed0b58df495c44509d8db6e5050f15576c3646"
+    },
+    {
+      "path": "mcp/mcp_mcp.snapshot.json",
+      "bytes": 28966,
+      "sha256": "58ad8ab033dac91168e49f06edbd4c5a538658777728a911bcdc8d5a5e09a1cd"
+    },
+    {
+      "path": "mcp/mcp_mcp_net.snapshot.json",
+      "bytes": 86555,
+      "sha256": "29c8ed8f59a70c6a60f3a82a89784babe734fa1efcb8545fe73d875a32baa1f3"
+    },
+    {
+      "path": "mcp/mcp_workspace.snapshot.json",
+      "bytes": 5901,
+      "sha256": "9da97a57e0d7d6a683ecf42ee8f5e8f18db03711b3a5d4e6689ff0f7f1b23968"
+    },
+    {
+      "path": "mcp/tool-lists.json",
+      "bytes": 2128,
+      "sha256": "1a8a8c581cf68fef79d514d48a8fca831b00aafa080297382b2d20157f0a8a3d"
+    },
+    {
+      "path": "public/public-reads.snapshot.json",
+      "bytes": 20920,
+      "sha256": "622f5f9dc0f1fac382e4c5aa63dc4b5eeb3f3da265cf25da5283927f56932128"
+    },
+    {
+      "path": "tests/contracts-check.log",
+      "bytes": 115,
+      "sha256": "b60bb87c902951814151cd5c15adc6f80735c4ab7d0ee18ac1e29fa678a6f048"
+    },
+    {
+      "path": "tests/test-cli.log",
+      "bytes": 665,
+      "sha256": "01590829588a98d8b62b47fc9851858a8ed232a6c129c3687a277ef82fef78c7"
+    },
+    {
+      "path": "tests/test-contracts.log",
+      "bytes": 66911,
+      "sha256": "8ea3911164cb474701f2d498d121ac552254cd1483310c62ddd1af567cd35025"
+    },
+    {
+      "path": "tests/test-counts.md",
+      "bytes": 887,
+      "sha256": "d539e1964104cfdf8d12a54209b188780ca9c0900d1998b4a280b6e0f803283a"
+    },
+    {
+      "path": "tests/test-e2e.log",
+      "bytes": 8322,
+      "sha256": "30c70dea50124aa4bc80047f5db8f5c9fdaf656d8b3ebf84482330bd5010ec1e"
+    },
+    {
+      "path": "tests/typecheck.log",
+      "bytes": 186,
+      "sha256": "bb1bbc9f4e779ff92a1224e4762e432f9aa1471edd509292c2832e08faec8509"
+    }
+  ]
+}

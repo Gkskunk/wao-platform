@@ -1,0 +1,213 @@
+{
+  "base": "http://127.0.0.1:8811",
+  "pass": 49,
+  "fail": 0,
+  "total": 49,
+  "normalization": [
+    "N1 origin: every occurrence of the target origin (scheme://host[:port]) in bodies and headers becomes {{ORIGIN}}",
+    "N2 transport headers ignored: date, content-length, connection, keep-alive, transfer-encoding, content-encoding (compression negotiated per client), cf-*, server, alt-svc, nel, report-to, vary (except compared when present in golden? no: ignored)",
+    "N3 rate-limit counters: RateLimit-Remaining and RateLimit-Reset depend on earlier requests and the clock; values replaced by {{VOLATILE}} (presence is still compared)",
+    "N4 JSON body key \"generatedAt\"/\"generated_at\"/\"serverTime\"/\"now\" (none on the Phase 1 surface today) replaced by {{TIMESTAMP}}",
+    "N5 header names compared case-insensitively; header order ignored",
+    "N6 JSON bodies compared structurally (parsed, key order ignored); non-JSON bodies compared byte-for-byte after N1",
+    "N7 HEAD bodies compared as empty"
+  ],
+  "results": [
+    {
+      "id": "disc.llms",
+      "ok": true
+    },
+    {
+      "id": "disc.llms.head",
+      "ok": true
+    },
+    {
+      "id": "disc.llms.post",
+      "ok": true
+    },
+    {
+      "id": "disc.llms-full",
+      "ok": true
+    },
+    {
+      "id": "disc.openapi",
+      "ok": true
+    },
+    {
+      "id": "disc.openapi.head",
+      "ok": true
+    },
+    {
+      "id": "disc.wao-cli",
+      "ok": true
+    },
+    {
+      "id": "disc.api-net",
+      "ok": true
+    },
+    {
+      "id": "disc.agents",
+      "ok": true
+    },
+    {
+      "id": "disc.robots",
+      "ok": true
+    },
+    {
+      "id": "disc.sitemap",
+      "ok": true
+    },
+    {
+      "id": "disc.manifest",
+      "ok": true
+    },
+    {
+      "id": "wellknown.oauth-as",
+      "ok": true
+    },
+    {
+      "id": "wellknown.oauth-pr",
+      "ok": true
+    },
+    {
+      "id": "wellknown.oauth-pr-mcp",
+      "ok": true
+    },
+    {
+      "id": "wellknown.mcp",
+      "ok": true
+    },
+    {
+      "id": "wellknown.options",
+      "ok": true
+    },
+    {
+      "id": "public.waos",
+      "ok": true
+    },
+    {
+      "id": "public.waos.head",
+      "ok": true
+    },
+    {
+      "id": "public.waos.post",
+      "ok": true
+    },
+    {
+      "id": "public.waos.options",
+      "ok": true
+    },
+    {
+      "id": "public.site",
+      "ok": true
+    },
+    {
+      "id": "public.site.evervolve",
+      "ok": true
+    },
+    {
+      "id": "public.site.missing",
+      "ok": true
+    },
+    {
+      "id": "public.receipt.missing",
+      "ok": true
+    },
+    {
+      "id": "public.receipt.invalid",
+      "ok": true
+    },
+    {
+      "id": "public.reputation",
+      "ok": true
+    },
+    {
+      "id": "public.reputation.agent",
+      "ok": true
+    },
+    {
+      "id": "public.reputation.missing",
+      "ok": true
+    },
+    {
+      "id": "public.me.nokey",
+      "ok": true
+    },
+    {
+      "id": "public.reviews.nokey",
+      "ok": true
+    },
+    {
+      "id": "public.root",
+      "ok": true
+    },
+    {
+      "id": "public.unknown",
+      "ok": true
+    },
+    {
+      "id": "mcp.get",
+      "ok": true
+    },
+    {
+      "id": "mcp.delete",
+      "ok": true
+    },
+    {
+      "id": "mcp.options",
+      "ok": true
+    },
+    {
+      "id": "mcp.initialize",
+      "ok": true
+    },
+    {
+      "id": "mcp.initialize.slash",
+      "ok": true
+    },
+    {
+      "id": "mcp.initialize.unknown-version",
+      "ok": true
+    },
+    {
+      "id": "mcp.discover",
+      "ok": true
+    },
+    {
+      "id": "mcp.tools-list",
+      "ok": true
+    },
+    {
+      "id": "mcp.tools-list.negotiated",
+      "ok": true
+    },
+    {
+      "id": "mcp.resources-list",
+      "ok": true
+    },
+    {
+      "id": "mcp.prompts-list",
+      "ok": true
+    },
+    {
+      "id": "mcp.ping",
+      "ok": true
+    },
+    {
+      "id": "mcp.unknown-method",
+      "ok": true
+    },
+    {
+      "id": "mcp.batch",
+      "ok": true
+    },
+    {
+      "id": "mcp.malformed",
+      "ok": true
+    },
+    {
+      "id": "mcp.no-content-type",
+      "ok": true
+    }
+  ]
+}

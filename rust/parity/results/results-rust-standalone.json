@@ -1,0 +1,155 @@
+{
+  "base": "http://127.0.0.1:8821",
+  "pass": 2,
+  "fail": 5,
+  "total": 7,
+  "normalization": [
+    "N1 origin: every occurrence of the target origin (scheme://host[:port]) in bodies and headers becomes {{ORIGIN}}",
+    "N2 transport headers ignored: date, content-length, connection, keep-alive, transfer-encoding, content-encoding (compression negotiated per client), cf-*, server, alt-svc, nel, report-to, vary (except compared when present in golden? no: ignored)",
+    "N3 rate-limit counters: RateLimit-Remaining and RateLimit-Reset depend on earlier requests and the clock; values replaced by {{VOLATILE}} (presence is still compared)",
+    "N4 JSON body key \"generatedAt\"/\"generated_at\"/\"serverTime\"/\"now\" (none on the Phase 1 surface today) replaced by {{TIMESTAMP}}",
+    "N5 header names compared case-insensitively; header order ignored",
+    "N6 JSON bodies compared structurally (parsed, key order ignored); non-JSON bodies compared byte-for-byte after N1",
+    "N7 HEAD bodies compared as empty"
+  ],
+  "results": [
+    {
+      "id": "disc.llms",
+      "ok": true
+    },
+    {
+      "id": "disc.llms.head",
+      "ok": true
+    },
+    {
+      "id": "public.reputation",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        }
+      ]
+    },
+    {
+      "id": "public.reputation.agent",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        }
+      ]
+    },
+    {
+      "id": "public.reputation.missing",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        }
+      ]
+    },
+    {
+      "id": "mcp.initialize",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        }
+      ]
+    },
+    {
+      "id": "mcp.tools-list",
+      "ok": false,
+      "diffs": [
+        {
+          "path": "/headers/ratelimit-limit",
+          "expected": "60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-policy",
+          "expected": "60;w=60",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-remaining",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        },
+        {
+          "path": "/headers/ratelimit-reset",
+          "expected": "{{VOLATILE}}",
+          "actual": "<absent>"
+        }
+      ]
+    }
+  ]
+}
