@@ -6,7 +6,7 @@ export function WAOLogo({ size = 32 }: { size?: number }) {
       viewBox="0 0 32 32"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      aria-label="WAO - Wise Autonomous Organization"
+      aria-label="WAO - a human-guided AI swarm"
     >
       {/* Hexagonal outer ring */}
       <polygon

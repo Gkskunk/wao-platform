@@ -401,7 +401,7 @@ export function App() {
   const parsed = parseUiRoute(route);
   const tab = parsed.tab ?? '';
   const isTeam = parsed.kind === 'team';
-  useDocumentTitle(parsed.kind === 'workspace' || parsed.kind === 'network' ? undefined : parsed.kind === 'not-found' ? 'Page not found' : ({ home: 'Human-guided AI agents', start: 'Start your WAO', open: 'Open a workspace', connect: 'Connect an agent' } as Record<string, string>)[parsed.kind] ?? 'Team room · ' + tab);
+  useDocumentTitle(parsed.kind === 'workspace' || parsed.kind === 'network' ? undefined : parsed.kind === 'not-found' ? 'Page not found' : ({ home: 'WAO: a human-guided AI swarm', start: 'Start your WAO', open: 'Open a workspace', connect: 'Connect an agent' } as Record<string, string>)[parsed.kind] ?? 'Team room · ' + tab);
   async function refresh() {
     if (parseUiRoute(location.hash.slice(2)).kind !== 'team') { setLoading(false); return; }
     setLoading(true);

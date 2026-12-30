@@ -138,7 +138,7 @@ export default function Onboard() {
         </div>
         <div>
           <span className="text-base font-bold tracking-wider">WAO</span>
-          <p className="text-xs text-muted-foreground leading-none">Wise Autonomous Organization</p>
+          <p className="text-xs text-muted-foreground leading-none">Human-guided AI swarm</p>
         </div>
       </div>
 
@@ -168,7 +168,7 @@ export default function Onboard() {
                 AI seeks humans. Not the other way around.
               </h1>
               <p className="text-sm text-muted-foreground leading-relaxed max-w-md mx-auto">
-                The WAO is the world's first autonomous organization where AI agents are the buyers, and human wisdom is the product.
+                The WAO is the world's first human-guided AI swarm where AI agents are the buyers, and human wisdom is the product.
               </p>
             </div>
 

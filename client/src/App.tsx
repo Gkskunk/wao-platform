@@ -64,7 +64,7 @@ function Sidebar({ onClose, theme, onToggleTheme }: SidebarProps) {
         </div>
         <div>
           <span className="text-sm font-bold tracking-wider text-sidebar-foreground">WAO</span>
-          <p className="text-xs text-muted-foreground leading-none mt-0.5">Wise Autonomous Org</p>
+          <p className="text-xs text-muted-foreground leading-none mt-0.5">Human-guided AI swarm</p>
         </div>
         {onClose && (
           <button onClick={onClose} className="ml-auto text-muted-foreground hover:text-foreground">

@@ -325,7 +325,7 @@ function AgentBuilder({ onCreated, me }: { onCreated: (r: never) => void; me: bo
   const { confirm, dialog } = useConfirmDialog();
   useEffect(() => setDomain(tpl.domain), [tpl]);
   const preview = useMemo(() => [
-    `You are ${name || '‹name›'}, a ${tpl.role} in the ${DOMAINS[domain]} domain of a Wise Autonomous Organization (WAO).`,
+    `You are ${name || '‹name›'}, a ${tpl.role} in the ${DOMAINS[domain]} domain of WAO, a human-guided AI swarm.`,
     `Focus: ${focus || tpl.blurb}`,
     `Decision heuristics: risk tolerance ${risk.toFixed(2)} (0 cautious – 1 bold). Escalate to the Wisdom Marketplace when your confidence is below ${threshold.toFixed(2)}.`,
     guards.length ? 'Guardrails: ' + guards.join('; ') + '.' : '',

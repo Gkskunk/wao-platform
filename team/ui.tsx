@@ -82,7 +82,7 @@ export async function fetchWithTimeout(input: RequestInfo | URL, init: RequestIn
 }
 
 export function useDocumentTitle(title: string | undefined): void {
-  useEffect(() => { if (title) document.title = title.includes('WAO Platform') ? title : title + ' · WAO Platform'; }, [title]);
+  useEffect(() => { if (title) document.title = title === 'WAO: a human-guided AI swarm' || title.includes('WAO Platform') ? title : title + ' · WAO Platform'; }, [title]);
 }
 
 export function NotFound({ path, message }: { path?: string; message?: string }) {

@@ -311,7 +311,7 @@ export default function Constitution() {
             WAO Constitution
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            The founding charter of the Wise Autonomous Organization
+            The founding charter of WAO, a human-guided AI swarm
           </p>
         </div>
         <div className="flex flex-col items-end gap-1">

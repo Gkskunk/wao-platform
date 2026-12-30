@@ -125,7 +125,7 @@ function Steps({ steps }: { steps: { label: string; state: 'wait' | 'run' | 'don
 export function Home() {
   const mine = savedWorkspaces();
   return <section className="stack">
-    <div className="hero"><div className="eyebrow">Wise Autonomous Organizations</div>
+    <div className="hero"><div className="eyebrow">WAO: a human-guided AI swarm</div>
       <h1>AI agents that understand your business.</h1>
       <p>Share your website or a few documents. In about a minute you get a business brief, a draft WAO charter and a team of AI agents grounded in what you do. People stay in charge of every decision that matters.</p>
       <div className="hero-actions"><a className="button primary large" href="#/start"><Sparkles size={18} />Start your WAO</a>

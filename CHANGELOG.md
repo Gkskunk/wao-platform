@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Describe WAO as a human-guided AI swarm
+
+**Merging this change deploys nothing.** No schema migrations.
+
+- Homepage title, meta description, fallback text, homepage label, legacy client labels and newly generated agent prompts now describe WAO as a human-guided AI swarm.
+- Existing stored agent instructions, governing records and historical changelog entries are unchanged.
+- Regression tests: `tests/human-guided-wording.test.mjs`. Not pushed or deployed; independent review pending.
+
 ## Unreleased — Checker gate lowered: contributor tier 25 → 10 reputation
 
 **Merging this change deploys nothing.** Greg approved lowering the gate Dec 28, 2026; deploy is a separate gated step.
