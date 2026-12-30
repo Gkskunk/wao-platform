@@ -17,7 +17,8 @@ test('homepage title, metadata and fallback describe WAO as a human-guided AI sw
   assert.match(description ?? '', /WAO, a human-guided AI swarm/);
   assert.match(html.match(/<div id="root">([\s\S]*?)<\/div>/)?.[1] ?? '', /WAO is a human-guided AI swarm/);
   assert.doesNotMatch(html, legacy);
-  assert.equal((await read('team/business.tsx')).includes('<div className="eyebrow">WAO: a human-guided AI swarm</div>'), true);
+  // The homepage hero moved into the Living Swarm component, which renders the same label.
+  assert.equal((await read('team/living-swarm.tsx')).includes("eyebrow: 'WAO: a human-guided AI swarm'"), true);
 });
 
 test('hydrated homepage uses the same title as the static page', async () => {

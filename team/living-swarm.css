@@ -1,0 +1,144 @@
+/* The Living Swarm homepage hero. CSS scroll-driven animation + inline SVG, no libraries. */
+
+.ls-story { position: relative; height: 480vh; margin-inline: calc(50% - 50vw); }
+.ls-stage {
+  position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+  column-gap: clamp(1rem, 3vw, 3rem); align-items: center;
+  padding: .8rem max(1rem, calc(50vw - 575px)) 2.2rem;
+}
+.ls-stage::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(60% 50% at 75% 45%, rgba(118, 239, 208, .10), transparent 70%),
+    radial-gradient(40% 40% at 20% 80%, rgba(169, 155, 255, .10), transparent 70%);
+}
+.ls-toolbar { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: .5rem; position: relative; z-index: 2; }
+.ls-copy { position: relative; min-height: 24rem; align-self: stretch; }
+.ls-scene { position: absolute; inset: 0; display: grid; align-content: center; gap: .55rem; }
+.ls-scene h1 { margin: 0; font-size: clamp(2.2rem, 5.4vw, 4.4rem); letter-spacing: -.06em; }
+.ls-scene h2 { margin: 0; font-size: clamp(1.7rem, 3.8vw, 3rem); letter-spacing: -.04em; }
+.ls-scene p { margin: 0; max-width: 50ch; font-size: 1.05rem; }
+.ls-eyebrow { color: var(--accent); font-size: .76rem; font-weight: 750; letter-spacing: .095em; text-transform: uppercase; }
+.ls-scene .hero-actions { margin-top: .8rem; }
+
+.ls-viz { position: relative; margin: 0; width: 100%; max-width: 560px; justify-self: center; display: grid; gap: .3rem; }
+.ls-viz svg { width: 100%; height: auto; max-height: 70svh; display: block; overflow: visible; }
+.ls-viz figcaption { text-align: center; color: var(--muted); font-size: .78rem; }
+.ls-orbit { fill: none; stroke: #20394a; stroke-dasharray: 3 6; }
+.ls-links line { stroke: #2b4658; stroke-width: 1.4; }
+.ls-flow { stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 5 6; }
+.ls-node circle { fill: #0f2230; stroke: #3a5568; stroke-width: 1.6; }
+.ls-human circle { stroke: #f2c46d; }
+.ls-gm circle { fill: #1b1533; stroke: #a99bff; stroke-width: 2.2; }
+.ls-node text { fill: #e8f3f8; font: 600 11px ui-monospace, monospace; text-anchor: middle; }
+.ls-node .ls-role { fill: #8fa6b4; font-size: 9px; font-weight: 400; }
+.ls-task rect { fill: #1a1633; stroke: #a99bff; stroke-width: 1.5; }
+.ls-task text { fill: #e8f3f8; font: 600 11px ui-monospace, monospace; text-anchor: middle; }
+.ls-check { stroke: var(--accent); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; }
+.ls-reviewed { fill: var(--accent); font: 700 13px ui-monospace, monospace; text-anchor: middle; }
+.ls-packet { fill: var(--accent); offset-path: path('M60 150 L 290 330'); }
+
+.ls-progress { position: absolute; left: max(1rem, calc(50vw - 575px)); bottom: 1rem; display: flex; gap: .4rem; z-index: 2; }
+.ls-progress span { width: 34px; height: 4px; border-radius: 4px; background: #24404f; }
+.ls-after { outline: none; scroll-margin-top: 1rem; }
+.ls-after:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Scroll-driven scenes: only when supported, motion allowed, and not paused. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ls-story:not(.ls-paused) { view-timeline-name: --ls-story; view-timeline-axis: block; }
+    .ls-story:not(.ls-paused) :is(.ls-scene, .ls-links, .ls-agents, .ls-flow, .ls-packet, .ls-task, .ls-review, .ls-progress span) {
+      animation-timing-function: linear; animation-fill-mode: both;
+      animation-timeline: --ls-story; animation-range: contain 0% contain 100%;
+    }
+    .ls-story:not(.ls-paused) .ls-s1 { animation-name: ls-show1; }
+    .ls-story:not(.ls-paused) .ls-s2 { animation-name: ls-show2; }
+    .ls-story:not(.ls-paused) .ls-s3 { animation-name: ls-show3; }
+    .ls-story:not(.ls-paused) .ls-s4 { animation-name: ls-show4; }
+    .ls-story:not(.ls-paused) .ls-s5 { animation-name: ls-show5; }
+    /* visibility keeps hidden scenes out of the tab order and the accessibility tree. */
+    @keyframes ls-show1 { 0%, 14% { opacity: 1; visibility: visible; transform: none; } 20%, 100% { opacity: 0; visibility: hidden; transform: translateY(-18px); } }
+    @keyframes ls-show2 { 0%, 18% { opacity: 0; visibility: hidden; } 24%, 35% { opacity: 1; visibility: visible; transform: none; } 41%, 100% { opacity: 0; visibility: hidden; transform: translateY(-18px); } }
+    @keyframes ls-show3 { 0%, 39% { opacity: 0; visibility: hidden; } 45%, 56% { opacity: 1; visibility: visible; transform: none; } 62%, 100% { opacity: 0; visibility: hidden; transform: translateY(-18px); } }
+    @keyframes ls-show4 { 0%, 60% { opacity: 0; visibility: hidden; } 66%, 77% { opacity: 1; visibility: visible; transform: none; } 83%, 100% { opacity: 0; visibility: hidden; transform: translateY(-18px); } }
+    @keyframes ls-show5 { 0%, 81% { opacity: 0; visibility: hidden; } 88%, 100% { opacity: 1; visibility: visible; transform: none; } }
+
+    .ls-story:not(.ls-paused) .ls-links, .ls-story:not(.ls-paused) .ls-agents { animation-name: ls-arrive; }
+    @keyframes ls-arrive { 0%, 20% { opacity: 0; } 28%, 100% { opacity: 1; } }
+    .ls-story:not(.ls-paused) .ls-flow { animation-name: ls-arrive3; }
+    @keyframes ls-arrive3 { 0%, 40% { opacity: 0; } 47%, 100% { opacity: 1; } }
+    .ls-story:not(.ls-paused) .ls-task { animation-name: ls-task; }
+    @keyframes ls-task { 0%, 41% { opacity: 0; } 47%, 100% { opacity: 1; } }
+    .ls-story:not(.ls-paused) .ls-packet { animation-name: ls-fly; }
+    @keyframes ls-fly { 0%, 42% { opacity: 0; offset-distance: 0%; } 45%, 56% { opacity: 1; } 57% { offset-distance: 100%; } 60%, 100% { opacity: 0; offset-distance: 100%; } }
+    .ls-story:not(.ls-paused) .ls-review { animation-name: ls-review; }
+    @keyframes ls-review { 0%, 62% { opacity: 0; } 72%, 100% { opacity: 1; } }
+    .ls-story:not(.ls-paused) .ls-check { animation-name: ls-draw; }
+    @keyframes ls-draw { 0%, 64% { stroke-dashoffset: 40; } 72%, 100% { stroke-dashoffset: 0; } }
+
+    .ls-story:not(.ls-paused) .ls-progress span:nth-child(1) { animation-name: ls-p1; }
+    .ls-story:not(.ls-paused) .ls-progress span:nth-child(2) { animation-name: ls-p2; }
+    .ls-story:not(.ls-paused) .ls-progress span:nth-child(3) { animation-name: ls-p3; }
+    .ls-story:not(.ls-paused) .ls-progress span:nth-child(4) { animation-name: ls-p4; }
+    .ls-story:not(.ls-paused) .ls-progress span:nth-child(5) { animation-name: ls-p5; }
+    @keyframes ls-p1 { 0%, 19% { background: var(--accent); } 20%, 100% { background: #24404f; } }
+    @keyframes ls-p2 { 0%, 19% { background: #24404f; } 20%, 40% { background: var(--accent); } 41%, 100% { background: #24404f; } }
+    @keyframes ls-p3 { 0%, 40% { background: #24404f; } 41%, 61% { background: var(--accent); } 62%, 100% { background: #24404f; } }
+    @keyframes ls-p4 { 0%, 61% { background: #24404f; } 62%, 82% { background: var(--accent); } 83%, 100% { background: #24404f; } }
+    @keyframes ls-p5 { 0%, 82% { background: #24404f; } 83%, 100% { background: var(--accent); } }
+  }
+}
+
+/* Static storyboard: no scroll-driven support, reduced motion, paused motion, or no CSS animations at all. */
+.ls-story.ls-paused, .ls-story.ls-unsupported { height: auto; }
+.ls-story.ls-paused .ls-stage, .ls-story.ls-unsupported .ls-stage { position: static; height: auto; overflow: visible; padding-block: 1rem 2rem; }
+.ls-story.ls-paused .ls-copy, .ls-story.ls-unsupported .ls-copy { min-height: 0; display: grid; gap: 2rem; align-self: start; }
+.ls-story.ls-paused .ls-viz, .ls-story.ls-unsupported .ls-viz { align-self: start; position: sticky; top: 1rem; }
+.ls-story.ls-paused .ls-scene, .ls-story.ls-unsupported .ls-scene { position: static; opacity: 1; visibility: visible; transform: none; animation: none !important; }
+.ls-story.ls-paused :is(.ls-links, .ls-agents, .ls-flow, .ls-packet, .ls-task, .ls-review),
+.ls-story.ls-unsupported :is(.ls-links, .ls-agents, .ls-flow, .ls-packet, .ls-task, .ls-review) { opacity: 1; animation: none !important; }
+.ls-story.ls-paused .ls-check, .ls-story.ls-unsupported .ls-check { stroke-dashoffset: 0; animation: none !important; }
+.ls-story.ls-paused :is(.ls-progress, .ls-packet), .ls-story.ls-unsupported :is(.ls-progress, .ls-packet) { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-story { height: auto; }
+  .ls-stage { position: static; height: auto; overflow: visible; padding-block: 1rem 2rem; }
+  .ls-copy { min-height: 0; display: grid; gap: 2rem; align-self: start; }
+  .ls-viz { align-self: start; }
+  .ls-scene { position: static; opacity: 1; visibility: visible; transform: none; animation: none !important; }
+  .ls-links, .ls-agents, .ls-flow, .ls-task, .ls-review { opacity: 1; animation: none !important; }
+  .ls-check { stroke-dashoffset: 0; animation: none !important; }
+  .ls-progress, .ls-packet { display: none; }
+}
+
+@supports not (animation-timeline: view()) {
+  .ls-story { height: auto; }
+  .ls-stage { position: static; height: auto; overflow: visible; padding-block: 1rem 2rem; }
+  .ls-copy { min-height: 0; display: grid; gap: 2rem; align-self: start; }
+  .ls-viz { align-self: start; }
+  .ls-scene { position: static; opacity: 1; visibility: visible; transform: none; }
+  .ls-progress, .ls-packet { display: none; }
+}
+
+@media (max-width: 860px) {
+  .ls-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); row-gap: .4rem; padding-bottom: 1.6rem; }
+  .ls-viz { order: 2; max-width: 300px; }
+  .ls-viz svg { max-height: 26svh; }
+  .ls-viz figcaption { font-size: .72rem; }
+  .ls-copy { order: 3; min-height: 17rem; }
+  .ls-scene { align-content: start; padding-top: .4rem; }
+  .ls-scene .hero-actions { margin-top: .4rem; gap: .5rem; }
+  .ls-scene .button.large { padding: .6rem .9rem; }
+  .ls-scene h1 { font-size: clamp(1.9rem, 8.5vw, 2.8rem); }
+  .ls-progress { bottom: .5rem; }
+  .ls-story.ls-paused .ls-copy, .ls-story.ls-unsupported .ls-copy { min-height: 0; }
+}
+@media (max-width: 860px) and (prefers-reduced-motion: reduce) { .ls-copy { min-height: 0; } }
+@media (max-width: 860px) {
+  .ls-story.ls-paused .ls-viz, .ls-story.ls-unsupported .ls-viz { position: static; }
+}
+/* Short screens: drop the decorative illustration so the scene text and buttons stay visible. */
+@media (max-width: 860px) and (max-height: 760px), (min-width: 861px) and (max-height: 520px) {
+  .ls-viz { display: none; }
+  .ls-stage { grid-template-rows: auto minmax(0, 1fr); }
+}

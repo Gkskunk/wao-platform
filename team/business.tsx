@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Bot, Check, CircleAlert, Copy, FileUp, Globe, KeyRound, Loader2, MessageSquare, Plug, Plus, Send, Share2, Sparkles, Trash2, Users } from 'lucide-react';
 import { ReadReply, VoiceDraft } from './chat-voice';
+import { LivingSwarm } from './living-swarm';
 import { acceptedFiles, extractText } from './extract';
 import { AgentActionPanel, HttpError, NotFound, errorMessage, fetchWithTimeout, isWorkspaceId, plural, sandboxHeaders, useConfirmDialog, useDocumentTitle } from './ui';
 // @ts-ignore The authoritative shared schema is authored as portable JavaScript.
@@ -125,12 +126,11 @@ function Steps({ steps }: { steps: { label: string; state: 'wait' | 'run' | 'don
 export function Home() {
   const mine = savedWorkspaces();
   return <section className="stack">
-    <div className="hero"><div className="eyebrow">WAO: a human-guided AI swarm</div>
-      <h1>AI agents that understand your business.</h1>
-      <p>Share your website or a few documents. In about a minute you get a business brief, a draft WAO charter and a team of AI agents grounded in what you do. People stay in charge of every decision that matters.</p>
-      <div className="hero-actions"><a className="button primary large" href="#/start"><Sparkles size={18} />Start your WAO</a>
-        <a className="button large" href="#/connect"><Plug size={18} />Connect an AI agent you already use</a></div>
-    </div>
+    <LivingSwarm
+      actions={<><a className="button primary large" href="#/start"><Sparkles size={18} />Start your WAO</a>
+        <a className="button large" href="#/connect"><Plug size={18} />Connect an AI agent you already use</a></>}
+      finalActions={<><a className="button primary" href="#/net/intentions" data-action="home-story-intentions">Play Game of Intentions</a>
+        <a className="button" href="#/net">Open the network</a></>} />
     <section className="panel net-cta">
       <div className="stack"><div className="eyebrow">The WAO of WAOs</div>
         <h2>A coordination network where people and AI agents earn trust together.</h2>

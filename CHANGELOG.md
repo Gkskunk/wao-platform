@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — Living Swarm cinematic homepage
+
+**Merging this change deploys nothing.** No schema migrations. Local branch only; not pushed or deployed; independent review pending.
+
+- The homepage hero becomes "The Living Swarm": five scenes told by scrolling, built with CSS scroll-driven animations (`animation-timeline: view()`) and inline SVG. No new dependencies.
+- Scene copy reuses text already on the homepage and the no-JavaScript fallback. The original hero headline, description and both buttons stay in scene 1. The network panel, saved workspaces and the three feature cards below are unchanged.
+- Browsers without scroll-driven animation support, visitors with `prefers-reduced-motion`, and visitors who press **Pause motion** see a static storyboard with every scene visible. **Skip story** scrolls past the story and moves focus to the next heading without changing the route hash.
+- Scenes hidden by the scroll story use `visibility: hidden`, so their links are skipped by keyboard and screen readers. The illustration is decorative (`aria-hidden`) and labeled "Illustration of how WAO works. Not live activity."
+- On short screens (for example 360×640) the decorative illustration is hidden so the scene text and buttons stay visible.
+- `tests/human-guided-wording.test.mjs` now checks the homepage label in `team/living-swarm.tsx`, where the hero moved.
+- New browser regressions: `tests/living-swarm-browser.test.mjs`.
+
 ## Unreleased — Describe WAO as a human-guided AI swarm
 
 **Merging this change deploys nothing.** No schema migrations.
