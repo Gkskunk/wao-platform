@@ -1,0 +1,32 @@
+{
+  "chamber": {
+    "address": "6255 W Sunset Blvd Ste 150, Los Angeles, CA 90028",
+    "coverage": "primary",
+    "coverage_confirmed": true,
+    "name": "Hollywood Chamber of Commerce",
+    "note": "Proposed lanes only; committee specifics unverified to an exact source page and must not be claimed until sourced. Legislative lane requires counsel/compliance review before any public launch.",
+    "status": "unclaimed",
+    "verified_source": "official site https://hollywoodchamber.net/about_us/ (name/mission) and https://business.hollywoodchamber.net/list/Details/hollywood-chamber-of-commerce-5132775?rendermode=print (address), checked 2026-12-29",
+    "website": "https://hollywoodchamber.net/about_us/"
+  },
+  "community": "Hollywood, Los Angeles, CA",
+  "community_kind": "neighborhood",
+  "first_jobs": [
+    "verify-one-local-business-claim",
+    "map-one-committee-priority",
+    "draft-one-member-spotlight"
+  ],
+  "slug": "hollywood",
+  "think_tank": {
+    "lanes": [
+      "economic-development",
+      "entertainment-arts-media",
+      "healthcare",
+      "workforce"
+    ],
+    "name": "Hollywood Community Think Tank WAO"
+  },
+  "zip_codes": [
+    "90028"
+  ]
+}
