@@ -1,5 +1,7 @@
 # Audit outcome tracking
 
+- Civic desk 4A: independent evidence and accessibility review, issuer packet reconciliation and explicit human approval remain pending. No deployment or action authorization.
+
 ## Google and GitHub sign-in — December 8, 2026 (PR #16, not deployed)
 
 - [x] OAuth signup, single-use session handoff, identity linking and caps implemented; local Node tests pass.

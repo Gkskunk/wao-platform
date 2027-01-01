@@ -4,6 +4,7 @@ import { join, resolve, dirname, extname, sep } from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { DISCLAIMER, validateProfile, WAO_STATUS } from './build.mjs';
+import { deskFor } from './desk/build.mjs';
 
 const dir = resolve(process.argv[2] || 'build'), root = join(dir,'public');
 const json = path => JSON.parse(readFileSync(path,'utf8'));
@@ -29,7 +30,11 @@ for (const page of pages) {
   assert(!/<(?:form|script|iframe)\b|mailto:|tel:|[\w.-]+@[\w.-]+\.[a-z]+/i.test(html),key);
   for (const [,href] of html.matchAll(/href="([^"]+)"/g)) {
     if (/^(https:\/\/|#)/.test(href)) continue;
-    const dest = resolve(root,key,href);
+    if (href.includes('?')) {
+      assert(deskFor(profile));
+      assert.equal(href,'../../desk/index.html?place='+deskFor(profile));
+    }
+    const dest = resolve(root,key,href.split('?')[0]);
     assert(dest.startsWith(root+sep) && existsSync(dest),key+' '+href);
     links++;
   }
@@ -86,6 +91,11 @@ try {
     await page.getByRole('link',{name:'City of Los Angeles',exact:true}).click();
     await page.getByRole('heading',{level:1,name:'City of Los Angeles',exact:true}).waitFor();
     await audit();
+    if (enabled) {
+      await page.getByText('Open civic desk',{exact:false}).press('Enter');
+      await page.locator('#la-231594').waitFor();
+      await audit();
+    }
     assert.deepEqual(errors,[]);
     console.log({width,javaScript:enabled,errors});
     await page.close();

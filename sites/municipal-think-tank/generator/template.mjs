@@ -45,7 +45,7 @@ function linkList(heading, items, root, note = '') {
   return `<h3>${esc(heading)}</h3>${note ? `<p class="note">${esc(note)}</p>` : ''}${items.length > 12 ? `<details><summary>Show all ${items.length}</summary>${html}</details>` : html}`;
 }
 
-export function renderOrg({ profile: p, wao, related }) {
+export function renderOrg({ profile: p, wao, related }, desk = '') {
   const root = '../../', state = STATE_NAMES[p.state] || p.state;
   const site = p.official_site.url
     ? `${link(p.official_site.url)}<br><span class="note">${p.website_status === 'registry' ? 'Listed in the .gov registry, checked' : 'Read'} ${esc(p.official_site.read_on)}</span>`
@@ -64,7 +64,7 @@ export function renderOrg({ profile: p, wao, related }) {
   const body = `<p class="crumb"><a href="${root}directory/index.html">Directory</a> / <a href="../index.html">${esc(state)}</a></p>
 <h1>${esc(p.name)}</h1>
 <p class="lede">Independent WAO candidate. No participation, authority or endorsement is implied.</p>
-<section class="evidence"><h2>Evidence coverage</h2>
+${desk ? `<p><a href="../../desk/index.html?place=${esc(desk)}">Open civic desk: procurement, calendar and policy</a></p>` : ''}<section class="evidence"><h2>Evidence coverage</h2>
 <p>${p.kind === 'chamber' ? 'IRS filing record only. Current activity and service area are unconfirmed.' : 'Geography from the December 2026 directory. A Census code does not establish an active government.'}</p>
 <p><strong>${pages.length} of 10</strong> public topics linked. ${({registry:'Domain matched by state only. Ownership and page content need review.',verified:'Website reviewed separately. This does not verify the entire profile.',shared:'Shared domain withheld pending review.',lead:'Unconfirmed address withheld from links.',none:'No website evidence in this snapshot.'})[p.website_status]}</p>
 <a href="#sources">Review sources and dates</a></section>

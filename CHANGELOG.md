@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: Civic desk 4A
+
+Four California profiles now link to an offline evidence desk with source holds, research tasks, anonymous Pathways examples and simulated role receipts. See sites/municipal-think-tank/CIVIC-DESK.md for checks and limitations.
+
 ## Unreleased: Draft pages for US municipalities and chambers
 
 **Merging this change deploys nothing.** Every page is a draft proposal and says it is not endorsed.

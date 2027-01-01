@@ -10,6 +10,7 @@ import { parseCsv } from './csv.mjs';
 import { buildAll } from './build.mjs';
 import { selectChamber } from './chambers.mjs';
 import { renderOrg, renderState, renderDirectory } from './template.mjs';
+import { deskFiles, deskFor } from './desk/build.mjs';
 
 const site = fileURLToPath(new URL('..', import.meta.url));
 export const INPUTS = ['counties.csv', 'places.csv', 'population_2020.csv', 'dotgov_domains.csv', 'chambers_irs.csv', 'chambers_verified.json'];
@@ -85,11 +86,14 @@ export function writeSite(built, out, hashes, date, only = null) {
 
   const records = only ? built.records.filter(r => r.profile.state === only) : built.records;
   const byState = Map.groupBy(records, r => r.profile.state);
+  if (records.some(r => deskFor(r.profile))) {
+    for (const [name, body] of Object.entries(deskFiles())) put('public/desk/' + name, body);
+  }
   for (const r of records) {
     const s = r.profile.state.toLowerCase(), slug = r.profile.slug;
     put(`content/orgs/${s}/${slug}.json`, json(r.profile));
     put(`content/waos/${s}/${slug}.json`, json(r.wao));
-    put(`public/${s}/${slug}/index.html`, renderOrg(r));
+    put(`public/${s}/${slug}/index.html`, renderOrg(r, deskFor(r.profile)));
   }
   for (const [state, rs] of byState) {
     put(`public/${state.toLowerCase()}/index.html`, renderState(state, rs, built.skipped.filter(s => s.state === state)));
