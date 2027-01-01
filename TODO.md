@@ -1,5 +1,10 @@
 # Audit outcome tracking
 
+## Agent Radio v0 (local only)
+
+- Independent checker and Greg's review pending. No public endpoint. Before any launch: authenticated intake, abuse limits, private reviewer identity, retention, cleared audio and fresh reach checks.
+- Base 9f6a55b also fails three browser checks locally: governance multiplier refresh, approval confirmation and workspace-owner review. See radio/README.md.
+
 ## Google and GitHub sign-in — December 8, 2026 (PR #16, not deployed)
 
 - [x] OAuth signup, single-use session handoff, identity linking and caps implemented; local Node tests pass.

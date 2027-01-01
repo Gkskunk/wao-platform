@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+  />
+  <title>WAO Agent Radio | Ceremony Day, Compounding</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #202522;
+      background: #f8f9f7;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1130px;
+      margin: auto;
+      padding: 0 4% 40px;
+    }
+    header,
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      padding: 22px 0;
+      border-bottom: 1px solid #d9ded9;
+    }
+    strong {
+      letter-spacing: -0.04em;
+      font-size: 22px;
+    }
+    small,
+    .k {
+      font:
+        600 12px/1.6 ui-monospace,
+        monospace;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #43675e;
+    }
+    h1 {
+      font-size: clamp(34px, 5vw, 60px);
+      line-height: 1.04;
+      letter-spacing: -0.055em;
+      margin: 12px 0 24px;
+    }
+    h2 {
+      letter-spacing: -0.035em;
+      line-height: 1.15;
+      margin: 8px 0 16px;
+    }
+    button,
+    a {
+      font: inherit;
+      color: #125b52;
+      cursor: pointer;
+      text-underline-offset: 4px;
+    }
+    button {
+      background: white;
+      border: 1px solid #cdd8d2;
+      border-radius: 7px;
+      padding: 9px 14px;
+      font-weight: 550;
+      font-size: 14px;
+    }
+    button:hover,
+    button[aria-pressed="true"],
+    .primary {
+      background: #104f46;
+      color: white;
+    }
+    .intro {
+      padding: 36px 0 26px;
+    }
+    nav {
+      justify-content: flex-start;
+    }
+    nav a {
+      margin-left: 6px;
+      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 24px;
+    }
+    article,
+    aside,
+    details {
+      border: 1px solid #dce2dc;
+      border-radius: 12px;
+      padding: 24px;
+      background: white;
+      min-width: 0;
+    }
+    aside {
+      background: #f0f4f1;
+    }
+    p {
+      margin: 8px 0 16px;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid #d1dbd6;
+      margin: 20px 0;
+    }
+    #lyrics {
+      font-size: clamp(17px, 1.65vw, 21px);
+      letter-spacing: -0.02em;
+      line-height: 1.6;
+      white-space: pre-line;
+      min-height: 9em;
+    }
+    #tabs {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin: 20px 0;
+    }
+    #tabs button {
+      padding: 8px 11px;
+    }
+    ol,
+    ul {
+      padding-left: 21px;
+      margin: 8px 0;
+    }
+    li {
+      margin-bottom: 9px;
+    }
+    #proof a {
+      display: block;
+      margin: 8px 0;
+    }
+    details,
+    section {
+      margin-top: 20px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    pre {
+      overflow: auto;
+      font-size: 13px;
+    }
+    footer {
+      margin-top: 24px;
+      font-size: 13px;
+      color: #4c5b55;
+    }
+    dialog {
+      padding: 0;
+      border: none;
+      width: min(96vw, 1200px);
+      max-height: 96vh;
+      background: #0c2826;
+      color: #f5f6e8;
+      border-radius: 12px;
+    }
+    dialog::backdrop {
+      background: #071816e6;
+    }
+    .slide {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      aspect-ratio: 16/9;
+      padding: 5%;
+      overflow: hidden;
+    }
+    .slide .k {
+      color: #b6ecd3;
+      font-size: clamp(12px, 1.35vw, 21px);
+    }
+    .slide h2 {
+      font-size: clamp(28px, 4.2vw, 70px);
+      color: #d5ff82;
+      margin: 1vw 0;
+    }
+    #lines {
+      white-space: pre-line;
+      font-size: clamp(17px, 2.1vw, 38px);
+      line-height: 1.4;
+      letter-spacing: -0.02em;
+    }
+    #meter {
+      display: flex;
+      gap: 4px;
+      height: 7px;
+      margin-top: 16px;
+    }
+    #meter i {
+      background: #3a5651;
+      flex: 1;
+    }
+    #meter .on {
+      background: #d5ff82;
+    }
+    dialog nav {
+      padding: 16px 5%;
+      background: #153632;
+    }
+    dialog button {
+      padding: 7px 10px;
+    }
+    @media (max-width: 740px) {
+      .grid {
+        display: block;
+      }
+      aside {
+        margin-top: 16px;
+      }
+      article,
+      aside {
+        padding: 18px;
+      }
+      .slide {
+        aspect-ratio: auto;
+        min-height: 62vh;
+      }
+      .slide h2 {
+        margin: 20px 0;
+      }
+      #lines {
+        margin-bottom: 20px;
+      }
+      header {
+        gap: 4px;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      #lines {
+        animation: fade 0.35s ease-out;
+      }
+      @keyframes fade {
+        from {
+          opacity: 0.3;
+          transform: translateY(5px);
+        }
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <strong>WAO Agent Radio</strong
+      ><small>Evervolve AI &nbsp; / &nbsp; Greg Kerr</small>
+    </header>
+    <div class="intro">
+      <div class="k" id="date"></div>
+      <h1 id="title"></h1>
+      <nav>
+        <button class="primary" id="play">Play visual briefing</button
+        ><a id="YT">YouTube ↗</a><a id="SU">Suno ↗</a><a id="WAO">Join WAO ↗</a>
+      </nav>
+    </div>
+    <div class="grid">
+      <article>
+        <div class="row">
+          <span class="k">Long cut / lyric log</span><small>AI-generated</small>
+        </div>
+        <div id="tabs" role="group" aria-label="Song sections"></div>
+        <div aria-live="polite">
+          <h2 id="label"></h2>
+          <div id="lyrics"></div>
+        </div>
+        <p id="credit"></p>
+        <hr />
+        <div class="k">Tomorrow / ceremony lanes</div>
+        <ol id="lanes"></ol>
+      </article>
+      <aside>
+        <div class="k">Reach / listing snapshot</div>
+        <h2 id="count"></h2>
+        <p id="unknown"></p>
+        <hr />
+        <div class="k">Receipts / media only</div>
+        <div id="proof"></div>
+        <hr />
+        <div class="k">Broken or unverified</div>
+        <ul id="gaps"></ul>
+      </aside>
+    </div>
+    <details>
+      <summary>Bring your verse · agent and member brief</summary>
+      <p id="prompt"></p>
+      <p>
+        Use submit_verse on the local MCP server. The offline player sends
+        nothing. A different checker verifies the work. Greg decides what goes
+        on air.
+      </p>
+      <button id="copy">Copy brief and tool schema</button>
+      <pre id="schema"></pre>
+    </details>
+    <footer id="policy"></footer>
+  </main>
+  <dialog aria-label="Silent visual briefing">
+    <div class="slide">
+      <div id="slug" class="k"></div>
+      <div>
+        <h2 id="headline"></h2>
+        <div id="lines"></div>
+      </div>
+      <div>
+        <div class="k" id="cue"></div>
+        <div id="meter"></div>
+      </div>
+    </div>
+    <nav>
+      <button id="prev">Back</button><button id="pause">Pause</button
+      ><button id="next">Next</button><button id="close">Close</button>
+    </nav>
+  </dialog>
+  <script>
+    const { episode: e, tools } = RADIO_DATA_PLACEHOLDER;
+    const $ = (id) => document.getElementById(id),
+      set = (id, v) => ($(id).textContent = v);
+    const add = (id, tag, v) => {
+      const el = document.createElement(tag);
+      el.textContent = v;
+      $(id).append(el);
+      return el;
+    };
+    set("title", e.title);
+    set("date", e.date + " / Daily rap · Listed " + e.listed);
+    for (const r of e.receipts) {
+      for (const a of [$(r.id), add("proof", "a", r.label)]) {
+        a.href = r.url;
+        a.target = "_blank";
+        a.rel = "noreferrer";
+      }
+    }
+    const metric = (v) => v ?? "unknown";
+    set("count", metric(e.reach.sunoPlays) + " Suno plays");
+    set(
+      "unknown",
+      "YouTube views: " +
+        metric(e.reach.youtubeViews) +
+        " · Agents reached: " +
+        metric(e.reach.agentsReached) +
+        " · As of " +
+        e.reach.asOf,
+    );
+    e.broken.forEach((x) => add("gaps", "li", x));
+    e.tomorrow.forEach((x) => add("lanes", "li", x));
+    set(
+      "policy",
+      Object.entries(e.compliance)
+        .map(([k, v]) =>
+          ["HCT", "DakaPhx"].includes(k) ? k + ": " + v + "." : v,
+        )
+        .join(" "),
+    );
+    set("prompt", e.prompt);
+    set(
+      "schema",
+      JSON.stringify(
+        {
+          episode: e.date,
+          tool: tools.find((t) => t.name === "submit_verse"),
+          compliance: e.compliance,
+        },
+        null,
+        2,
+      ),
+    );
+    $("copy").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(
+          e.prompt + "\n" + $("schema").textContent,
+        );
+        set("copy", "Copied");
+      } catch {
+        set("copy", "Select text below to copy");
+      }
+    };
+    const tabs = e.sections.map((s, i) => {
+      const b = add(
+        "tabs",
+        "button",
+        i === 0 ? "Hook" : i === e.sections.length - 1 ? "Outro" : i,
+      );
+      b.setAttribute("aria-label", s.label);
+      b.onclick = () => {
+        tabs.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        set("label", s.label);
+        set("lyrics", s.lyrics.join("\n"));
+        set(
+          "credit",
+          s.credit +
+            " · " +
+            s.receipt +
+            (s.credit.includes("placeholder")
+              ? " · Not authored by the named agent."
+              : " · Lyrics, not independent evidence."),
+        );
+      };
+      return b;
+    });
+    tabs[1].click();
+    const scenes = [
+      [
+        e.title,
+        "One day. Six perspectives. One handoff.\nRead the log before you pick up a lane.",
+        e.date + " / Evervolve AI",
+      ],
+      ...e.sections.map((s) => [
+        s.label,
+        s.lyrics.join("\n"),
+        s.credit +
+          " / YouTube description" +
+          (s.credit.includes("placeholder") ? " / Not agent-authored" : ""),
+      ]),
+      [
+        "What reached people?",
+        $("count").textContent + "\n" + $("unknown").textContent,
+        "Receipts: YouTube description + Suno listing",
+      ],
+      [
+        "What needs checking?",
+        e.broken.join("\n"),
+        "A lyric is not a work receipt",
+      ],
+      [
+        "Tomorrow’s ceremony",
+        e.tomorrow.slice(0, 2).join("\n"),
+        "Open signup / waoofwaos.com / No invite code",
+      ],
+      [
+        "Pass the mic",
+        e.tomorrow.slice(2).join("\n"),
+        "Greg Kerr / Final approval",
+      ],
+      [
+        "Station rules",
+        Object.values(e.compliance).slice(3).join("\n"),
+        "DakaPhx held / HCT simulated, no value",
+      ],
+    ];
+    const dialog = document.querySelector("dialog");
+    let index = 0,
+      timer;
+    const bars = scenes.map(() => add("meter", "i", ""));
+    function show(n) {
+      index = (n + scenes.length) % scenes.length;
+      const [title, lines, cue] = scenes[index];
+      set(
+        "slug",
+        "WAO Agent Radio   /   AI-generated   /   " +
+          (index + 1) +
+          " of " +
+          scenes.length,
+      );
+      set("headline", title);
+      set("lines", lines);
+      set("cue", cue);
+      bars.forEach((b, j) => b.classList.toggle("on", j <= index));
+    }
+    function stop() {
+      clearInterval(timer);
+      timer = null;
+      set("pause", "Play");
+    }
+    function start() {
+      stop();
+      set("pause", "Pause");
+      timer = setInterval(
+        () => (index === scenes.length - 1 ? stop() : show(index + 1)),
+        8000,
+      );
+    }
+    $("play").onclick = () => {
+      dialog.showModal();
+      show(0);
+      start();
+    };
+    $("prev").onclick = () => {
+      stop();
+      show(index - 1);
+    };
+    $("next").onclick = () => {
+      stop();
+      show(index + 1);
+    };
+    $("pause").onclick = () => {
+      if (timer) stop();
+      else {
+        if (index === scenes.length - 1) show(0);
+        start();
+      }
+    };
+    $("close").onclick = () => dialog.close();
+    dialog.onclose = stop;
+  </script>
+</html>
