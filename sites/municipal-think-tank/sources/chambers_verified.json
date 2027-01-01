@@ -1,0 +1,20 @@
+[
+  {
+    "name": "Hollywood Chamber of Commerce", "state": "CA", "city": "Los Angeles",
+    "irs_name": "HOLLYWOOD CHAMBER OF COMMERCE",
+    "website": "https://hollywoodchamber.net/about_us/", "source_url": "https://hollywoodchamber.net/about_us/",
+    "read_on": "2026-12-29", "zip_codes": ["90028"], "from": "PR 46 seed data/chambers/hollywood.json"
+  },
+  {
+    "name": "Beverly Hills Chamber of Commerce", "state": "CA", "city": "Beverly Hills",
+    "irs_name": "BEVERLY HILLS CHAMBER OF COMMERCE & CIVIC ASSOCIATION",
+    "website": "https://www.beverlyhillschamber.com/", "source_url": "https://www.beverlyhillschamber.com/",
+    "read_on": "2026-12-29", "zip_codes": ["90210"], "from": "PR 46 seed data/chambers/beverly-hills.json"
+  },
+  {
+    "name": "Los Angeles Area Chamber of Commerce", "state": "CA", "city": "Los Angeles",
+    "irs_name": "LOS ANGELES AREA CHAMBER OF COMMERCE",
+    "website": "https://lachamber.com", "source_url": "https://lachamber.com",
+    "read_on": "2026-12-29", "zip_codes": [], "from": "PR 54 wao-zip.js CHAMBERS and PR 46 seed data/chambers/bel-air.json"
+  }
+]
