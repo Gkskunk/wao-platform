@@ -202,6 +202,25 @@
       "forecast": true
     },
     {
+      "id": "burbank-winter",
+      "place": "burbank",
+      "kind": "Policy",
+      "title": "Winter shelter options · Council discussion",
+      "day": "2027-01-12",
+      "time": null,
+      "zone": "unconfirmed",
+      "checked": "2027-01-01",
+      "source": "https://www.burbankca.gov/web/city-clerks-office/agenda-forecast",
+      "fact": "Report 5 forecasts discussion of winter shelter options. It does not establish an operating site.",
+      "qualification": "Hold for the final agenda and minutes.",
+      "constraint": "Separate from consent item 7. No shelter appropriation or availability established.",
+      "unknown": "Operating dates, costs and any adopted direction.",
+      "question": "What would trigger overnight operations, and what evidence would show coverage gaps?",
+      "task": "Compare operating criteria and staffing in the staff report against the final minutes.",
+      "eligibility": "unknown",
+      "forecast": true
+    },
+    {
       "id": "burbank-housing",
       "place": "burbank",
       "kind": "Calendar",

@@ -1,5 +1,7 @@
 # Audit outcome tracking
 
+- 4C: independent checker to reproduce the crosswalk, receipt negatives, source limits and keyboard/mobile review. Human sign-off pending. Keep all candidates unclaimed.
+
 - Civic desk 4A: independent evidence and accessibility review, issuer packet reconciliation and explicit human approval remain pending. No deployment or action authorization.
 
 ## Google and GitHub sign-in — December 8, 2026 (PR #16, not deployed)

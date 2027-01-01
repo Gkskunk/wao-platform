@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: Civic integration 4C
+
+Offline candidate crosswalk, four local synthetic review paths and a private policy wizard with evidence-linked storyboards. See sites/municipal-think-tank/CIVIC-INTEROP.md. No claim activation.
+
 ## Unreleased: Civic desk 4A
 
 Four California profiles now link to an offline evidence desk with source holds, research tasks, anonymous Pathways examples and simulated role receipts. See sites/municipal-think-tank/CIVIC-DESK.md for checks and limitations.

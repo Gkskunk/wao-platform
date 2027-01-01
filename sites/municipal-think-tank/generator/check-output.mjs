@@ -26,6 +26,7 @@ for (const page of pages) {
   assert.equal(proposal.status,WAO_STATUS);
   assert.equal(proposal.organization.name,profile.name);
   const html = readFileSync(join(root,page),'utf8');
+  assert(html.includes('Unclaimed · activation disabled.'), key);
   assert(html.includes(DISCLAIMER) && html.includes('noindex') && html.includes('Evidence coverage'));
   assert(!/<(?:form|script|iframe)\b|mailto:|tel:|[\w.-]+@[\w.-]+\.[a-z]+/i.test(html),key);
   for (const [,href] of html.matchAll(/href="([^"]+)"/g)) {
