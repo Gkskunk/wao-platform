@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: Draft pages for US municipalities and chambers
+
+**Merging this change deploys nothing.** Every page is a draft proposal and says it is not endorsed.
+
+- `sites/municipal-think-tank/generator/` builds a profile, a draft WAO definition and a static page for 27,273 organizations from public data, with state pages and ZIP search. Output is rebuilt locally, not committed; `samples/` holds six pages for review.
+- Population uses 2020 Census counts because the website CSVs' `population_2020` column does not.
+- Regressions in `tests/municipal-sites.test.mjs`.
+
 ## Unreleased — Checker gate lowered: contributor tier 25 → 10 reputation
 
 **Merging this change deploys nothing.** Greg approved lowering the gate Dec 28, 2026; deploy is a separate gated step.
