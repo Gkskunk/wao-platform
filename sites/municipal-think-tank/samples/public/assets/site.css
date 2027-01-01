@@ -1,6 +1,11 @@
 :root{color-scheme:light dark;--bg:#fff;--ink:#13232b;--mute:#4d6169;--teal:#0e4d64;--acc:#a8321b;--line:#cfdde2;--card:#f4f8f9}
 @media(prefers-color-scheme:dark){:root{--bg:#0c1b22;--ink:#e8f0f2;--mute:#a9bcc2;--teal:#0f3f52;--acc:#ff9a81;--line:#24414d;--card:#102730}}
 *{box-sizing:border-box;min-width:0}
+.evidence,#zip-form{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--teal);padding:clamp(16px,3vw,30px);margin:20px 0}
+#zip-form input{flex:1;width:100%}#hint{margin:10px 0 0}
+.cols li a,#zip-result li a{display:inline-block;padding-block:6px}
+#sources:target{outline:2px solid var(--acc);outline-offset:6px}
+@media(max-width:400px){.row{flex-direction:column}.row input{flex:auto!important}}
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
 a{color:var(--acc)}
 h1,h2,h3{line-height:1.15;margin:0 0 .5em}h1{font-size:clamp(30px,5vw,46px)}h2{font-size:25px}h3{font-size:18px;margin-top:1.2em}

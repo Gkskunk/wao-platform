@@ -127,7 +127,7 @@
   {
    "name": "CISA .gov registry",
    "url": "https://github.com/cisagov/dotgov-data",
-   "supports": "website lead, not confirmed",
+   "supports": "domain registration only, not ownership by this candidate",
    "read_on": "2027-01-01"
   }
  ]

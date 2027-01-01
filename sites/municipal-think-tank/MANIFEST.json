@@ -6,6 +6,10 @@
  "wao_definitions": 27273,
  "state_pages": 56,
  "directory_pages": 1,
+ "coverage": "Candidates only; ZIP areas are not service boundaries. No affiliation or completeness implied.",
+ "zip_areas_in_reference": 33791,
+ "with_census_population": 22549,
+ "with_key_pages": 0,
  "by_kind": {
   "chamber": 4679,
   "county": 3046,
@@ -14,9 +18,9 @@
   "municipality": 78
  },
  "website_status": {
-  "none": 16886,
+  "none": 19233,
   "registry": 7853,
-  "lead": 2502,
+  "lead": 155,
   "shared": 29,
   "verified": 3
  },
@@ -312,7 +316,7 @@
    "code": "02016",
    "name": "Aleutians West Census Area",
    "state": "AK",
-   "reason": "Census area in the Unorganized Borough; no borough government"
+   "reason": "unorganized borough"
   },
   {
    "code": "02020",
@@ -325,31 +329,31 @@
    "code": "02050",
    "name": "Bethel Census Area",
    "state": "AK",
-   "reason": "Census area in the Unorganized Borough; no borough government"
+   "reason": "unorganized borough"
   },
   {
    "code": "02063",
    "name": "Chugach Census Area",
    "state": "AK",
-   "reason": "Census area in the Unorganized Borough; no borough government"
+   "reason": "unorganized borough"
   },
   {
    "code": "02066",
    "name": "Copper River Census Area",
    "state": "AK",
-   "reason": "Census area in the Unorganized Borough; no borough government"
+   "reason": "unorganized borough"
   },
   {
    "code": "02070",
    "name": "Dillingham Census Area",
    "state": "AK",
-   "reason": "Census area in the Unorganized Borough; no borough government"
+   "reason": "unorganized borough"
   },
   {
    "code": "02105",
    "name": "Hoonah-Angoon Census Area",
    "state": "AK",
-   "reason": "Census area in the Unorganized Borough; no borough government"
+   "reason": "unorganized borough"
   },
   {
    "code": "02110",
@@ -362,19 +366,19 @@
    "code": "02158",
    "name": "Kusilvak Census Area",
    "state": "AK",
-   "reason": "Census area in the Unorganized Borough; no borough government"
+   "reason": "unorganized borough"
   },
   {
    "code": "02180",
    "name": "Nome Census Area",
    "state": "AK",
-   "reason": "Census area in the Unorganized Borough; no borough government"
+   "reason": "unorganized borough"
   },
   {
    "code": "02198",
    "name": "Prince of Wales-Hyder Census Area",
    "state": "AK",
-   "reason": "Census area in the Unorganized Borough; no borough government"
+   "reason": "unorganized borough"
   },
   {
    "code": "02220",
@@ -387,7 +391,7 @@
    "code": "02240",
    "name": "Southeast Fairbanks Census Area",
    "state": "AK",
-   "reason": "Census area in the Unorganized Borough; no borough government"
+   "reason": "unorganized borough"
   },
   {
    "code": "02275",
@@ -400,7 +404,7 @@
    "code": "02290",
    "name": "Yukon-Koyukuk Census Area",
    "state": "AK",
-   "reason": "Census area in the Unorganized Borough; no borough government"
+   "reason": "unorganized borough"
   },
   {
    "code": "06075",
@@ -427,55 +431,55 @@
    "code": "09110",
    "name": "Capitol Planning Region",
    "state": "CT",
-   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+   "reason": "no county government"
   },
   {
    "code": "09120",
    "name": "Greater Bridgeport Planning Region",
    "state": "CT",
-   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+   "reason": "no county government"
   },
   {
    "code": "09130",
    "name": "Lower Connecticut River Valley Planning Region",
    "state": "CT",
-   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+   "reason": "no county government"
   },
   {
    "code": "09140",
    "name": "Naugatuck Valley Planning Region",
    "state": "CT",
-   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+   "reason": "no county government"
   },
   {
    "code": "09150",
    "name": "Northeastern Connecticut Planning Region",
    "state": "CT",
-   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+   "reason": "no county government"
   },
   {
    "code": "09160",
    "name": "Northwest Hills Planning Region",
    "state": "CT",
-   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+   "reason": "no county government"
   },
   {
    "code": "09170",
    "name": "South Central Connecticut Planning Region",
    "state": "CT",
-   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+   "reason": "no county government"
   },
   {
    "code": "09180",
    "name": "Southeastern Connecticut Planning Region",
    "state": "CT",
-   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+   "reason": "no county government"
   },
   {
    "code": "09190",
    "name": "Western Connecticut Planning Region",
    "state": "CT",
-   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+   "reason": "no county government"
   },
   {
    "code": "12031",
@@ -530,7 +534,7 @@
    "code": "15005",
    "name": "Kalawao County",
    "state": "HI",
-   "reason": "Administered by the Hawaii State Department of Health"
+   "reason": "Separately administered area"
   },
   {
    "code": "18097",
@@ -585,49 +589,49 @@
    "code": "25003",
    "name": "Berkshire County",
    "state": "MA",
-   "reason": "County government abolished; functions moved to state"
+   "reason": "abolished"
   },
   {
    "code": "25009",
    "name": "Essex County",
    "state": "MA",
-   "reason": "County government abolished; functions moved to state"
+   "reason": "abolished"
   },
   {
    "code": "25011",
    "name": "Franklin County",
    "state": "MA",
-   "reason": "County government abolished; functions moved to state"
+   "reason": "abolished"
   },
   {
    "code": "25013",
    "name": "Hampden County",
    "state": "MA",
-   "reason": "County government abolished; functions moved to state"
+   "reason": "abolished"
   },
   {
    "code": "25015",
    "name": "Hampshire County",
    "state": "MA",
-   "reason": "County government abolished; functions moved to state"
+   "reason": "abolished"
   },
   {
    "code": "25017",
    "name": "Middlesex County",
    "state": "MA",
-   "reason": "County government abolished; functions moved to state"
+   "reason": "abolished"
   },
   {
    "code": "25025",
    "name": "Suffolk County",
    "state": "MA",
-   "reason": "County government abolished; functions moved to state and City of Boston"
+   "reason": "abolished"
   },
   {
    "code": "25027",
    "name": "Worcester County",
    "state": "MA",
-   "reason": "County government abolished; functions moved to state"
+   "reason": "abolished"
   },
   {
    "code": "29510",
@@ -661,31 +665,31 @@
    "code": "36005",
    "name": "Bronx County",
    "state": "NY",
-   "reason": "Borough of New York City; county functions run by the City of New York"
+   "reason": "borough of new york city"
   },
   {
    "code": "36047",
    "name": "Kings County",
    "state": "NY",
-   "reason": "Borough of New York City; county functions run by the City of New York"
+   "reason": "borough of new york city"
   },
   {
    "code": "36061",
    "name": "New York County",
    "state": "NY",
-   "reason": "Borough of New York City; county functions run by the City of New York"
+   "reason": "borough of new york city"
   },
   {
    "code": "36081",
    "name": "Queens County",
    "state": "NY",
-   "reason": "Borough of New York City; county functions run by the City of New York"
+   "reason": "borough of new york city"
   },
   {
    "code": "36085",
    "name": "Richmond County",
    "state": "NY",
-   "reason": "Borough of New York City; county functions run by the City of New York"
+   "reason": "borough of new york city"
   },
   {
    "code": "42101",
@@ -698,31 +702,31 @@
    "code": "44001",
    "name": "Bristol County",
    "state": "RI",
-   "reason": "No county government; services run by state and towns"
+   "reason": "no county government"
   },
   {
    "code": "44003",
    "name": "Kent County",
    "state": "RI",
-   "reason": "No county government; services run by state and towns"
+   "reason": "no county government"
   },
   {
    "code": "44005",
    "name": "Newport County",
    "state": "RI",
-   "reason": "No county government; services run by state and towns"
+   "reason": "no county government"
   },
   {
    "code": "44007",
    "name": "Providence County",
    "state": "RI",
-   "reason": "No county government; services run by state and towns"
+   "reason": "no county government"
   },
   {
    "code": "44009",
    "name": "Washington County",
    "state": "RI",
-   "reason": "No county government; services run by state and towns"
+   "reason": "no county government"
   },
   {
    "code": "47037",
@@ -1020,67 +1024,74 @@
  ],
  "held_domains": [
   {
-   "domain": "waukesha-wi.gov",
+   "domain": "lakeviewalabama.gov",
    "organizations": [
-    "City of Waukesha, WI (5584250)",
-    "Village of Waukesha, WI (5584275)"
+    "Town of Lakeview, AL (0140888)",
+    "Town of Lake View, AL (0140928)"
    ]
   },
   {
-   "domain": "superiorwi.gov",
+   "domain": "cityoflakeviewar.gov",
    "organizations": [
-    "City of Superior, WI (5578650)",
-    "Village of Superior, WI (5578660)"
-   ]
-  },
-  {
-   "domain": "centervilleohio.gov",
-   "organizations": [
-    "City of Centerville, OH (3913190)",
-    "Village of Centerville, OH (3913169)"
-   ]
-  },
-  {
-   "domain": "villageofpewaukeewi.gov",
-   "organizations": [
-    "City of Pewaukee, WI (5562240)",
-    "Village of Pewaukee, WI (5562250)"
-   ]
-  },
-  {
-   "domain": "oakwoodohio.gov",
-   "organizations": [
-    "City of Oakwood, OH (3957764)",
-    "Village of Oakwood, OH (3957750)",
-    "Village of Oakwood, OH (3957792)"
-   ]
-  },
-  {
-   "domain": "parkcityks.gov",
-   "organizations": [
-    "City of Park City, KS (2054450)",
-    "City of Park, KS (2054400)"
-   ]
-  },
-  {
-   "domain": "franklinpa.gov",
-   "organizations": [
-    "City of Franklin, PA (4227456)",
-    "Borough of Franklin, PA (4227360)"
+    "City of Lakeview, AR (0538050)",
+    "City of Lake View, AR (0538110)"
    ]
   },
   {
    "domain": "wilmington-il.gov",
    "organizations": [
-    "City of Wilmington, IL (1782101)",
-    "Village of Wilmington, IL (1782088)"
+    "Village of Wilmington, IL (1782088)",
+    "City of Wilmington, IL (1782101)"
    ]
   },
   {
-   "domain": "lakeviewalabama.gov",
+   "domain": "newwindsoril.gov",
    "organizations": [
-    "Town of Lake View, AL (0140928)",
-    "Town of Lakeview, AL (0140888)"
+    "Village of Windsor, IL (1782309)",
+    "City of Windsor, IL (1782322)"
+   ]
+  },
+  {
+   "domain": "cityofrockwellcity.gov",
+   "organizations": [
+    "City of Rockwell, IA (1968250)",
+    "City of Rockwell City, IA (1968295)"
+   ]
+  },
+  {
+   "domain": "parkcityks.gov",
+   "organizations": [
+    "City of Park, KS (2054400)",
+    "City of Park City, KS (2054450)"
+   ]
+  },
+  {
+   "domain": "claycityky.gov",
+   "organizations": [
+    "City of Clay, KY (2115202)",
+    "City of Clay City, KY (2115238)"
+   ]
+  },
+  {
+   "domain": "centervilleohio.gov",
+   "organizations": [
+    "Village of Centerville, OH (3913169)",
+    "City of Centerville, OH (3913190)"
+   ]
+  },
+  {
+   "domain": "oakwoodohio.gov",
+   "organizations": [
+    "Village of Oakwood, OH (3957750)",
+    "City of Oakwood, OH (3957764)",
+    "Village of Oakwood, OH (3957792)"
+   ]
+  },
+  {
+   "domain": "franklinpa.gov",
+   "organizations": [
+    "Borough of Franklin, PA (4227360)",
+    "City of Franklin, PA (4227456)"
    ]
   },
   {
@@ -1091,41 +1102,34 @@
    ]
   },
   {
-   "domain": "cityofrockwellcity.gov",
+   "domain": "villageofpewaukeewi.gov",
    "organizations": [
-    "City of Rockwell City, IA (1968295)",
-    "City of Rockwell, IA (1968250)"
+    "City of Pewaukee, WI (5562240)",
+    "Village of Pewaukee, WI (5562250)"
    ]
   },
   {
-   "domain": "claycityky.gov",
+   "domain": "superiorwi.gov",
    "organizations": [
-    "City of Clay City, KY (2115238)",
-    "City of Clay, KY (2115202)"
+    "City of Superior, WI (5578650)",
+    "Village of Superior, WI (5578660)"
    ]
   },
   {
-   "domain": "newwindsoril.gov",
+   "domain": "waukesha-wi.gov",
    "organizations": [
-    "City of Windsor, IL (1782322)",
-    "Village of Windsor, IL (1782309)"
-   ]
-  },
-  {
-   "domain": "cityoflakeviewar.gov",
-   "organizations": [
-    "City of Lakeview, AR (0538050)",
-    "City of Lake View, AR (0538110)"
+    "City of Waukesha, WI (5584250)",
+    "Village of Waukesha, WI (5584275)"
    ]
   }
  ],
  "input_sha256": {
-  "us_counties_websites.csv": "7ce3c7a316555f239ea2d53904f0c1e650ab9b3aa859b318c5f18e9666df9796",
-  "us_incorporated_places_websites.csv": "f09480460de752ed094b0451ba3240c336a6e1786bd36fb32b77e07d0bce9346",
+  "counties.csv": "d73a189d145b13b3463f1a33e020f3cde57941227b094743a3f25685adcf81bc",
+  "places.csv": "c0ddd0ff91f5b42fdfa584f0f9847ed2011545679c6349c7f917c77cd72719c6",
   "population_2020.csv": "c00716055cea00fb8b70be591c3cb29313b42aad0bd58e3b4be6fb37f7750e4f",
   "dotgov_domains.csv": "63379f627f0e4d342f795183118ebdf233ba8b5a44177ccc485e644ad80d5cc9",
   "chambers_irs.csv": "c4bb305a7a179ddc4afc57b020acf23a56ac22101abdf198303124262c6c5d4e",
   "chambers_verified.json": "04c96a3f987414d2f19d3ca0771db5813ffc36fb94c7b3758a0a9a09608c8a90"
  },
- "output_sha256": "cea1094804544bafff1bb3688d1dadb3773a13cadd2e3419ee44b080b1d19afc"
+ "output_sha256": "37a11c8c1e9fecabf3fd8fd1f2599d4dd45874787d1b46af694a7270bdc980eb"
 }

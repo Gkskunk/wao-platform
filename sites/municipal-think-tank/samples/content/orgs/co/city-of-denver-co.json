@@ -8,7 +8,7 @@
  "state": "CO",
  "census_code": "0820000",
  "population_2020": 715522,
- "governance": "County equivalent with consolidated or nonfunctioning county government",
+ "governance": "consolidated or nonfunctioning",
  "official_site": {
   "url": "https://denverco.gov",
   "source_url": "https://github.com/cisagov/dotgov-data",
@@ -124,7 +124,7 @@
   {
    "name": "CISA .gov registry",
    "url": "https://github.com/cisagov/dotgov-data",
-   "supports": "official website",
+   "supports": "domain registration only, not ownership by this candidate",
    "read_on": "2027-01-01"
   }
  ]

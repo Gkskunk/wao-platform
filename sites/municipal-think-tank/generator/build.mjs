@@ -11,7 +11,6 @@ export const PAGE_TYPES = ['agendas_minutes', 'meeting_calendar', 'budget', 'pro
 
 const SRC = {
   registry: { name: 'CISA .gov registry', url: 'https://github.com/cisagov/dotgov-data' },
-  gsa: { name: 'GSA government URL list', url: 'https://github.com/GSA/govt-urls' },
   irs: { name: 'IRS Exempt Organizations Business Master File Extract', url: 'https://www.irs.gov/charities-non-profits/exempt-organizations-business-master-file-extract-eo-bmf' }
 };
 const census = (layer, geoid) => ({
@@ -29,7 +28,7 @@ const words = s => slugify(s).replace(/^(st|saint)-/, 'saint-');
 
 function website(row, registry) {
   if (!row.website) return { status: 'none', url: '', source: null };
-  const source = /^GSA/.test(row.source) ? SRC.gsa : SRC.registry;
+  const source = SRC.registry;
   const listed = registry.get(domainOf(row.website));
   return { status: row.confidence === 'high' && listed && listed.state === row.state ? 'registry' : 'lead', url: row.website, source };
 }
@@ -48,6 +47,20 @@ function disambiguate(orgs) {
 
 /** Joins the source files into one organization list, plus the rows that get no page and why. */
 export function joinSources({ counties, places, population, registry, chambers, verified = [] }) {
+  const unique = (rows, key, label) => {
+    const ids = new Set();
+    for (const row of rows) {
+      const id = key(row);
+      if (!id || ids.has(id)) throw Error('Missing or duplicate ' + label);
+      ids.add(id);
+    }
+  };
+  unique(counties, r => r.fips, 'county FIPS');
+  unique(places, r => r.geoid, 'place GEOID');
+  unique(population, r => r.kind + ':' + r.geoid, 'Census count');
+  unique(verified, r => r.state + ':' + r.irs_name, 'chamber evidence');
+  unique(chambers, r => [r.state, words(r.name), words(r.city)].join(':'), 'chamber identity');
+  const match = r => r.match_key ?? r.population_2020;
   const pop = new Map(population.map(r => [`${r.kind}:${r.geoid}`, Number(r.population_2020)]));
   const reg = new Map(registry.map(r => [r.domain, r]));
   const orgs = [], skipped = [], aliases = {}, heldDomains = [];
@@ -62,12 +75,12 @@ export function joinSources({ counties, places, population, registry, chambers, 
 
   for (const r of counties) {
     const note = r.governance_note;
-    if (NO_COUNTY.test(note)) { skipped.push({ code: r.fips, name: r.county, state: r.state, reason: note }); continue; }
-    if (r.fips_class === 'H4' && r.population_2020 === '0') { skipped.push({ code: r.fips, name: r.county, state: r.state, reason: 'Zero population in the directory' }); continue; }
+    if (NO_COUNTY.test(note)) { skipped.push({ code: r.fips, name: r.county, state: r.state, reason: note === 'administered by' ? 'Separately administered area' : note }); continue; }
+    if (r.fips_class === 'H4' && match(r) === '0') { skipped.push({ code: r.fips, name: r.county, state: r.state, reason: 'Zero population in the directory' }); continue; }
     if (CONSOLIDATED.test(note)) {
       // One government, two Census records: the city page carries it.
       const same = (byState.get(r.state) || []).filter(o => o.counties.includes(r.county) && (
-        (o.name === r.county && r.fips_class === 'C7') || o.row.population_2020 === r.population_2020 ||
+        (o.name === r.county && r.fips_class === 'C7') || (match(r) && match(o.row) === match(r)) ||
         (r.website && o.row.website && domainOf(o.row.website) === domainOf(r.website))));
       if (same.length === 1) {
         const o = same[0];
@@ -123,7 +136,7 @@ export function buildProfile(o, date) {
   const sources = [];
   if (chamber) sources.push({ ...SRC.irs, supports: 'name as filed, filing city, chamber classification', read_on: date });
   else if (o.population !== '') sources.push({ ...census(o.layer, o.code), supports: '2020 population', read_on: date });
-  if (o.web.source) sources.push({ ...o.web.source, supports: confirmed ? 'official website' : 'website lead, not confirmed', read_on: o.web.read_on || date });
+  if (o.web.source) sources.push({ ...o.web.source, supports: chamber ? 'website reviewed, not membership' : 'domain registration only, not ownership by this candidate', read_on: o.web.read_on || date });
   const facts = [];
   if (o.population !== '') facts.push(`2020 Census population: ${o.population.toLocaleString('en-US')} (US Census Bureau).`);
   if (chamber) facts.push(`Files with the IRS from ${o.city}, ${o.state} as a chamber of commerce (IRS Exempt Organizations file). The filing city is not proof of its service area.`);
@@ -168,7 +181,16 @@ export function buildWao(profile, watches, date) {
   };
 }
 
-const http = u => { try { return ['http:', 'https:'].includes(new URL(u).protocol); } catch { return false; } };
+export const publicUrl = u => {
+  try {
+    const url = new URL(u);
+    return url.protocol === 'https:' && !url.username && !url.password && !url.port &&
+      /^[a-z0-9.-]+\.[a-z]{2,}$/.test(url.hostname) && !/\.(local|internal|localhost)$/.test(url.hostname) &&
+      !url.hash && (!url.search || url.hostname === 'tigerweb.geo.census.gov' &&
+        [...url.searchParams.keys()].every(k => ['where','outFields','returnGeometry','f'].includes(k)));
+  } catch { return false; }
+};
+const http = publicUrl;
 
 /** Returns a list of problems; an empty list means the profile follows PROFILE_SPEC.md. */
 export function validateProfile(p) {
@@ -182,6 +204,8 @@ export function validateProfile(p) {
   need(p.kind === 'chamber' ? !p.census_code : /^(\d{5}|\d{7})$/.test(p.census_code || ''), 'census_code must be a county FIPS or place GEOID, and blank for a chamber');
   need(p.population_2020 === '' || (Number.isInteger(p.population_2020) && p.population_2020 >= 0), 'population_2020 must be a whole number or blank');
   const site = p.official_site || {};
+  need(!p.website_lead || (http(p.website_lead.url) && http(p.website_lead.source_url)), 'invalid website lead');
+  need(Array.isArray(p.sources) && p.sources.every(s => http(s.url) && /^\d{4}-\d\d-\d\d$/.test(s.read_on)), 'invalid source or date');
   need(!site.url || (http(site.url) && http(site.source_url) && site.read_on), 'official_site needs a web address, a source_url and read_on');
   need(Array.isArray(p.key_pages), 'key_pages must be a list');
   for (const k of Array.isArray(p.key_pages) ? p.key_pages : []) {
@@ -196,7 +220,7 @@ export function validateProfile(p) {
 }
 
 /** Builds everything in memory. `curated` holds checked profiles that replace generated ones. */
-export function buildAll(sources, date, curated = []) {
+export function buildAll(sources, date, curated = [], retrieved = date) {
   const joined = joinSources(sources);
   const byCode = new Map(joined.orgs.filter(o => o.code).map(o => [o.code, o]));
   const counties = new Map(joined.orgs.filter(o => o.layer === 82).map(o => [`${o.state}:${o.name}`, o]));
@@ -207,6 +231,12 @@ export function buildAll(sources, date, curated = []) {
     if (problems.length) throw new Error(`Curated profile ${p?.slug || '(no slug)'}: ${problems.join('; ')}`);
     const o = p.census_code ? byCode.get(joined.aliases[p.census_code] || p.census_code) : bySlug.get(`${p.state}/${p.slug}`);
     if (!o) throw new Error(`Curated profile ${p.slug} matches no organization`);
+    if (replace.has(o)) throw Error('Duplicate curated profile');
+    const fresh = buildProfile(o, retrieved);
+    for (const field of Object.keys(p)) {
+      if (['draft','disclaimer','official_site','key_pages','budget','governing_body_meetings'].includes(field)) continue;
+      if (!(field in fresh) || JSON.stringify(p[field]) !== JSON.stringify(fresh[field])) throw Error('Protected profile field: ' + field);
+    }
     replace.set(o, p);
   }
   const link = o => ({ name: o.name, kind: o.kind, state: o.state, slug: o.slug });
@@ -216,8 +246,30 @@ export function buildAll(sources, date, curated = []) {
     if (o.place) local.set(o.place, [...(local.get(o.place) || []), link(o)]);
   }
   const records = joined.orgs.map(o => {
-    const fresh = buildProfile(o, date), over = replace.get(o);
-    const profile = over ? { ...fresh, ...over, draft: true, disclaimer: DISCLAIMER, slug: o.slug, website_status: over.official_site?.url ? 'verified' : fresh.website_status, sources: fresh.sources } : fresh;
+    const fresh = buildProfile(o, retrieved), over = replace.get(o);
+    const profile = over ? structuredClone(fresh) : fresh;
+    if (over) {
+      for (const field of ['budget','governing_body_meetings','key_pages','official_site']) {
+        const model = field === 'key_pages' ? fresh.key_pages[0] : fresh[field];
+        for (const value of [over[field]].flat()) {
+          if (!value || Object.keys(value).some(k => !Object.hasOwn(model, k) || (value[k] !== null && typeof value[k] !== 'string'))) throw Error('Unexpected curated field in ' + field);
+          if (Object.values(value).some(v => /@|\b(?:ATTN|C\/O|P\.?O\.? BOX)\b|\d{3}[-. ]\d{3}[-. ]\d{4}|[<>]/i.test(v))) throw Error('Contact data in ' + field);
+          if (value.source_url && !publicUrl(value.source_url)) throw Error('Invalid evidence URL');
+          if (value.read_on && !/^\d{4}-\d\d-\d\d$/.test(value.read_on)) throw Error('Invalid evidence date');
+        }
+        profile[field] = over[field];
+      }
+      if (fresh.official_site.url && !over.official_site.url) throw Error('Missing existing website evidence');
+      if (over.official_site.url && JSON.stringify(over.official_site) !== JSON.stringify(fresh.official_site)) {
+        profile.website_status = 'verified';
+        profile.website_lead = null;
+        profile.sources.push({ name: 'Website review', url: over.official_site.source_url, read_on: over.official_site.read_on, supports: 'website only' });
+        profile.confidence_notes = 'Website reviewed separately. No endorsement or affiliation is implied.';
+      }
+      if (new Set(profile.key_pages.map(k => k.type)).size !== profile.key_pages.length) throw Error('Duplicate topic');
+      for (const k of profile.key_pages) if (k.url) profile.sources.push({name:'Topic review',url:k.source_url,read_on:k.read_on,supports:k.type});
+      profile.gaps = PAGE_TYPES.filter(t => !profile.key_pages.some(k => k.type === t && k.url));
+    }
     const parents = o.counties.map(c => counties.get(`${o.state}:${c}`)).filter(Boolean).map(link);
     const place = o.place && byCode.get(o.place);
     const watches = place ? [link(place), ...place.counties.map(c => counties.get(`${o.state}:${c}`)).filter(Boolean).map(link)] : [];

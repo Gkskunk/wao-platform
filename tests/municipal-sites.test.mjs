@@ -187,3 +187,39 @@ test('committed samples and manifest match the generator', () => {
   assert.equal(m.organization_pages, all.records.length);
   assert.deepEqual(m.input_sha256, src.hashes);
 });
+
+test('conflicting geographic keys and normalized chamber duplicates stop the build', () => {
+  const f = fixture();
+  for (const key of ['places','counties','population','chambers']) {
+    const copy = { ...f[key][0] };
+    if (key === 'chambers') copy.name = 'Test Chamber of Commerce.';
+    assert.throws(() => buildAll({ ...f, [key]: [...f[key],copy] }, src.date), /duplicate/);
+  }
+});
+
+test('curation cannot change identity, imply authority, add contacts or silently override evidence', () => {
+  const f = fixture(), p = buildAll(f,src.date).records[0].profile;
+  for (const patch of [{name:'Official partner'}, {state:'NV'}, {claimed:true}, {notable_facts:['Approved']},
+    {budget:{...p.budget, contact:'excluded'}}, {population_2020:42}]) {
+    assert.throws(() => buildAll(f,src.date,[{...p,...patch}]));
+  }
+  assert.throws(() => buildAll(f,src.date,[p,p]), /Duplicate curated/);
+  for (const url of ['http://example.org','https://localhost','https://127.0.0.1','https://x@example.org','https://example.org/?private=value']) {
+    assert.equal(link(url,'unlinked'),'unlinked');
+    assert.throws(() => buildAll(f,src.date,[{...p,official_site:{url,source_url:'https://example.org',read_on:src.date}}]));
+  }
+});
+
+test('additional source columns fail before the writer runs', () => {
+  const dir = mkdtempSync(join(tmpdir(),'wao-fields-'));
+  try {
+    writeFileSync(join(dir,'chambers_irs.csv'),'state,name,city,classification,contact\n');
+    assert.throws(() => loadSources(dir), /Unexpected fields/);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
+
+test('a rebuild never advances the source retrieval date', () => {
+  const rows = buildAll(fixture(),'2027-03-01',[],'2027-01-01').records;
+  assert(rows.every(r => r.wao.created === '2027-03-01'));
+  assert(rows.every(r => r.profile.sources.every(s => s.read_on === '2027-01-01')));
+});

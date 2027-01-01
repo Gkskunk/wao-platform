@@ -25,7 +25,7 @@ before(async () => {
   browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] });
 });
 after(async () => { await browser?.close(); await new Promise(resolve => server?.close(resolve)); });
-async function pageFor({ signedIn = true, width = 1280, failTasks = false, approval = false, dashboard = false } = {}) {
+async function pageFor({ signedIn = true, width = 1280, failTasks = false, approval = false, expiresAt = new Date(Date.now() + 300_000).toISOString(), dashboard = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 1000 } });
   const page = await context.newPage(); const calls = []; let mult = 1.048, request = hitl(), approvalState = 'prepared';
   if (signedIn) await page.addInitScript(({ humanKey }) => localStorage.setItem('wao-net-identity', JSON.stringify({ id: 'h_test', key: humanKey, name: 'Human Test', fingerprint: 'f'.repeat(64) })), { humanKey });
@@ -47,7 +47,7 @@ async function pageFor({ signedIn = true, width = 1280, failTasks = false, appro
     else if (path === '/entities') data = { entities: [] };
     else if (path === '/tasks') { if (failTasks) { status = 503; data = { error: { code: 'unavailable', message: 'Games temporarily unavailable.' } }; } else data = { tasks: [] }; }
     else if (path === '/apps') data = { apps: [], services: [] };
-    else if (approval && path === '/approvals/11111111-1111-4111-8111-111111111111') data = { approvalId: '11111111-1111-4111-8111-111111111111', expiresAt: '2027-01-01T00:00:00Z', state: approvalState, sandbox: 'network-ui-run', action: { capability: 'proposals.vote', method: 'POST', path: '/api/net/proposals/p1/vote', input: { option: 'yes', tokens: 16 }, preparedBy: { id: 'h_test', owner: 'h_test', kind: 'human' } } };
+    else if (approval && path === '/approvals/11111111-1111-4111-8111-111111111111') data = { approvalId: '11111111-1111-4111-8111-111111111111', expiresAt, state: approvalState, sandbox: 'network-ui-run', action: { capability: 'proposals.vote', method: 'POST', path: '/api/net/proposals/p1/vote', input: { option: 'yes', tokens: 16 }, preparedBy: { id: 'h_test', owner: 'h_test', kind: 'human' } } };
     else if (approval && path.endsWith('/confirm')) { approvalState = 'confirmed'; data = { approvalToken: 'one-use-test-token' }; }
     else if (approval && path.endsWith('/commit')) { approvalState = 'done'; data = { power: 4.3 }; }
     else { status = 404; data = { error: { code: 'not_found', message: 'Record not found.' } }; }
@@ -90,7 +90,9 @@ test('governance refetches one current identity multiplier for every proposal af
     assert.equal(await f.page.getByText('1.0 power · 1 voter', { exact: true }).count(), 2); assert.doesNotMatch(await f.page.locator('[data-entity="proposal"]').first().textContent(), /1 voters/);
     await f.page.locator('[data-action="cast-vote"]').first().click(); assert.equal(f.calls.filter(c => c.path.endsWith('/vote')).length, 0); await f.page.getByRole('alertdialog').locator('[data-action="confirm-action"]').click();
     await f.page.waitForFunction(() => [...document.querySelectorAll('[data-entity="vote-power"]')].every(e => e.textContent.includes('1.076'))); assert.equal(await f.page.locator('[data-entity="vote-power"]').count(), 2);
-    await f.page.locator('[data-action="open-proposal"]').first().click(); await f.page.waitForFunction(() => location.hash === '#/net/gov/p1'); assert.equal(await f.page.locator('[data-entity="proposal"]').count(), 1); assert.match(await f.page.title(), /Proposal p1/);
+    await f.page.locator('[data-action="open-proposal"]').first().click();
+    await f.page.waitForFunction(() => location.hash === '#/net/gov/p1' && document.querySelectorAll('[data-entity="proposal"]').length === 1 && document.title.includes('Proposal p1'));
+    assert.equal(await f.page.locator('[data-entity="proposal"]').count(), 1); assert.match(await f.page.title(), /Proposal p1/);
   } finally { await f.close(); }
 });
 for (const width of [360, 600, 768, 1280]) test(`all network navigation destinations remain visible at ${width}px`, async () => {
@@ -103,6 +105,16 @@ test('Arena shows empty and failed-list states rather than infinite loading', as
 test('unknown market/gov/detail IDs recover with real NotFound titles', async () => {
   const f = await pageFor(); try { for (const route of ['market/missing', 'gov/missing', 'arena/missing', 'agents/missing']) { await f.page.goto(base + '/#/net/' + route); await visible(f.page.locator('[data-entity="not-found"]')); assert.match(await f.page.title(), /Page not found/); } } finally { await f.close(); }
 });
+test('expired approval offers neither confirmation nor commit and sends no POST', async () => {
+  const f = await pageFor({ approval: true, expiresAt: new Date(Date.now() - 60_000).toISOString() });
+  try {
+    await f.page.goto(base + '/?sandbox=network-ui-run#/net/approvals/11111111-1111-4111-8111-111111111111');
+    await visible(f.page.getByRole('alert').filter({ hasText: 'This approval expired' }));
+    assert.equal(await f.page.locator('[data-action="confirm-approval"],[data-action="commit-approval"]').count(), 0);
+    assert.equal(f.calls.filter(c => c.method === 'POST').length, 0);
+  } finally { await f.close(); }
+});
+
 test('approval review never auto-confirms; explicit human confirmation precedes exactly one commit', async () => {
   const f = await pageFor({ approval: true }); try {
     await f.page.goto(base + '/?sandbox=network-ui-run#/net/approvals/11111111-1111-4111-8111-111111111111'); await visible(f.page.locator('[data-action="confirm-approval"]')); assert.equal(f.calls.filter(c => c.method === 'POST').length, 0);
@@ -132,12 +144,13 @@ test('Agent Hub tablist has only valid tab children and programmatic labels', as
 
 test('workspace-owner approval UI uses an explicit in-memory key without replacing network identity or auto-approving', async () => {
   const f = await pageFor(); const wid = '22222222-2222-4222-8222-222222222222', ownerKey = 'b'.repeat(64), aid = '11111111-1111-4111-8111-111111111111'; let state = 'prepared';
+  const workspaceExpiry = new Date(Date.now() + 300_000).toISOString();
   try {
     await f.page.addInitScript(({wid,ownerKey}) => localStorage.setItem('wao-workspaces', JSON.stringify([{id:wid,key:ownerKey,name:'Approval fixture workspace',backedUp:true}])), {wid,ownerKey});
     await f.page.route('**/api/net/approvals/**', async route => {
       const req = route.request(), path = new URL(req.url()).pathname.replace('/api/net',''); const call = {path,method:req.method(),headers:req.headers(),body:req.postDataJSON()};f.calls.push(call);
       if (call.headers.authorization !== 'Bearer '+ownerKey) return route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({error:{code:'forbidden',message:'Only this workspace owner can review the approval.'}})});
-      let data = {approvalId:aid,expiresAt:'2027-01-01T00:00:00Z',state,sandbox:'network-ui-run',action:{capability:'workspaces.rotate',method:'POST',path:'/api/workspaces/'+wid+'/connect/rotate',input:{},preparedBy:{id:wid,owner:wid,kind:'human'}}};
+      let data = {approvalId:aid,expiresAt:workspaceExpiry,state,sandbox:'network-ui-run',action:{capability:'workspaces.rotate',method:'POST',path:'/api/workspaces/'+wid+'/connect/rotate',input:{},preparedBy:{id:wid,owner:wid,kind:'human'}}};
       if(path.endsWith('/confirm')){state='confirmed';data={approvalToken:'c'.repeat(64)}}
       if(path.endsWith('/commit')){state='done';data={connectUrl:'https://fixture.invalid/mcp/workspaces/'+wid+'/new-token'}}
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(data)});
@@ -146,7 +159,7 @@ test('workspace-owner approval UI uses an explicit in-memory key without replaci
     await f.page.getByText('Use a workspace owner key',{exact:true}).click();
     await f.page.getByLabel('Workspace owner key',{exact:true}).fill('invalid');await f.page.locator('[data-action="load-workspace-approval"]').click();assert.match(await f.page.locator('[data-entity="approval"]').textContent(),/64-character workspace owner key/);
     await f.page.getByLabel('Saved workspace',{exact:true}).selectOption(wid);await f.page.locator('[data-action="load-workspace-approval"]').click();
-    await f.page.waitForFunction(()=>!document.querySelector('[data-action="confirm-approval"]')?.disabled);
+    await f.page.waitForFunction(()=>document.querySelector('[data-action="confirm-approval"]')?.disabled === false);
     assert.equal(f.calls.filter(c=>c.method==='POST').length,0);assert.match(await f.page.locator('[data-entity="approval"]').textContent(),/workspaces.rotate/);
     await f.page.addScriptTag({content:readFileSync(fileURLToPath(import.meta.resolve('axe-core')),'utf8')});
     const violations=await f.page.evaluate(async()=> (await axe.run(document)).violations.filter(v=>['serious','critical'].includes(v.impact)));assert.deepEqual(violations,[]);
