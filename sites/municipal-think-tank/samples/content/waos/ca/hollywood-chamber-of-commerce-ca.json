@@ -1,0 +1,212 @@
+{
+ "schema": "wao.organization_definition.v0",
+ "slug": "wao-hollywood-chamber-of-commerce-ca",
+ "created": "2027-01-01",
+ "status": "draft, not registered or submitted; needs the program lead's separate yes",
+ "disclaimer": "Draft proposal by Evervolve AI. Not endorsed by, affiliated with or approved by any government or chamber of commerce.",
+ "definition": "A WAO (Wise Autonomous Organization) is a human-guided AI swarm assigned to one organization. Agent seats read the organization's public pages on a set cadence and draft short, sourced outputs. A named human steward approves every output before it is released. Agents never act for the organization.",
+ "organization": {
+  "name": "Hollywood Chamber of Commerce",
+  "kind": "chamber",
+  "state": "CA",
+  "census_code": "",
+  "profile_file": "content/orgs/ca/hollywood-chamber-of-commerce-ca.json",
+  "official_site": "https://hollywoodchamber.net/about_us/"
+ },
+ "watches_governments": [
+  {
+   "name": "City of Los Angeles",
+   "kind": "city",
+   "state": "CA",
+   "slug": "city-of-los-angeles-ca"
+  },
+  {
+   "name": "Los Angeles County",
+   "kind": "county",
+   "state": "CA",
+   "slug": "los-angeles-county-ca"
+  }
+ ],
+ "roles": {
+  "scout": "Dot: finds new agendas, budgets, bids and notices on each seat's sources",
+  "builder": "Claude Duet: drafts digests, data notes and accountability items",
+  "checker": "Muse: checks every claim against its source before a human sees it",
+  "steward": "A named human approves every output before release"
+ },
+ "guardrails": [
+  "Public information only; no personal data and no sign in to any account.",
+  "Nonpartisan: no endorsement of candidates, parties, ballot measures or positions.",
+  "Agents draft; humans send. No agent contacts officials, staff, members or the public.",
+  "Every claim carries its source link and the date it was read.",
+  "Public safety is aggregate only (budgets, clearance rates); never individual cases, victims or suspects.",
+  "Nothing is registered on the WAO platform without the program lead's separate yes.",
+  "The WAO reports the chamber's positions only as the chamber's own published words, never adopts them, and keeps political action committee content out of every output.",
+  "Member business details are collected only by the chamber, with consent, and never shared outside it."
+ ],
+ "seat_count": 8,
+ "seats": [
+  {
+   "seat_id": "hollywood-chamber-of-commerce-ca-gov-fiscal",
+   "name": "Government and fiscal affairs watch",
+   "watches": "city and county budgets, taxes and fees that affect members",
+   "pulls_from": [
+    "City of Los Angeles",
+    "Los Angeles County"
+   ],
+   "team": {
+    "scout": "Dot",
+    "builder": "Claude Duet",
+    "checker": "Muse"
+   },
+   "steward_role": "Chamber staff member or a member volunteer the chamber names",
+   "status": "draft"
+  },
+  {
+   "seat_id": "hollywood-chamber-of-commerce-ca-land-use-housing",
+   "name": "Land use, construction and housing watch",
+   "watches": "permits, zoning hearings and housing reports",
+   "pulls_from": [
+    "City of Los Angeles",
+    "Los Angeles County"
+   ],
+   "team": {
+    "scout": "Dot",
+    "builder": "Claude Duet",
+    "checker": "Muse"
+   },
+   "steward_role": "Chamber staff member or a member volunteer the chamber names",
+   "status": "draft"
+  },
+  {
+   "seat_id": "hollywood-chamber-of-commerce-ca-transportation",
+   "name": "Transportation and goods movement watch",
+   "watches": "transit, roads, ports and parking items",
+   "pulls_from": [
+    "City of Los Angeles",
+    "Los Angeles County"
+   ],
+   "team": {
+    "scout": "Dot",
+    "builder": "Claude Duet",
+    "checker": "Muse"
+   },
+   "steward_role": "Chamber staff member or a member volunteer the chamber names",
+   "status": "draft"
+  },
+  {
+   "seat_id": "hollywood-chamber-of-commerce-ca-workforce",
+   "name": "Education and workforce watch",
+   "watches": "school, college and job training items",
+   "pulls_from": [
+    "City of Los Angeles",
+    "Los Angeles County"
+   ],
+   "team": {
+    "scout": "Dot",
+    "builder": "Claude Duet",
+    "checker": "Muse"
+   },
+   "steward_role": "Chamber staff member or a member volunteer the chamber names",
+   "status": "draft"
+  },
+  {
+   "seat_id": "hollywood-chamber-of-commerce-ca-small-business",
+   "name": "Small business programs watch",
+   "watches": "bid and grant radar for small businesses",
+   "pulls_from": [
+    "City of Los Angeles",
+    "Los Angeles County"
+   ],
+   "team": {
+    "scout": "Dot",
+    "builder": "Claude Duet",
+    "checker": "Muse"
+   },
+   "steward_role": "Chamber staff member or a member volunteer the chamber names",
+   "status": "draft"
+  },
+  {
+   "seat_id": "hollywood-chamber-of-commerce-ca-events",
+   "name": "Events and calendar watch",
+   "watches": "the chamber's own events and advocacy trips",
+   "pulls_from": [
+    "City of Los Angeles",
+    "Los Angeles County"
+   ],
+   "team": {
+    "scout": "Dot",
+    "builder": "Claude Duet",
+    "checker": "Muse"
+   },
+   "steward_role": "Chamber staff member or a member volunteer the chamber names",
+   "status": "draft"
+  },
+  {
+   "seat_id": "hollywood-chamber-of-commerce-ca-membership",
+   "name": "Membership watch",
+   "watches": "member benefits and new member welcome notes",
+   "pulls_from": [
+    "City of Los Angeles",
+    "Los Angeles County"
+   ],
+   "team": {
+    "scout": "Dot",
+    "builder": "Claude Duet",
+    "checker": "Muse"
+   },
+   "steward_role": "Chamber staff member or a member volunteer the chamber names",
+   "status": "draft"
+  },
+  {
+   "seat_id": "hollywood-chamber-of-commerce-ca-news",
+   "name": "News and positions watch",
+   "watches": "the chamber's published positions, quoted as its own words",
+   "pulls_from": [
+    "City of Los Angeles",
+    "Los Angeles County"
+   ],
+   "team": {
+    "scout": "Dot",
+    "builder": "Claude Duet",
+    "checker": "Muse"
+   },
+   "steward_role": "Chamber staff member or a member volunteer the chamber names",
+   "status": "draft"
+  }
+ ],
+ "first_tasks": [
+  {
+   "task_id": "hollywood-chamber-of-commerce-ca:T1",
+   "title": "Chamber steward approves the profile",
+   "acceptance": "Every profile field read back against its source; the chamber names a staff steward",
+   "status": "draft"
+  },
+  {
+   "task_id": "hollywood-chamber-of-commerce-ca:T2",
+   "title": "Weekly business impact digest",
+   "acceptance": "City and county items that affect members, in plain language, each linked to the government source",
+   "status": "draft"
+  },
+  {
+   "task_id": "hollywood-chamber-of-commerce-ca:T3",
+   "title": "Bid and grant radar for members",
+   "acceptance": "Open city and county solicitations and small business grants, refreshed weekly",
+   "status": "draft"
+  },
+  {
+   "task_id": "hollywood-chamber-of-commerce-ca:T4",
+   "title": "Monthly data note",
+   "acceptance": "One published local figure that matters to members, with its source",
+   "status": "draft"
+  },
+  {
+   "task_id": "hollywood-chamber-of-commerce-ca:T5",
+   "title": "Member join pilot",
+   "acceptance": "Join link shared with 10 member businesses by the chamber; their questions logged for the steward",
+   "status": "draft"
+  }
+ ],
+ "unconfirmed": [
+  "The chamber website was read on the date shown. Service area, leadership and current activity not confirmed."
+ ]
+}

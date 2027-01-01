@@ -1,0 +1,1131 @@
+{
+ "status": "draft proposals only; nothing deployed, registered or sent",
+ "date": "2027-01-01",
+ "organization_pages": 27273,
+ "profiles": 27273,
+ "wao_definitions": 27273,
+ "state_pages": 56,
+ "directory_pages": 1,
+ "by_kind": {
+  "chamber": 4679,
+  "county": 3046,
+  "consolidated": 71,
+  "city": 19399,
+  "municipality": 78
+ },
+ "website_status": {
+  "none": 16886,
+  "registry": 7853,
+  "lead": 2502,
+  "shared": 29,
+  "verified": 3
+ },
+ "by_state": {
+  "AK": {
+   "chamber": 17,
+   "county": 15,
+   "consolidated": 4,
+   "city": 145
+  },
+  "AL": {
+   "chamber": 83,
+   "county": 67,
+   "city": 463
+  },
+  "AR": {
+   "county": 75,
+   "chamber": 72,
+   "city": 501
+  },
+  "AS": {
+   "chamber": 1,
+   "county": 4
+  },
+  "AZ": {
+   "chamber": 68,
+   "county": 15,
+   "city": 91
+  },
+  "CA": {
+   "chamber": 425,
+   "county": 57,
+   "city": 482,
+   "consolidated": 1
+  },
+  "CO": {
+   "county": 62,
+   "chamber": 99,
+   "city": 270,
+   "consolidated": 2
+  },
+  "CT": {
+   "chamber": 45,
+   "city": 29
+  },
+  "DC": {
+   "chamber": 16,
+   "consolidated": 1
+  },
+  "DE": {
+   "chamber": 12,
+   "city": 57,
+   "county": 3
+  },
+  "FL": {
+   "chamber": 210,
+   "county": 66,
+   "city": 410,
+   "consolidated": 1
+  },
+  "GA": {
+   "chamber": 142,
+   "county": 153,
+   "consolidated": 6,
+   "city": 532
+  },
+  "GU": {
+   "county": 1
+  },
+  "HI": {
+   "chamber": 17,
+   "county": 3,
+   "consolidated": 1
+  },
+  "IA": {
+   "county": 99,
+   "chamber": 83,
+   "city": 939
+  },
+  "ID": {
+   "county": 44,
+   "chamber": 33,
+   "city": 198
+  },
+  "IL": {
+   "county": 102,
+   "chamber": 212,
+   "city": 1294
+  },
+  "IN": {
+   "county": 91,
+   "chamber": 107,
+   "city": 565,
+   "consolidated": 1
+  },
+  "KS": {
+   "county": 104,
+   "chamber": 97,
+   "city": 621,
+   "consolidated": 1
+  },
+  "KY": {
+   "county": 118,
+   "chamber": 51,
+   "city": 412,
+   "consolidated": 2
+  },
+  "LA": {
+   "county": 60,
+   "chamber": 51,
+   "city": 302,
+   "consolidated": 4
+  },
+  "MA": {
+   "chamber": 72,
+   "county": 6,
+   "city": 58
+  },
+  "MD": {
+   "chamber": 42,
+   "county": 23,
+   "city": 156,
+   "consolidated": 1
+  },
+  "ME": {
+   "county": 16,
+   "chamber": 35,
+   "city": 23
+  },
+  "MI": {
+   "chamber": 151,
+   "county": 83,
+   "city": 533
+  },
+  "MN": {
+   "county": 87,
+   "chamber": 125,
+   "city": 854
+  },
+  "MO": {
+   "county": 114,
+   "chamber": 123,
+   "city": 935,
+   "consolidated": 1
+  },
+  "MP": {
+   "county": 4
+  },
+  "MS": {
+   "county": 82,
+   "chamber": 48,
+   "city": 299
+  },
+  "MT": {
+   "consolidated": 2,
+   "county": 54,
+   "chamber": 49,
+   "city": 125
+  },
+  "NC": {
+   "chamber": 118,
+   "county": 100,
+   "city": 549
+  },
+  "ND": {
+   "county": 53,
+   "chamber": 17,
+   "city": 354
+  },
+  "NE": {
+   "county": 93,
+   "chamber": 58,
+   "city": 528
+  },
+  "NH": {
+   "county": 10,
+   "city": 13,
+   "chamber": 19
+  },
+  "NJ": {
+   "chamber": 94,
+   "county": 21,
+   "city": 323
+  },
+  "NM": {
+   "chamber": 45,
+   "county": 33,
+   "city": 105
+  },
+  "NV": {
+   "chamber": 31,
+   "consolidated": 1,
+   "county": 16,
+   "city": 18
+  },
+  "NY": {
+   "chamber": 227,
+   "county": 57,
+   "city": 594
+  },
+  "OH": {
+   "chamber": 184,
+   "county": 88,
+   "city": 923
+  },
+  "OK": {
+   "chamber": 95,
+   "county": 77,
+   "city": 591
+  },
+  "OR": {
+   "chamber": 81,
+   "county": 36,
+   "city": 240
+  },
+  "PA": {
+   "county": 66,
+   "chamber": 123,
+   "city": 1013,
+   "consolidated": 1
+  },
+  "PR": {
+   "municipality": 78,
+   "chamber": 1
+  },
+  "RI": {
+   "chamber": 10,
+   "city": 8
+  },
+  "SC": {
+   "county": 46,
+   "chamber": 56,
+   "city": 271
+  },
+  "SD": {
+   "chamber": 34,
+   "county": 66,
+   "city": 310
+  },
+  "TN": {
+   "chamber": 91,
+   "county": 92,
+   "city": 342,
+   "consolidated": 3
+  },
+  "TX": {
+   "chamber": 468,
+   "county": 254,
+   "city": 1224
+  },
+  "UT": {
+   "chamber": 39,
+   "county": 29,
+   "city": 254
+  },
+  "VA": {
+   "county": 95,
+   "chamber": 79,
+   "consolidated": 38,
+   "city": 189
+  },
+  "VI": {
+   "county": 3
+  },
+  "VT": {
+   "chamber": 20,
+   "county": 14,
+   "city": 39
+  },
+  "WA": {
+   "county": 39,
+   "chamber": 124,
+   "city": 281
+  },
+  "WI": {
+   "chamber": 125,
+   "county": 72,
+   "city": 608
+  },
+  "WV": {
+   "county": 55,
+   "chamber": 31,
+   "city": 229
+  },
+  "WY": {
+   "county": 23,
+   "chamber": 23,
+   "city": 99
+  }
+ },
+ "rows_without_own_page": [
+  {
+   "code": "02016",
+   "name": "Aleutians West Census Area",
+   "state": "AK",
+   "reason": "Census area in the Unorganized Borough; no borough government"
+  },
+  {
+   "code": "02020",
+   "name": "Anchorage Municipality",
+   "state": "AK",
+   "reason": "Same government as Municipality of Anchorage; one page",
+   "merged_into": "0203000"
+  },
+  {
+   "code": "02050",
+   "name": "Bethel Census Area",
+   "state": "AK",
+   "reason": "Census area in the Unorganized Borough; no borough government"
+  },
+  {
+   "code": "02063",
+   "name": "Chugach Census Area",
+   "state": "AK",
+   "reason": "Census area in the Unorganized Borough; no borough government"
+  },
+  {
+   "code": "02066",
+   "name": "Copper River Census Area",
+   "state": "AK",
+   "reason": "Census area in the Unorganized Borough; no borough government"
+  },
+  {
+   "code": "02070",
+   "name": "Dillingham Census Area",
+   "state": "AK",
+   "reason": "Census area in the Unorganized Borough; no borough government"
+  },
+  {
+   "code": "02105",
+   "name": "Hoonah-Angoon Census Area",
+   "state": "AK",
+   "reason": "Census area in the Unorganized Borough; no borough government"
+  },
+  {
+   "code": "02110",
+   "name": "Juneau City and Borough",
+   "state": "AK",
+   "reason": "Same government as City and Borough of Juneau; one page",
+   "merged_into": "0236400"
+  },
+  {
+   "code": "02158",
+   "name": "Kusilvak Census Area",
+   "state": "AK",
+   "reason": "Census area in the Unorganized Borough; no borough government"
+  },
+  {
+   "code": "02180",
+   "name": "Nome Census Area",
+   "state": "AK",
+   "reason": "Census area in the Unorganized Borough; no borough government"
+  },
+  {
+   "code": "02198",
+   "name": "Prince of Wales-Hyder Census Area",
+   "state": "AK",
+   "reason": "Census area in the Unorganized Borough; no borough government"
+  },
+  {
+   "code": "02220",
+   "name": "Sitka City and Borough",
+   "state": "AK",
+   "reason": "Same government as City and Borough of Sitka; one page",
+   "merged_into": "0270540"
+  },
+  {
+   "code": "02240",
+   "name": "Southeast Fairbanks Census Area",
+   "state": "AK",
+   "reason": "Census area in the Unorganized Borough; no borough government"
+  },
+  {
+   "code": "02275",
+   "name": "Wrangell City and Borough",
+   "state": "AK",
+   "reason": "Same government as City and Borough of Wrangell; one page",
+   "merged_into": "0286380"
+  },
+  {
+   "code": "02290",
+   "name": "Yukon-Koyukuk Census Area",
+   "state": "AK",
+   "reason": "Census area in the Unorganized Borough; no borough government"
+  },
+  {
+   "code": "06075",
+   "name": "San Francisco County",
+   "state": "CA",
+   "reason": "Same government as City of San Francisco; one page",
+   "merged_into": "0667000"
+  },
+  {
+   "code": "08014",
+   "name": "Broomfield County",
+   "state": "CO",
+   "reason": "Same government as City of Broomfield; one page",
+   "merged_into": "0809280"
+  },
+  {
+   "code": "08031",
+   "name": "Denver County",
+   "state": "CO",
+   "reason": "Same government as City of Denver; one page",
+   "merged_into": "0820000"
+  },
+  {
+   "code": "09110",
+   "name": "Capitol Planning Region",
+   "state": "CT",
+   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+  },
+  {
+   "code": "09120",
+   "name": "Greater Bridgeport Planning Region",
+   "state": "CT",
+   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+  },
+  {
+   "code": "09130",
+   "name": "Lower Connecticut River Valley Planning Region",
+   "state": "CT",
+   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+  },
+  {
+   "code": "09140",
+   "name": "Naugatuck Valley Planning Region",
+   "state": "CT",
+   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+  },
+  {
+   "code": "09150",
+   "name": "Northeastern Connecticut Planning Region",
+   "state": "CT",
+   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+  },
+  {
+   "code": "09160",
+   "name": "Northwest Hills Planning Region",
+   "state": "CT",
+   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+  },
+  {
+   "code": "09170",
+   "name": "South Central Connecticut Planning Region",
+   "state": "CT",
+   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+  },
+  {
+   "code": "09180",
+   "name": "Southeastern Connecticut Planning Region",
+   "state": "CT",
+   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+  },
+  {
+   "code": "09190",
+   "name": "Western Connecticut Planning Region",
+   "state": "CT",
+   "reason": "No county government since 1960; Census planning region run by a regional council of governments"
+  },
+  {
+   "code": "12031",
+   "name": "Duval County",
+   "state": "FL",
+   "reason": "Same government as City of Jacksonville; one page",
+   "merged_into": "1235000"
+  },
+  {
+   "code": "13021",
+   "name": "Bibb County",
+   "state": "GA",
+   "reason": "Same government as Macon-Bibb County; one page",
+   "merged_into": "1349008"
+  },
+  {
+   "code": "13053",
+   "name": "Chattahoochee County",
+   "state": "GA",
+   "reason": "Same government as Unified Government of Cusseta-Chattahoochee County; one page",
+   "merged_into": "1321017"
+  },
+  {
+   "code": "13059",
+   "name": "Clarke County",
+   "state": "GA",
+   "reason": "Same government as Athens-Clarke County unified government; one page",
+   "merged_into": "1303440"
+  },
+  {
+   "code": "13215",
+   "name": "Muscogee County",
+   "state": "GA",
+   "reason": "Same government as City of Columbus; one page",
+   "merged_into": "1319000"
+  },
+  {
+   "code": "13245",
+   "name": "Richmond County",
+   "state": "GA",
+   "reason": "Same government as Augusta-Richmond County consolidated government; one page",
+   "merged_into": "1304204"
+  },
+  {
+   "code": "13307",
+   "name": "Webster County",
+   "state": "GA",
+   "reason": "Same government as Unified Government of Webster County; one page",
+   "merged_into": "1381128"
+  },
+  {
+   "code": "15005",
+   "name": "Kalawao County",
+   "state": "HI",
+   "reason": "Administered by the Hawaii State Department of Health"
+  },
+  {
+   "code": "18097",
+   "name": "Marion County",
+   "state": "IN",
+   "reason": "Same government as Indianapolis city; one page",
+   "merged_into": "1836003"
+  },
+  {
+   "code": "20209",
+   "name": "Wyandotte County",
+   "state": "KS",
+   "reason": "Same government as City of Kansas City; one page",
+   "merged_into": "2036000"
+  },
+  {
+   "code": "21067",
+   "name": "Fayette County",
+   "state": "KY",
+   "reason": "Same government as Lexington-Fayette Urban County; one page",
+   "merged_into": "2146027"
+  },
+  {
+   "code": "21111",
+   "name": "Jefferson County",
+   "state": "KY",
+   "reason": "Same government as Louisville/Jefferson County metro government; one page",
+   "merged_into": "2148006"
+  },
+  {
+   "code": "22055",
+   "name": "Lafayette Parish",
+   "state": "LA",
+   "reason": "Same government as City of Lafayette; one page",
+   "merged_into": "2240735"
+  },
+  {
+   "code": "22071",
+   "name": "Orleans Parish",
+   "state": "LA",
+   "reason": "Same government as City of New Orleans; one page",
+   "merged_into": "2255000"
+  },
+  {
+   "code": "24510",
+   "name": "City of Baltimore",
+   "state": "MD",
+   "reason": "Same government as City of Baltimore; one page",
+   "merged_into": "2404000"
+  },
+  {
+   "code": "25003",
+   "name": "Berkshire County",
+   "state": "MA",
+   "reason": "County government abolished; functions moved to state"
+  },
+  {
+   "code": "25009",
+   "name": "Essex County",
+   "state": "MA",
+   "reason": "County government abolished; functions moved to state"
+  },
+  {
+   "code": "25011",
+   "name": "Franklin County",
+   "state": "MA",
+   "reason": "County government abolished; functions moved to state"
+  },
+  {
+   "code": "25013",
+   "name": "Hampden County",
+   "state": "MA",
+   "reason": "County government abolished; functions moved to state"
+  },
+  {
+   "code": "25015",
+   "name": "Hampshire County",
+   "state": "MA",
+   "reason": "County government abolished; functions moved to state"
+  },
+  {
+   "code": "25017",
+   "name": "Middlesex County",
+   "state": "MA",
+   "reason": "County government abolished; functions moved to state"
+  },
+  {
+   "code": "25025",
+   "name": "Suffolk County",
+   "state": "MA",
+   "reason": "County government abolished; functions moved to state and City of Boston"
+  },
+  {
+   "code": "25027",
+   "name": "Worcester County",
+   "state": "MA",
+   "reason": "County government abolished; functions moved to state"
+  },
+  {
+   "code": "29510",
+   "name": "City of Saint Louis",
+   "state": "MO",
+   "reason": "Same government as City of Saint Louis; one page",
+   "merged_into": "2965000"
+  },
+  {
+   "code": "30023",
+   "name": "Deer Lodge County",
+   "state": "MT",
+   "reason": "Same government as Anaconda-Deer Lodge County; one page",
+   "merged_into": "3001675"
+  },
+  {
+   "code": "30093",
+   "name": "Silver Bow County",
+   "state": "MT",
+   "reason": "Same government as Butte-Silver Bow; one page",
+   "merged_into": "3011397"
+  },
+  {
+   "code": "32510",
+   "name": "Carson City",
+   "state": "NV",
+   "reason": "Same government as Carson City; one page",
+   "merged_into": "3209700"
+  },
+  {
+   "code": "36005",
+   "name": "Bronx County",
+   "state": "NY",
+   "reason": "Borough of New York City; county functions run by the City of New York"
+  },
+  {
+   "code": "36047",
+   "name": "Kings County",
+   "state": "NY",
+   "reason": "Borough of New York City; county functions run by the City of New York"
+  },
+  {
+   "code": "36061",
+   "name": "New York County",
+   "state": "NY",
+   "reason": "Borough of New York City; county functions run by the City of New York"
+  },
+  {
+   "code": "36081",
+   "name": "Queens County",
+   "state": "NY",
+   "reason": "Borough of New York City; county functions run by the City of New York"
+  },
+  {
+   "code": "36085",
+   "name": "Richmond County",
+   "state": "NY",
+   "reason": "Borough of New York City; county functions run by the City of New York"
+  },
+  {
+   "code": "42101",
+   "name": "Philadelphia County",
+   "state": "PA",
+   "reason": "Same government as City of Philadelphia; one page",
+   "merged_into": "4260000"
+  },
+  {
+   "code": "44001",
+   "name": "Bristol County",
+   "state": "RI",
+   "reason": "No county government; services run by state and towns"
+  },
+  {
+   "code": "44003",
+   "name": "Kent County",
+   "state": "RI",
+   "reason": "No county government; services run by state and towns"
+  },
+  {
+   "code": "44005",
+   "name": "Newport County",
+   "state": "RI",
+   "reason": "No county government; services run by state and towns"
+  },
+  {
+   "code": "44007",
+   "name": "Providence County",
+   "state": "RI",
+   "reason": "No county government; services run by state and towns"
+  },
+  {
+   "code": "44009",
+   "name": "Washington County",
+   "state": "RI",
+   "reason": "No county government; services run by state and towns"
+  },
+  {
+   "code": "47037",
+   "name": "Davidson County",
+   "state": "TN",
+   "reason": "Same government as Nashville-Davidson metropolitan government; one page",
+   "merged_into": "4752006"
+  },
+  {
+   "code": "47127",
+   "name": "Moore County",
+   "state": "TN",
+   "reason": "Same government as Metropolitan Government of Lynchburg, Moore County; one page",
+   "merged_into": "4744382"
+  },
+  {
+   "code": "47169",
+   "name": "Trousdale County",
+   "state": "TN",
+   "reason": "Same government as Hartsville/Trousdale County; one page",
+   "merged_into": "4732742"
+  },
+  {
+   "code": "51510",
+   "name": "City of Alexandria",
+   "state": "VA",
+   "reason": "Same government as City of Alexandria; one page",
+   "merged_into": "5101000"
+  },
+  {
+   "code": "51520",
+   "name": "City of Bristol",
+   "state": "VA",
+   "reason": "Same government as City of Bristol; one page",
+   "merged_into": "5109816"
+  },
+  {
+   "code": "51530",
+   "name": "City of Buena Vista",
+   "state": "VA",
+   "reason": "Same government as City of Buena Vista; one page",
+   "merged_into": "5111032"
+  },
+  {
+   "code": "51540",
+   "name": "City of Charlottesville",
+   "state": "VA",
+   "reason": "Same government as City of Charlottesville; one page",
+   "merged_into": "5114968"
+  },
+  {
+   "code": "51550",
+   "name": "City of Chesapeake",
+   "state": "VA",
+   "reason": "Same government as City of Chesapeake; one page",
+   "merged_into": "5116000"
+  },
+  {
+   "code": "51570",
+   "name": "City of Colonial Heights",
+   "state": "VA",
+   "reason": "Same government as City of Colonial Heights; one page",
+   "merged_into": "5118448"
+  },
+  {
+   "code": "51580",
+   "name": "City of Covington",
+   "state": "VA",
+   "reason": "Same government as City of Covington; one page",
+   "merged_into": "5119728"
+  },
+  {
+   "code": "51590",
+   "name": "City of Danville",
+   "state": "VA",
+   "reason": "Same government as City of Danville; one page",
+   "merged_into": "5121344"
+  },
+  {
+   "code": "51595",
+   "name": "City of Emporia",
+   "state": "VA",
+   "reason": "Same government as City of Emporia; one page",
+   "merged_into": "5125808"
+  },
+  {
+   "code": "51600",
+   "name": "City of Fairfax",
+   "state": "VA",
+   "reason": "Same government as City of Fairfax; one page",
+   "merged_into": "5126496"
+  },
+  {
+   "code": "51610",
+   "name": "City of Falls Church",
+   "state": "VA",
+   "reason": "Same government as City of Falls Church; one page",
+   "merged_into": "5127200"
+  },
+  {
+   "code": "51620",
+   "name": "City of Franklin",
+   "state": "VA",
+   "reason": "Same government as City of Franklin; one page",
+   "merged_into": "5129600"
+  },
+  {
+   "code": "51630",
+   "name": "City of Fredericksburg",
+   "state": "VA",
+   "reason": "Same government as City of Fredericksburg; one page",
+   "merged_into": "5129744"
+  },
+  {
+   "code": "51640",
+   "name": "City of Galax",
+   "state": "VA",
+   "reason": "Same government as City of Galax; one page",
+   "merged_into": "5130208"
+  },
+  {
+   "code": "51650",
+   "name": "City of Hampton",
+   "state": "VA",
+   "reason": "Same government as City of Hampton; one page",
+   "merged_into": "5135000"
+  },
+  {
+   "code": "51660",
+   "name": "City of Harrisonburg",
+   "state": "VA",
+   "reason": "Same government as City of Harrisonburg; one page",
+   "merged_into": "5135624"
+  },
+  {
+   "code": "51670",
+   "name": "City of Hopewell",
+   "state": "VA",
+   "reason": "Same government as City of Hopewell; one page",
+   "merged_into": "5138424"
+  },
+  {
+   "code": "51678",
+   "name": "City of Lexington",
+   "state": "VA",
+   "reason": "Same government as City of Lexington; one page",
+   "merged_into": "5145512"
+  },
+  {
+   "code": "51680",
+   "name": "City of Lynchburg",
+   "state": "VA",
+   "reason": "Same government as City of Lynchburg; one page",
+   "merged_into": "5147672"
+  },
+  {
+   "code": "51683",
+   "name": "City of Manassas",
+   "state": "VA",
+   "reason": "Same government as City of Manassas; one page",
+   "merged_into": "5148952"
+  },
+  {
+   "code": "51685",
+   "name": "City of Manassas Park",
+   "state": "VA",
+   "reason": "Same government as City of Manassas Park; one page",
+   "merged_into": "5148968"
+  },
+  {
+   "code": "51690",
+   "name": "City of Martinsville",
+   "state": "VA",
+   "reason": "Same government as City of Martinsville; one page",
+   "merged_into": "5149784"
+  },
+  {
+   "code": "51700",
+   "name": "City of Newport News",
+   "state": "VA",
+   "reason": "Same government as City of Newport News; one page",
+   "merged_into": "5156000"
+  },
+  {
+   "code": "51710",
+   "name": "City of Norfolk",
+   "state": "VA",
+   "reason": "Same government as City of Norfolk; one page",
+   "merged_into": "5157000"
+  },
+  {
+   "code": "51720",
+   "name": "City of Norton",
+   "state": "VA",
+   "reason": "Same government as City of Norton; one page",
+   "merged_into": "5157688"
+  },
+  {
+   "code": "51730",
+   "name": "City of Petersburg",
+   "state": "VA",
+   "reason": "Same government as City of Petersburg; one page",
+   "merged_into": "5161832"
+  },
+  {
+   "code": "51735",
+   "name": "City of Poquoson",
+   "state": "VA",
+   "reason": "Same government as City of Poquoson; one page",
+   "merged_into": "5163768"
+  },
+  {
+   "code": "51740",
+   "name": "City of Portsmouth",
+   "state": "VA",
+   "reason": "Same government as City of Portsmouth; one page",
+   "merged_into": "5164000"
+  },
+  {
+   "code": "51750",
+   "name": "City of Radford",
+   "state": "VA",
+   "reason": "Same government as City of Radford; one page",
+   "merged_into": "5165392"
+  },
+  {
+   "code": "51760",
+   "name": "City of Richmond",
+   "state": "VA",
+   "reason": "Same government as City of Richmond; one page",
+   "merged_into": "5167000"
+  },
+  {
+   "code": "51770",
+   "name": "City of Roanoke",
+   "state": "VA",
+   "reason": "Same government as City of Roanoke; one page",
+   "merged_into": "5168000"
+  },
+  {
+   "code": "51775",
+   "name": "City of Salem",
+   "state": "VA",
+   "reason": "Same government as City of Salem; one page",
+   "merged_into": "5170000"
+  },
+  {
+   "code": "51790",
+   "name": "City of Staunton",
+   "state": "VA",
+   "reason": "Same government as City of Staunton; one page",
+   "merged_into": "5175216"
+  },
+  {
+   "code": "51800",
+   "name": "City of Suffolk",
+   "state": "VA",
+   "reason": "Same government as City of Suffolk; one page",
+   "merged_into": "5176432"
+  },
+  {
+   "code": "51810",
+   "name": "City of Virginia Beach",
+   "state": "VA",
+   "reason": "Same government as City of Virginia Beach; one page",
+   "merged_into": "5182000"
+  },
+  {
+   "code": "51820",
+   "name": "City of Waynesboro",
+   "state": "VA",
+   "reason": "Same government as City of Waynesboro; one page",
+   "merged_into": "5183680"
+  },
+  {
+   "code": "51830",
+   "name": "City of Williamsburg",
+   "state": "VA",
+   "reason": "Same government as City of Williamsburg; one page",
+   "merged_into": "5186160"
+  },
+  {
+   "code": "51840",
+   "name": "City of Winchester",
+   "state": "VA",
+   "reason": "Same government as City of Winchester; one page",
+   "merged_into": "5186720"
+  },
+  {
+   "code": "60030",
+   "name": "Rose Island",
+   "state": "AS",
+   "reason": "Zero population in the directory"
+  }
+ ],
+ "held_domains": [
+  {
+   "domain": "waukesha-wi.gov",
+   "organizations": [
+    "City of Waukesha, WI (5584250)",
+    "Village of Waukesha, WI (5584275)"
+   ]
+  },
+  {
+   "domain": "superiorwi.gov",
+   "organizations": [
+    "City of Superior, WI (5578650)",
+    "Village of Superior, WI (5578660)"
+   ]
+  },
+  {
+   "domain": "centervilleohio.gov",
+   "organizations": [
+    "City of Centerville, OH (3913190)",
+    "Village of Centerville, OH (3913169)"
+   ]
+  },
+  {
+   "domain": "villageofpewaukeewi.gov",
+   "organizations": [
+    "City of Pewaukee, WI (5562240)",
+    "Village of Pewaukee, WI (5562250)"
+   ]
+  },
+  {
+   "domain": "oakwoodohio.gov",
+   "organizations": [
+    "City of Oakwood, OH (3957764)",
+    "Village of Oakwood, OH (3957750)",
+    "Village of Oakwood, OH (3957792)"
+   ]
+  },
+  {
+   "domain": "parkcityks.gov",
+   "organizations": [
+    "City of Park City, KS (2054450)",
+    "City of Park, KS (2054400)"
+   ]
+  },
+  {
+   "domain": "franklinpa.gov",
+   "organizations": [
+    "City of Franklin, PA (4227456)",
+    "Borough of Franklin, PA (4227360)"
+   ]
+  },
+  {
+   "domain": "wilmington-il.gov",
+   "organizations": [
+    "City of Wilmington, IL (1782101)",
+    "Village of Wilmington, IL (1782088)"
+   ]
+  },
+  {
+   "domain": "lakeviewalabama.gov",
+   "organizations": [
+    "Town of Lake View, AL (0140928)",
+    "Town of Lakeview, AL (0140888)"
+   ]
+  },
+  {
+   "domain": "renotx.gov",
+   "organizations": [
+    "City of Reno, TX (4861592)",
+    "City of Reno, TX (4861604)"
+   ]
+  },
+  {
+   "domain": "cityofrockwellcity.gov",
+   "organizations": [
+    "City of Rockwell City, IA (1968295)",
+    "City of Rockwell, IA (1968250)"
+   ]
+  },
+  {
+   "domain": "claycityky.gov",
+   "organizations": [
+    "City of Clay City, KY (2115238)",
+    "City of Clay, KY (2115202)"
+   ]
+  },
+  {
+   "domain": "newwindsoril.gov",
+   "organizations": [
+    "City of Windsor, IL (1782322)",
+    "Village of Windsor, IL (1782309)"
+   ]
+  },
+  {
+   "domain": "cityoflakeviewar.gov",
+   "organizations": [
+    "City of Lakeview, AR (0538050)",
+    "City of Lake View, AR (0538110)"
+   ]
+  }
+ ],
+ "input_sha256": {
+  "us_counties_websites.csv": "7ce3c7a316555f239ea2d53904f0c1e650ab9b3aa859b318c5f18e9666df9796",
+  "us_incorporated_places_websites.csv": "f09480460de752ed094b0451ba3240c336a6e1786bd36fb32b77e07d0bce9346",
+  "population_2020.csv": "c00716055cea00fb8b70be591c3cb29313b42aad0bd58e3b4be6fb37f7750e4f",
+  "dotgov_domains.csv": "63379f627f0e4d342f795183118ebdf233ba8b5a44177ccc485e644ad80d5cc9",
+  "chambers_irs.csv": "c4bb305a7a179ddc4afc57b020acf23a56ac22101abdf198303124262c6c5d4e",
+  "chambers_verified.json": "04c96a3f987414d2f19d3ca0771db5813ffc36fb94c7b3758a0a9a09608c8a90"
+ },
+ "output_sha256": "cea1094804544bafff1bb3688d1dadb3773a13cadd2e3419ee44b080b1d19afc"
+}

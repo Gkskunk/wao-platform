@@ -1,0 +1,133 @@
+{
+ "schema": "wao.municipal_profile.v0",
+ "draft": true,
+ "disclaimer": "Draft proposal by Evervolve AI. Not endorsed by, affiliated with or approved by any government or chamber of commerce.",
+ "slug": "hollywood-chamber-of-commerce-ca",
+ "name": "Hollywood Chamber of Commerce",
+ "kind": "chamber",
+ "state": "CA",
+ "census_code": "",
+ "population_2020": "",
+ "governance": "",
+ "official_site": {
+  "url": "https://hollywoodchamber.net/about_us/",
+  "source_url": "https://hollywoodchamber.net/about_us/",
+  "read_on": "2026-12-29"
+ },
+ "website_status": "verified",
+ "website_lead": null,
+ "key_pages": [
+  {
+   "type": "agendas_minutes",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "meeting_calendar",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "budget",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "procurement_bids",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "open_data",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "permits",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "elections",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "news",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "departments",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "public_comment",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  }
+ ],
+ "budget": {
+  "fiscal_year": "",
+  "total": "",
+  "source_url": ""
+ },
+ "governing_body_meetings": {
+  "body": "",
+  "cadence": "",
+  "source_url": ""
+ },
+ "notable_facts": [
+  "Files with the IRS from Los Angeles, CA as a chamber of commerce (IRS Exempt Organizations file). The filing city is not proof of its service area."
+ ],
+ "gaps": [
+  "agendas_minutes",
+  "meeting_calendar",
+  "budget",
+  "procurement_bids",
+  "open_data",
+  "permits",
+  "elections",
+  "news",
+  "departments",
+  "public_comment"
+ ],
+ "confidence_notes": "The chamber website was read on the date shown. Service area, leadership and current activity not confirmed.",
+ "name_as_filed": "HOLLYWOOD CHAMBER OF COMMERCE",
+ "filing_city": "Los Angeles",
+ "sources": [
+  {
+   "name": "IRS Exempt Organizations Business Master File Extract",
+   "url": "https://www.irs.gov/charities-non-profits/exempt-organizations-business-master-file-extract-eo-bmf",
+   "supports": "name as filed, filing city, chamber classification",
+   "read_on": "2027-01-01"
+  },
+  {
+   "name": "Chamber website",
+   "url": "https://hollywoodchamber.net/about_us/",
+   "supports": "official website",
+   "read_on": "2026-12-29"
+  }
+ ]
+}
