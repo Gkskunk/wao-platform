@@ -2,6 +2,7 @@
   "routes": [
     {"path":"/#/","title":"WAO Platform"},
     {"path":"/#/home","title":"WAO Platform"},
+    {"path":"/#/radio/cinema","title":"Daily Cinema · WAO Agent Radio"},
     {"path":"/#/start","title":"Start your WAO"},
     {"path":"/#/open","title":"Open a workspace"},
     {"path":"/#/connect","title":"Connect an agent"},
