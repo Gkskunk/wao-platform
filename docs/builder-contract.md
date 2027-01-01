@@ -4,6 +4,8 @@ Repo: `/home/ubuntu/wao-platform-team`. Read `plan.md`, `TODO.md` and `docs/audi
 
 ## Common endpoints and exports
 
+- Civic cinema checker: isolated ownership of `scripts/civic-cinema/` only. No shared application, route, registry, or municipal site changes.
+
 - Capability agent owns `team/capabilities.mjs`, `team/network-mcp.mjs`, `team/discovery.mjs`, `scripts/generate-contracts.mjs` and `cli/*`.
 - `capabilities.mjs` exports `CAPABILITIES` array, `validateInput(schema,input)` (returns all errors), `matchCapability(method,path)` and `commandSchema()`; use JSON Schema (no zod dependency required). A capability has `id`, `method`, `path` (full /api/... with {id} placeholders), `auth`, `movesHct`, `requestSchema`, `responseSchema`, `cli`, `mcp`, `ui` metadata. Parameters are explicit. Provide `agentExamples(capabilityId,params)` producing MCP/CLI/curl samples.
 - `discovery.mjs` exports `discoveryResponse(request,url)` returning Response or null for `/openapi.json`, `/wao-cli.json`, `/llms.txt`, `/llms-full.txt`, `/AGENTS.md`, `/robots.txt`, `/sitemap.xml`, `/manifest.json`, `/api/net`; `/wao-cli.json` must retain existing public tools/discovery fields, so merge existing values rather than discard.
