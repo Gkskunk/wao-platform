@@ -5,7 +5,7 @@
 
 export const SCHEMA = 'wao.area_draft.v0';
 
-const ROLES = {
+export const ROLES = {
   scout: 'Dot: finds new agendas, budgets, bids and notices on each seat\'s sources',
   builder: 'Claude Duet: drafts digests, data notes and accountability items',
   checker: 'Muse: checks every claim against its source before a human sees it',
@@ -96,7 +96,7 @@ function seatList(kind, orgSlug) {
   }));
 }
 
-function org(kind, name, website, confidence, state, code) {
+export function org(kind, name, website, confidence, state, code) {
   const slug = slugify(`${name} ${state}`);
   return {
     kind, name, state, census_code: code || '', slug,
