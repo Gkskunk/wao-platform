@@ -1,0 +1,19 @@
+#studio,#discover,#claim{background:white;border:1px solid #c7d7da;border-radius:10px;margin:14px 0;padding:clamp(12px,3vw,26px);overflow-wrap:anywhere}
+#studio{border-top:5px solid #196659}
+#studio fieldset{border:0;min-width:0;margin:18px 0;padding:0}
+#studio legend{font-weight:750;color:#134b5b;font-size:1.2rem}
+#studio label,#claim label{margin:12px 0}
+#studio textarea{display:block;width:100%;font:inherit;font-weight:400;min-height:76px;padding:10px;border:1px solid #718391;border-radius:5px}
+#studio input[type=checkbox]{display:inline;width:20px;min-height:20px;vertical-align:middle}
+#matches,.frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+#matches a,.frames div{padding:16px;border-radius:6px;background:#edf5f4;display:block}
+.frames div{background:#153444;color:#f5fafa;border-top:5px solid #d6ac66}
+#brief table{border-collapse:collapse;width:100%;table-layout:fixed;margin:12px 0}
+#brief :is(th,td){text-align:left;vertical-align:top;border:1px solid #becdd0;padding:8px}
+#brief th{background:#eff5f6}
+#brief h3{margin-top:22px}
+#brief ol{border-left:3px solid #196659;padding-left:24px}
+#brief li{padding:6px 0}
+#brief meter{width:100%;height:20px}
+#gate code{display:block;overflow-wrap:anywhere}
+#studio :focus-visible,#claim :focus-visible,#discover :focus-visible{outline:3px solid #ad5000;outline-offset:3px}

@@ -88,6 +88,7 @@ function render() {
   const filters = Object.fromEntries(fields.map(k=>[k,$(k).value]));
   const rows = rules.filter(snapshot,filters).sort((a,b)=>a.day.localeCompare(b.day));
   const p = places[filters.place];
+  document.dispatchEvent(new CustomEvent('desk-place',{detail:filters.place}));
   $('profile').href = p ? '../ca/'+p.slug+'/index.html' : '../directory/index.html';
   $('profile').textContent = p ? 'Organization profile' : 'Directory';
   $('scope').textContent = (p?.authority === 'chamber' ?
@@ -99,6 +100,9 @@ function render() {
     const link = node('a','Burbank Procurement Services');
     link.href = 'https://www.burbankca.gov/web/financial-services/purchasing';
     $('scope').append(' For city bids see ',link,' (checked 2027-01-01). No open call verified here.');
+    const info=node('a','Burbank Fire Department guidance');
+    info.href='https://www.burbankca.gov/web/fire-department/el-ni%C3%B1o';
+    $('scope').append(node('br'),info,' (checked 2027-01-01) lists County 211 for nights, weekends and holidays. Information only, not a referral or availability check. Separate from the forecast.');
   }
   $('list').replaceChildren(...(rows.length ? rows.map(card) : [node('p','No matching records. Reset the filters or try another term.')]));
 }

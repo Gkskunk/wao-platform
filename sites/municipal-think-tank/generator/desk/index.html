@@ -5,6 +5,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Civic desk | WAO</title><link rel="stylesheet" href="desk.css">
 <script defer src="snapshot.js"></script><script defer src="rules.js"></script><script defer src="app.js"></script>
+<link rel="stylesheet" href="studio.css">
+<script defer src="review.js"></script><script defer src="studio.js"></script>
 </head><body>
 <a class="skip" href="#results">Skip to records</a>
 <header><nav><strong>WAO / Civic desk</strong><a id="profile" href="../directory/index.html">Directory</a><a href="#help">Pathways demo</a><a href="records.json">JSON</a></nav></header>
@@ -14,6 +16,34 @@
 <noscript>Use the JSON link for the complete snapshot. Local filters and simulated receipts require JavaScript.</noscript>
 <p>Read the record, check its limits and choose a research task. Nothing here authorizes a bid, registration or spending.</p>
 <p id="scope"></p>
+<nav aria-label="Local tools"><a href="#discover">Find a candidate</a><a href="#claim">Simulated claim review</a><a href="#studio">Draft a think tank</a></nav>
+<section id="discover"><h2>Unclaimed WAO candidates</h2>
+<label>City, chamber or ZIP<input type="search" id="lookup" autocomplete="off"></label>
+<p>ZIP areas can overlap. They do not establish jurisdiction, eligibility or service boundaries. Choose a profile explicitly.</p>
+<div id="matches" aria-live="polite"></div></section>
+<section id="claim"><h2>Claim rehearsal · activation disabled</h2>
+<p>Only synthetic roles. A record demonstrates a review, never ownership. No registration or endorsement.</p>
+<div id="gate"></div></section>
+<section id="studio"><p class="eyebrow">PRIVATE / IN MEMORY ONLY</p><h2>Think tank factory</h2>
+<p>Explore a question without claiming an organization. Public evidence and fictional scenarios only. No names or private details. Reload to discard.</p>
+<form id="wizard" autocomplete="off">
+<label>Example<select id="example"></select></label>
+<fieldset><legend>1 · Frame the decision</legend>
+<label>Scope<select id="level"><option>Individual</option><option>Neighborhood / community</option><option>Chamber</option><option>Municipality</option></select></label>
+<label>Policy question<textarea id="question" required maxlength="400"></textarea></label>
+<label>Evidence from the public desk<select id="basis"></select></label>
+<div id="citation"></div></fieldset>
+<fieldset hidden><legend>2 · Compare alternatives</legend>
+<label>Scenario A<input id="a" required maxlength="220"></label><label>Tradeoff A<input id="ta" required maxlength="250"></label>
+<label>Scenario B<input id="b" required maxlength="220"></label><label>Tradeoff B<input id="tb" required maxlength="250"></label>
+<label>Hypothetical budget ceiling in whole USD (optional, not an appropriation)<input type="number" id="ceiling" min="1" max="999999999" step="1"></label>
+<label>Illustrative proposal in whole USD (optional, not public funds)<input type="number" id="cost" min="0" max="999999999" step="1"></label>
+<label>Contribution: what should the reviewer verify?<textarea id="note" required maxlength="400"></textarea></label></fieldset>
+<fieldset hidden><legend>3 · Review the private draft</legend><div id="brief"></div>
+<label><input type="checkbox" id="confirm"> I reviewed the evidence limits and alternatives. Export this draft only.</label>
+<button type="button" id="download" disabled>Export local JSON</button></fieldset>
+<div class="actions"><button type="button" id="back">Back</button><button type="button" id="forward">Continue</button></div>
+<p id="feedback" role="status"></p></form></section>
 <section aria-label="Record filters" class="filters">
 <label>Place<select id="place"><option value="">All places</option></select></label>
 <label>Record type<select id="kind"><option value="">All records</option><option>Solicitation</option><option>Calendar</option><option>Policy</option></select></label>

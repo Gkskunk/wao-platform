@@ -73,11 +73,13 @@ export function writeSite(built, out, hashes, date, only = null) {
     put('public/assets/' + name, readFileSync(join(site, 'generator/assets', name), 'utf8'));
   const zipDir = join(site, 'public/data/zip');
   let areas = 0;
+  const pilotAreas = {};
   for (const name of readdirSync(zipDir).filter(n => /^\d\d\.json$/.test(n)).sort()) {
     const { z } = JSON.parse(readFileSync(join(zipDir, name), 'utf8'));
     for (const [zip, row] of Object.entries(z)) {
       if (!/^\d{5}$/.test(zip) || ![...row[3], ...row[4]].every(c => /^(\d{5}|\d{7})$/.test(c))) throw Error('Invalid ZIP geography');
       z[zip] = [null,null,null,row[3],row[4]];
+      if (row[3].some(code=>code.startsWith('06'))) pilotAreas[zip]=z[zip];
       areas++;
     }
     put('public/data/zip/' + name, JSON.stringify({ z }));
@@ -87,7 +89,10 @@ export function writeSite(built, out, hashes, date, only = null) {
   const records = only ? built.records.filter(r => r.profile.state === only) : built.records;
   const byState = Map.groupBy(records, r => r.profile.state);
   if (records.some(r => deskFor(r.profile))) {
-    for (const [name, body] of Object.entries(deskFiles())) put('public/desk/' + name, body);
+    const profiles=records.map(r=>r.profile).filter(p=>p.state==='CA');
+    const slugs=new Set(profiles.filter(deskFor).map(p=>p.slug));
+    const index=stateIndex('CA',built).orgs.filter(o=>slugs.has(o[0]));
+    for (const [name, body] of Object.entries(deskFiles(profiles,pilotAreas,index))) put('public/desk/' + name, body);
   }
   for (const r of records) {
     const s = r.profile.state.toLowerCase(), slug = r.profile.slug;
@@ -101,7 +106,7 @@ export function writeSite(built, out, hashes, date, only = null) {
   }
   const kinds = tally(records, r => r.profile.kind);
   put('public/directory/names.json', JSON.stringify(records.map(({profile:p}) => [p.state,p.slug,p.name,p.kind,p.filing_city || ''])));
-  put('public/directory/index.html', renderDirectory([...byState].map(([state, rs]) => ({ state, count: rs.length })), kinds));
+  put('public/directory/index.html', renderDirectory([...byState].map(([state, rs]) => ({ state, count: rs.length })), kinds,records.some(r=>deskFor(r.profile))));
   const manifest = {
     status: 'draft proposals only; nothing deployed, registered or sent', date, ...(only ? { state: only } : {}),
     organization_pages: records.length, profiles: records.length, wao_definitions: records.length, state_pages: byState.size, directory_pages: 1,
