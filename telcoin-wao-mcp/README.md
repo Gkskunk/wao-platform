@@ -20,6 +20,20 @@ settle_contribution_credit(token) ───────────────�
 3. A registered human approver runs `bin/approve.mjs approve`. The CLI shows the proposal (control characters escaped), asks the approver to retype the amount and enter their passphrase (never echoed; only a scrypt hash is stored), records the approver's id and name, locks escrow, and prints a one-time token that expires in 15 minutes. Approval is deliberately **not** an MCP tool, the proposer can never approve its own proposal, and approver ids starting with `agent:` are refused.
 4. **settle_contribution_credit** takes the token, re-verifies the action hash, claims the proposal, calls the settlement backend, then consumes the escrow and credits the contributor in one transaction.
 
+## Per WAO treasuries
+
+Each WAO can run its own economy on mock Digital Cash (ADR 0003). A human approver opens a treasury for one WAO, funds it from `wao:treasury`, and sets a per transfer cap and a rolling 24 hour approval budget. Agents pass `waoId` to `propose_transfer` so that WAO's treasury pays, and read `treasury_status`. Opening, funding, pausing and resuming are human-only and never MCP tools.
+
+First WAO, chosen by Greg on Jan 1, 2027: the Telcoin Builder WAO. Suggested starting settings, all simulated with no value:
+
+```sh
+node bin/approve.mjs treasury-open telcoin-builder-wao --approver human:greg --name "Telcoin Builder WAO" --cap 100 --daily 250
+node bin/approve.mjs treasury-fund telcoin-builder-wao --approver human:greg --amount 1000
+node bin/approve.mjs treasuries
+```
+
+The budget is checked when the human approves, because that is when escrow locks. A reissued token keeps the first approval time; a rejected or lapsed proposal frees its budget. Fee, token choice and charge model are not decided and are not in this design.
+
 ## Patterns reused from wao-platform
 
 | wao-platform | Here |
@@ -35,7 +49,7 @@ Node 22.13 or later. No dependencies.
 
 ```sh
 cd telcoin-wao-mcp
-npm test                        # 43 tests, node:test
+npm test                        # 60 tests, node:test
 node bin/telcoin-wao-mcp.mjs    # MCP server on stdio
 ```
 
@@ -55,6 +69,9 @@ node bin/approve.mjs approve <proposalId> --approver human:greg
 node bin/approve.mjs reject <proposalId> --approver human:greg --reason "..."
 node bin/approve.mjs recover <proposalId> --approver human:greg   # stuck in settling after a crash
 node bin/approve.mjs ledger
+node bin/approve.mjs treasuries
+node bin/approve.mjs treasury-pause telcoin-builder-wao --approver human:greg
+node bin/approve.mjs treasury-resume telcoin-builder-wao --approver human:greg
 ```
 
 | Variable | Default | Meaning |

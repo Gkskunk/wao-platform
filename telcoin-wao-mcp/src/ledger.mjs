@@ -8,7 +8,7 @@
 
 import { DIGITAL_CASH } from './config.mjs';
 
-export const LEDGER_SOURCES = ['grant', 'contribution_credit', 'escrow', 'adjustment'];
+export const LEDGER_SOURCES = ['grant', 'contribution_credit', 'escrow', 'adjustment', 'treasury_funding'];
 
 export class LedgerError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -61,6 +61,21 @@ export function settleFromEscrow(state, payer, recipient, amount, { reason, ref,
   const r = account(state, recipient);
   r.available = (BigInt(r.available) + amt).toString();
   append(state, recipient, amt, 0n, reason, ref, source, now);
+}
+
+// Move available balance between two accounts (a human funding a WAO treasury from the root
+// treasury, or returning it). Two rows, no mint or burn; refuses an overdraft.
+export function transfer(state, from, to, amount, { reason, ref, source = 'treasury_funding', now = Date.now() }) {
+  const amt = BigInt(amount);
+  if (amt <= 0n) throw new LedgerError('invalid_amount', 'Transfer amount must be positive.');
+  if (from === to) throw new LedgerError('invalid_transfer', 'An account cannot transfer to itself.');
+  const f = account(state, from);
+  if (BigInt(f.available) < amt) throw new LedgerError('insufficient_funds', `${from} has too little available ${DIGITAL_CASH.symbol} for this transfer.`);
+  f.available = (BigInt(f.available) - amt).toString();
+  append(state, from, -amt, 0n, reason, ref, source, now);
+  const t = account(state, to);
+  t.available = (BigInt(t.available) + amt).toString();
+  append(state, to, amt, 0n, reason, ref, source, now);
 }
 
 // Invariant used by tests and the checker: total supply only changes through 'grant' rows.

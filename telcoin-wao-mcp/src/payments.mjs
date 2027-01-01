@@ -13,7 +13,8 @@ import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from
 import { APPROVAL_TOKEN_TTL_MS, DIGITAL_CASH, MAX_TRANSFER, PROPOSAL_TTL_MS, TREASURY_ID } from './config.mjs';
 import { fromMinor, toMinor } from './amounts.mjs';
 import { CURRENCIES } from './fx.mjs';
-import { balanceOf, lock, refundEscrow, settleFromEscrow } from './ledger.mjs';
+import { balanceOf, lock, refundEscrow, settleFromEscrow, transfer } from './ledger.mjs';
+import { WAO_ID, getTreasury, isTreasuryAccount, spentInWindow, treasuryAccount, treasurySettings, treasuryView } from './treasuries.mjs';
 
 export class PaymentError extends Error {
   constructor(code, message, details) { super(message); this.code = code; if (details) this.details = details; }
@@ -97,6 +98,7 @@ export function publicProposal(p) {
     proposalId: p.id,
     state: p.state,
     kind: a.type,
+    wao: a.wao ?? null,
     payer: a.payer,
     recipient: a.recipient,
     recipientAddress: a.recipientAddress,
@@ -136,18 +138,25 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
 
   async function proposeTransfer(input = {}, { proposer = 'agent:mcp-client' } = {}) {
     const now = clock();
-    const { contributorId, recipientAddress = null, amount, currency = DIGITAL_CASH.symbol, quoteId = null, contributionRef, memo = '', idempotencyKey } = input;
+    const { contributorId, recipientAddress = null, amount, currency = DIGITAL_CASH.symbol, quoteId = null, contributionRef, memo = '', idempotencyKey, waoId } = input;
     await sweep(now);
     return store.transact(state => {
       expireStale(state, now);
-      const slot = idempotent(state, 'propose', idempotencyKey, { contributorId, recipientAddress, amount, currency, quoteId, contributionRef, memo }, now);
+      const slot = idempotent(state, 'propose', idempotencyKey, { contributorId, recipientAddress, amount, currency, quoteId, contributionRef, memo, waoId }, now);
       if (slot.replay) {
         const current = state.proposals[slot.replay.proposalId];
         return current ? { ...slot.replay, ...publicProposal(current), idempotentReplay: true } : slot.replay;
       }
 
       need(typeof contributorId === 'string' && IDENTITY.test(contributorId), 'validation_failed', 'contributorId must be a WAO identity id (letters, digits and : _ . @ -, up to 64 characters).');
-      need(contributorId !== TREASURY_ID, 'validation_failed', 'The treasury cannot be the recipient.');
+      need(!isTreasuryAccount(contributorId), 'validation_failed', 'A treasury cannot be the recipient.');
+      let treasury = null;
+      if (waoId !== undefined) {
+        need(typeof waoId === 'string' && WAO_ID.test(waoId), 'validation_failed', 'waoId must be a WAO site id such as telcoin-builder-wao (lowercase letters, digits and -).');
+        treasury = getTreasury(state, waoId);
+        need(treasury, 'treasury_not_found', `${waoId} has no treasury yet. A human approver opens one with bin/approve.mjs treasury-open.`);
+        need(treasury.status === 'active', 'treasury_paused', `The ${waoId} treasury is paused. A human approver can resume it.`);
+      }
       need(recipientAddress === null || (typeof recipientAddress === 'string' && ADDRESS.test(recipientAddress)), 'validation_failed', 'recipientAddress, if given, must be a 0x-prefixed 20-byte testnet address.');
       need(typeof contributionRef === 'string' && REF.test(contributionRef), 'validation_failed', 'contributionRef (the contribution receipt id) is required: ASCII letters, digits and : _ . -, up to 120 characters.');
       need(typeof memo === 'string' && memo.length <= 280 && !UNSAFE_TEXT.test(memo), 'validation_failed', 'memo must be at most 280 characters with no control characters, line breaks or direction overrides.');
@@ -172,13 +181,15 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
       }
       need(settleMinor > 0n, 'validation_failed', 'The converted amount rounds to zero.');
       need(settleMinor <= toMinor(MAX_TRANSFER, DIGITAL_CASH.decimals), 'over_limit', `The prototype caps one transfer at ${MAX_TRANSFER} ${DIGITAL_CASH.symbol}.`);
+      if (treasury) need(settleMinor <= BigInt(treasury.perTransferCapMinor), 'over_limit', `The ${waoId} treasury caps one transfer at ${fromMinor(treasury.perTransferCapMinor, DIGITAL_CASH.decimals)} ${DIGITAL_CASH.symbol}.`);
 
       const duplicate = Object.values(state.proposals).find(p => contributionKey(p.action.contributionRef) === contributionKey(contributionRef) && LIVE_STATES.has(p.state));
       need(!duplicate, 'duplicate_contribution', `Contribution ${contributionRef} already has a live proposal (${duplicate?.id}, ${duplicate?.state}). One contribution earns one credit.`);
 
       const action = {
         type: 'contribution_credit',
-        payer: TREASURY_ID,
+        ...(treasury ? { wao: waoId } : {}),
+        payer: treasury ? treasury.account : TREASURY_ID,
         recipient: contributorId,
         recipientAddress,
         asset: DIGITAL_CASH.symbol,
@@ -243,15 +254,27 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
       need(actionHashOf(p.action) === p.actionHash, 'action_tampered', 'The stored action no longer matches its hash. Do not approve; propose again.');
       const reissue = p.state === 'approved' && p.approval && Date.parse(p.approval.tokenExpiresAt) <= now;
       need(p.state === 'pending_approval' || reissue, p.state === 'expired' ? 'proposal_expired' : 'invalid_state', `Proposal is ${p.state}; only a pending proposal (or an approved one whose token expired) can be approved.`);
+      if (p.action.wao) {
+        const t = getTreasury(state, p.action.wao);
+        need(t && t.account === p.action.payer, 'treasury_not_found', `The ${p.action.wao} treasury no longer matches this proposal. Reject it and propose again.`);
+        need(t.status === 'active', 'treasury_paused', `The ${p.action.wao} treasury is paused. Resume it before approving.`);
+      }
       if (!reissue) {
+        if (p.action.wao) {
+          const t = getTreasury(state, p.action.wao);
+          const spent = spentInWindow(state, p.action.wao, now);
+          const amount = BigInt(p.action.settleAmountMinor);
+          need(spent + amount <= BigInt(t.dailyBudgetMinor), 'budget_exceeded', `Approving this would take the ${p.action.wao} treasury past its 24 hour budget of ${fromMinor(t.dailyBudgetMinor, DIGITAL_CASH.decimals)} ${DIGITAL_CASH.symbol} (${fromMinor(spent, DIGITAL_CASH.decimals)} already approved). Wait, or raise the budget first.`);
+        }
         lock(state, p.action.payer, p.action.settleAmountMinor, { reason: `Escrow for contribution credit ${p.action.contributionRef}`, ref: p.id, now });
       } else {
         need(p.approval.approverId === approverId, 'approver_mismatch', `Only the original approver (${p.approval.approverId}) can reissue this token.`);
       }
       const token = randomBytes(32).toString('hex');
       p.state = 'approved';
+      const firstApprovedAt = reissue ? (p.approval.firstApprovedAt ?? p.approval.approvedAt) : new Date(now).toISOString();
       p.approval = {
-        approverId, approverName: approverName.trim(), approvedAt: new Date(now).toISOString(),
+        approverId, approverName: approverName.trim(), approvedAt: new Date(now).toISOString(), firstApprovedAt,
         actionHash: p.actionHash, tokenHash: sha256(token), tokenExpiresAt: new Date(now + APPROVAL_TOKEN_TTL_MS).toISOString(),
       };
       p.history.push({ at: new Date(now).toISOString(), event: reissue ? 'approval_token_reissued' : 'approved', by: approverId });
@@ -295,6 +318,11 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
       need(supplied.length === stored.length && timingSafeEqual(supplied, stored), 'invalid_approval_token', 'That approval token does not match this proposal.');
       need(Date.parse(p.approval.tokenExpiresAt) > now, 'approval_expired', 'The approval token has expired. The approver can reissue it with bin/approve.mjs approve.');
       need(actionHashOf(p.action) === p.actionHash && p.approval.actionHash === p.actionHash, 'action_tampered', 'The action changed after approval. Settlement refused.');
+      if (p.action.wao) {
+        const t = getTreasury(state, p.action.wao);
+        need(t && t.account === p.action.payer, 'treasury_not_found', `The ${p.action.wao} treasury no longer matches this proposal. Settlement refused.`);
+        need(t.status === 'active', 'treasury_paused', `The ${p.action.wao} treasury is paused, so nothing pays out. Escrow stays locked until a human resumes the treasury or rejects the proposal.`);
+      }
       const claim = randomUUID();
       p.state = 'settling';
       p.claim = claim;
@@ -370,6 +398,64 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
     });
   }
 
+  // Human-only (bin/approve.mjs). Opens a treasury for one WAO with its own caps. Starts empty.
+  async function openTreasury({ approverId, approverPassphrase, waoId, name, perTransferCap, dailyBudget } = {}) {
+    const now = clock();
+    return store.transact(state => {
+      verifyApprover(state, approverId, approverPassphrase);
+      need(typeof waoId === 'string' && WAO_ID.test(waoId), 'validation_failed', 'waoId must be a WAO site id such as telcoin-builder-wao (lowercase letters, digits and -).');
+      need(typeof name === 'string' && name.trim().length >= 2 && name.length <= 120 && !UNSAFE_TEXT.test(name), 'validation_failed', 'name (the WAO\'s display name) is required, plain text, up to 120 characters.');
+      state.treasuries ??= {};
+      need(!getTreasury(state, waoId), 'treasury_exists', `${waoId} already has a treasury.`);
+      const account = treasuryAccount(waoId);
+      need(!state.accounts[account] && !state.ledger.some(r => r.entity === account), 'treasury_exists', `The account ${account} already has history. Nothing was opened.`);
+      const settings = treasurySettings({ perTransferCap, dailyBudget }, need);
+      state.treasuries[waoId] = { waoId, name: name.trim(), account, status: 'active', ...settings, openedBy: approverId, openedAt: new Date(now).toISOString(), history: [{ at: new Date(now).toISOString(), event: 'opened', by: approverId }] };
+      return treasuryView(state, waoId, now);
+    });
+  }
+
+  // Human-only. Moves mock teUSD from the root treasury into one WAO's treasury. Nothing is minted.
+  async function fundTreasury({ approverId, approverPassphrase, waoId, amount } = {}) {
+    const now = clock();
+    return store.transact(state => {
+      verifyApprover(state, approverId, approverPassphrase);
+      const t = getTreasury(state, waoId);
+      need(t, 'treasury_not_found', `${waoId} has no treasury.`);
+      const minor = toMinor(amount, DIGITAL_CASH.decimals);
+      need(minor > 0n, 'validation_failed', 'amount must be greater than zero.');
+      transfer(state, TREASURY_ID, t.account, minor, { reason: `Fund ${waoId} treasury (simulated, no value)`, ref: `fund:${waoId}`, now });
+      t.history.push({ at: new Date(now).toISOString(), event: 'funded', by: approverId, amount: fromMinor(minor, DIGITAL_CASH.decimals) });
+      return treasuryView(state, waoId, now);
+    });
+  }
+
+  // Human-only. Pause stops new proposals and approvals for that WAO; resume reopens it.
+  async function setTreasuryStatus({ approverId, approverPassphrase, waoId, status } = {}) {
+    const now = clock();
+    return store.transact(state => {
+      verifyApprover(state, approverId, approverPassphrase);
+      const t = getTreasury(state, waoId);
+      need(t, 'treasury_not_found', `${waoId} has no treasury.`);
+      need(status === 'active' || status === 'paused', 'validation_failed', 'status must be active or paused.');
+      t.status = status;
+      t.history.push({ at: new Date(now).toISOString(), event: status === 'paused' ? 'paused' : 'resumed', by: approverId });
+      return treasuryView(state, waoId, now);
+    });
+  }
+
+  // Read only; safe for agents. One WAO, or every WAO treasury.
+  async function treasuryStatus({ waoId } = {}) {
+    const now = clock();
+    const state = await store.read();
+    if (waoId !== undefined) {
+      const view = treasuryView(state, waoId, now);
+      need(view, 'treasury_not_found', `${waoId} has no treasury.`);
+      return view;
+    }
+    return { asset: DIGITAL_CASH.symbol, simulated: true, treasuries: Object.keys(state.treasuries ?? {}).sort().map(id => treasuryView(state, id, now)) };
+  }
+
   async function getProposal(proposalId) {
     const state = await store.read();
     return publicProposal(state.proposals[proposalId]);
@@ -390,5 +476,5 @@ export function createPayments({ store, fx, backend, clock = () => Date.now() })
     };
   }
 
-  return { quoteFx, proposeTransfer, registerApprover, confirmProposal, rejectProposal, recoverProposal, settleContributionCredit, getProposal, listProposals, ledgerView, backend };
+  return { quoteFx, proposeTransfer, openTreasury, fundTreasury, setTreasuryStatus, treasuryStatus, registerApprover, confirmProposal, rejectProposal, recoverProposal, settleContributionCredit, getProposal, listProposals, ledgerView, backend };
 }
