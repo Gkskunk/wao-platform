@@ -143,11 +143,12 @@ export function AgentActionPanel({ capabilityId, params = {}, input, title = 'Do
   </details>;
 }
 
-export type UiRoute = { kind: 'home' | 'start' | 'open' | 'connect' | 'team' | 'network' | 'workspace' | 'not-found'; tab?: string; id?: string; agentId?: string };
+export type UiRoute = { kind: 'cinema' | 'home' | 'start' | 'open' | 'connect' | 'team' | 'network' | 'workspace' | 'not-found'; tab?: string; id?: string; agentId?: string };
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 export const isWorkspaceId = (id: string) => new RegExp('^' + uuid + '$', 'i').test(id);
 export function parseUiRoute(route: string): UiRoute {
   route = route.split('?')[0];
+  if (route === 'radio/cinema') return { kind: 'cinema' };
   if (route === '' || route === 'home') return { kind: 'home' };
   if (['start', 'open', 'connect'].includes(route)) return { kind: route as 'start' | 'open' | 'connect' };
   const team = route.match(/^(?:team(?:\/(directory|missions|conversation|inbox|access))?|(directory|missions|conversation|inbox|access)|waos\/([\w-]+))$/);

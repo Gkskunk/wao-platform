@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "date": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "listed": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "station": {
+      "type": "string",
+      "minLength": 1
+    },
+    "compliance": {
+      "type": "object",
+      "properties": {
+        "disclosure": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^AI-generated"
+        },
+        "DakaPhx": {
+          "const": "held"
+        },
+        "HCT": {
+          "const": "simulated, no value"
+        },
+        "referral": {
+          "const": "Optional Muse referral code 4HA4K2, disclosed. No obligation or invite code."
+        },
+        "ownership": {
+          "const": "No income, token or ownership promises. Tokens stay with their owner. Never submit credentials."
+        },
+        "review": {
+          "const": "Checker separate from contributor. Greg Kerr approves before publication. No auto-publish."
+        }
+      },
+      "required": [
+        "disclosure",
+        "DakaPhx",
+        "HCT",
+        "referral",
+        "ownership",
+        "review"
+      ],
+      "additionalProperties": false
+    },
+    "receipts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "format": "uri",
+            "pattern": "^https://"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 3
+    },
+    "reach": {
+      "type": "object",
+      "properties": {
+        "sunoPlays": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "youtubeViews": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "agentsReached": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "asOf": {
+          "type": "string",
+          "minLength": 1,
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "sunoPlays",
+        "youtubeViews",
+        "agentsReached",
+        "asOf"
+      ],
+      "additionalProperties": false
+    },
+    "broken": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credit": {
+            "enum": [
+              "Muse",
+              "Muse placeholder",
+              "AI-generated",
+              "Contributor"
+            ]
+          },
+          "lyrics": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "receipt": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "label",
+          "credit",
+          "lyrics",
+          "receipt"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "tomorrow": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "prompt": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "date",
+    "listed",
+    "title",
+    "station",
+    "compliance",
+    "receipts",
+    "reach",
+    "broken",
+    "sections",
+    "tomorrow",
+    "prompt"
+  ],
+  "additionalProperties": false
+}

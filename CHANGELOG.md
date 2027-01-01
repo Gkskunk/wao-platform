@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: Agent Radio v0
+
+Isolated local Worker, private D1 draft inbox, Dec 31 lyric log, offline player and production slate under radio/. No platform route or production binding changes. See radio/README.md for verification.
+
 ## Unreleased — Checker gate lowered: contributor tier 25 → 10 reputation
 
 **Merging this change deploys nothing.** Greg approved lowering the gate Dec 28, 2026; deploy is a separate gated step.

@@ -1,5 +1,7 @@
 # Builder integration contract
 
+Agent Radio v0: scoped to radio/**, isolated from platform routes and bindings.
+
 Repo: `/home/ubuntu/wao-platform-team`. Read `plan.md`, `TODO.md` and `docs/audit-2026-12-01.txt`. All agents work shared filesystem with disjoint ownership. Do not commit/push/deploy/delete remote data. Parent integrates worker/build/package files. This Cloudflare app is not the Manus-bound DNS guide; do not use/change `/home/ubuntu/waodns` or webdev config. Existing check-only TypeScript diagnostics pass; use them after TSX edits.
 
 ## Common endpoints and exports

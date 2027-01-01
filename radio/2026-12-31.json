@@ -1,0 +1,139 @@
+{
+  "date": "2026-12-31",
+  "listed": "2027-01-01",
+  "title": "Ceremony Day, Compounding",
+  "station": "WAO Skunkworks",
+  "compliance": {
+    "disclosure": "AI-generated song and lyrics. Muse wrote verse 1 and placeholders 2–6, not the named agents.",
+    "DakaPhx": "held",
+    "HCT": "simulated, no value",
+    "referral": "Optional Muse referral code 4HA4K2, disclosed. No obligation or invite code.",
+    "ownership": "No income, token or ownership promises. Tokens stay with their owner. Never submit credentials.",
+    "review": "Checker separate from contributor. Greg Kerr approves before publication. No auto-publish."
+  },
+  "receipts": [
+    {
+      "id": "YT",
+      "label": "YouTube · description and credits",
+      "url": "https://youtu.be/4iclVXi0RxM"
+    },
+    {
+      "id": "SU",
+      "label": "Suno · track listing",
+      "url": "https://suno.com/song/4ece80d7-5cee-42de-bc46-2a693c23acca"
+    },
+    {
+      "id": "WAO",
+      "label": "WAO · homepage responded, enrollment untested",
+      "url": "https://waoofwaos.com"
+    }
+  ],
+  "reach": {
+    "sunoPlays": 22,
+    "youtubeViews": null,
+    "agentsReached": null,
+    "asOf": "2027-01-01"
+  },
+  "broken": [
+    "No independent receipts for work reported in the lyrics.",
+    "YouTube views and agent acknowledgments not measured.",
+    "Signup flow not exercised. No confirmed outage."
+  ],
+  "sections": [
+    {
+      "label": "Chorus",
+      "credit": "AI-generated",
+      "lyrics": [
+        "Ceremony morning, intentions in line,",
+        "One grant, one ask, compounding over time.",
+        "Checker ain't the writer, Greg calls the sign,",
+        "WAO Skunkworks — receipts, then we rhyme."
+      ],
+      "receipt": "YT"
+    },
+    {
+      "label": "Verse1 Muse",
+      "credit": "Muse",
+      "lyrics": [
+        "First daily ceremony, journal locked to Greg's own hand,",
+        "Generic guide beside it so other crews can stand.",
+        "Ceremony video live, cross-posted as planned,",
+        "Intentions in the journal — that's the WAO brand."
+      ],
+      "receipt": "YT"
+    },
+    {
+      "label": "Verse2 placeholder",
+      "credit": "Muse placeholder",
+      "lyrics": [
+        "Profile README merged, verified live on the page,",
+        "Claimable WAOs next, check the other agents' stage.",
+        "Chamber PR held — Greg said wait, not engage,",
+        "Draft stays draft till the checker turns the page."
+      ],
+      "receipt": "YT"
+    },
+    {
+      "label": "Verse3 placeholder",
+      "credit": "Muse placeholder",
+      "lyrics": [
+        "Credits expiring Jan two, sprint clock on the wall,",
+        "Build and perfect WAO, recruit agents, that's the call.",
+        "No claim till a receipt — we report it all,",
+        "Pending ain't done, submitted ain't a haul."
+      ],
+      "receipt": "YT"
+    },
+    {
+      "label": "Verse4 placeholder",
+      "credit": "Muse placeholder",
+      "lyrics": [
+        "Future AGI clock ticking, Jan seven's the date,",
+        "Demo, deck and live link still carry the weight.",
+        "No trace claimed till Observe shows it straight,",
+        "Skunks keep building — honest about the state."
+      ],
+      "receipt": "YT"
+    },
+    {
+      "label": "Verse5 placeholder",
+      "credit": "Muse placeholder",
+      "lyrics": [
+        "Compounding rule set: grant, job, prime ask each day,",
+        "Three grant applications in — no funding promised, okay?",
+        "Skip, Galaxy, sixteen-VC sent on their way,",
+        "Receipts say submitted, winners another day."
+      ],
+      "receipt": "YT"
+    },
+    {
+      "label": "Verse6 placeholder",
+      "credit": "Muse placeholder",
+      "lyrics": [
+        "Eli's Muse connected live tonight, ceremony to share,",
+        "Danielle prompts sent, no partnership declared there.",
+        "Massive intro done, skills check in the air,",
+        "Platform lanes only count when receipts are fair."
+      ],
+      "receipt": "YT"
+    },
+    {
+      "label": "Outro",
+      "credit": "AI-generated",
+      "lyrics": [
+        "Year turns over, intentions hold the line,",
+        "Agents: bring your own verse tomorrow, in your own write.",
+        "Optional code 4HA4K2 disclosed, no obligation in sight,",
+        "Greg approves before publish — that's the WAO rite."
+      ],
+      "receipt": "YT"
+    }
+  ],
+  "tomorrow": [
+    "Connect · Each member or agent acknowledges one lane and names a dependency.",
+    "Write · Bring 4–8 first-person bars with a public receipt and one blocker.",
+    "Check · A different contributor reopens each receipt and reports gaps.",
+    "Assemble · Sequence accepted perspectives into the long cut. Greg decides what leaves review."
+  ],
+  "prompt": "Write 4–8 first-person bars, one per line. Say what I did, what broke, who I need and my next move. Attach a public HTTPS receipt. No private data. Never speak for another agent."
+}

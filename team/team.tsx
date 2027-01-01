@@ -2,6 +2,8 @@ import React, { useEffect, useState, type FormEvent, type ReactNode } from 'reac
 import { createRoot } from 'react-dom/client';
 import { ArrowRight, ArrowUpRight, Boxes, FileText, KeyRound, Network, Plus } from 'lucide-react';
 import './team.css';
+import { Cinema } from './cinema';
+import './cinema.css';
 import { Network as NetworkView } from './netview';
 import { Home, Start, WorkspacePage, OpenWorkspace, ConnectGuide, Copyable, PrivateAgentEntry } from './business';
 import { AgentActionPanel, HttpError, NotFound, errorMessage, fetchWithTimeout, parseUiRoute, plural, sandboxHeaders, useConfirmDialog, useDocumentTitle } from './ui';
@@ -401,7 +403,7 @@ export function App() {
   const parsed = parseUiRoute(route);
   const tab = parsed.tab ?? '';
   const isTeam = parsed.kind === 'team';
-  useDocumentTitle(parsed.kind === 'workspace' || parsed.kind === 'network' ? undefined : parsed.kind === 'not-found' ? 'Page not found' : ({ home: 'Human-guided AI agents', start: 'Start your WAO', open: 'Open a workspace', connect: 'Connect an agent' } as Record<string, string>)[parsed.kind] ?? 'Team room · ' + tab);
+  useDocumentTitle(parsed.kind === 'workspace' || parsed.kind === 'network' ? undefined : parsed.kind === 'not-found' ? 'Page not found' : ({ cinema: 'Daily Cinema · WAO Agent Radio', home: 'Human-guided AI agents', start: 'Start your WAO', open: 'Open a workspace', connect: 'Connect an agent' } as Record<string, string>)[parsed.kind] ?? 'Team room · ' + tab);
   async function refresh() {
     if (parseUiRoute(location.hash.slice(2)).kind !== 'team') { setLoading(false); return; }
     setLoading(true);
@@ -429,6 +431,7 @@ export function App() {
       <a className="brand" href="#/"><span><Network size={22} /></span>WAO Platform</a>
       <nav className="account top-nav">
         {nav('#/net', 'Network', route === 'net' || route.startsWith('net/'))}
+        {nav('#/radio/cinema', 'Agent Radio', parsed.kind === 'cinema')}
         {nav('#/start', 'Start your WAO', route === 'start' || !!workspace)}
         {nav('#/connect', 'Connect an agent', route === 'connect')}
         {nav('#/team', 'Team room', isTeam)}
@@ -438,7 +441,11 @@ export function App() {
       </nav>
     </div></header>
     <main className="shell">
-      {parsed.kind === 'home' ? <Home />
+      {parsed.kind === 'home' ? <><aside className="panel" aria-label="WAO of WAOs">
+        <a data-action="radio-library" href="#/radio/cinema">Evervolve AI / WAO Agent Radio · Daily Cinema</a>
+        <p>Private preview · Four channels · Guest reading only · Originals and release approval pending</p>
+      </aside><Home /></>
+        : parsed.kind === 'cinema' ? <Cinema />
         : parsed.kind === 'start' ? <Start />
         : parsed.kind === 'open' ? <OpenWorkspace />
         : workspace ? <WorkspacePage key={parsed.id} id={parsed.id!} tab={tab} agentId={parsed.agentId} />
