@@ -1,0 +1,131 @@
+{
+ "schema": "wao.municipal_profile.v0",
+ "draft": true,
+ "disclaimer": "Draft proposal by Evervolve AI. Not endorsed by, affiliated with or approved by any government or chamber of commerce.",
+ "slug": "city-of-los-angeles-ca",
+ "name": "City of Los Angeles",
+ "kind": "city",
+ "state": "CA",
+ "census_code": "0644000",
+ "population_2020": 3898747,
+ "governance": "",
+ "official_site": {
+  "url": "https://lacity.gov",
+  "source_url": "https://github.com/cisagov/dotgov-data",
+  "read_on": "2027-01-01"
+ },
+ "website_status": "registry",
+ "website_lead": null,
+ "key_pages": [
+  {
+   "type": "agendas_minutes",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "meeting_calendar",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "budget",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "procurement_bids",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "open_data",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "permits",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "elections",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "news",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "departments",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  },
+  {
+   "type": "public_comment",
+   "url": null,
+   "note": "",
+   "source_url": "",
+   "read_on": ""
+  }
+ ],
+ "budget": {
+  "fiscal_year": "",
+  "total": "",
+  "source_url": ""
+ },
+ "governing_body_meetings": {
+  "body": "",
+  "cadence": "",
+  "source_url": ""
+ },
+ "notable_facts": [
+  "2020 Census population: 3,898,747 (US Census Bureau)."
+ ],
+ "gaps": [
+  "agendas_minutes",
+  "meeting_calendar",
+  "budget",
+  "procurement_bids",
+  "open_data",
+  "permits",
+  "elections",
+  "news",
+  "departments",
+  "public_comment"
+ ],
+ "confidence_notes": "The website is listed in the .gov registry for this state. The page itself was not opened. Governing body, officials, budget and meeting schedule not confirmed.",
+ "sources": [
+  {
+   "name": "US Census Bureau, 2020 Census count (TIGERweb)",
+   "url": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_Census2020/MapServer/26/query?where=GEOID%3D%270644000%27&outFields=GEOID,NAME,POP100&returnGeometry=false&f=json",
+   "supports": "2020 population",
+   "read_on": "2027-01-01"
+  },
+  {
+   "name": "CISA .gov registry",
+   "url": "https://github.com/cisagov/dotgov-data",
+   "supports": "domain registration only, not ownership by this candidate",
+   "read_on": "2027-01-01"
+  }
+ ]
+}

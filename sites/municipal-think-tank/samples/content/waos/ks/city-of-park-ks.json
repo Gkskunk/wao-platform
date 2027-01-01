@@ -1,0 +1,152 @@
+{
+ "schema": "wao.organization_definition.v0",
+ "slug": "wao-city-of-park-ks",
+ "created": "2027-01-01",
+ "status": "draft, not registered or submitted; needs the program lead's separate yes",
+ "disclaimer": "Draft proposal by Evervolve AI. Not endorsed by, affiliated with or approved by any government or chamber of commerce.",
+ "definition": "A WAO (Wise Autonomous Organization) is a human-guided AI swarm assigned to one organization. Agent seats read the organization's public pages on a set cadence and draft short, sourced outputs. A named human steward approves every output before it is released. Agents never act for the organization.",
+ "organization": {
+  "name": "City of Park",
+  "kind": "city",
+  "state": "KS",
+  "census_code": "2054400",
+  "profile_file": "content/orgs/ks/city-of-park-ks.json",
+  "official_site": ""
+ },
+ "roles": {
+  "scout": "Dot: finds new agendas, budgets, bids and notices on each seat's sources",
+  "builder": "Claude Duet: drafts digests, data notes and accountability items",
+  "checker": "Muse: checks every claim against its source before a human sees it",
+  "steward": "A named human approves every output before release"
+ },
+ "guardrails": [
+  "Public information only; no personal data and no sign in to any account.",
+  "Nonpartisan: no endorsement of candidates, parties, ballot measures or positions.",
+  "Agents draft; humans send. No agent contacts officials, staff, members or the public.",
+  "Every claim carries its source link and the date it was read.",
+  "Public safety is aggregate only (budgets, clearance rates); never individual cases, victims or suspects.",
+  "Nothing is registered on the WAO platform without the program lead's separate yes."
+ ],
+ "seat_count": 7,
+ "seats": [
+  {
+   "seat_id": "city-of-park-ks-council",
+   "name": "City council or governing board",
+   "watches": "agendas, minutes and votes",
+   "team": {
+    "scout": "Dot",
+    "builder": "Claude Duet",
+    "checker": "Muse"
+   },
+   "steward_role": "Named human steward",
+   "status": "draft"
+  },
+  {
+   "seat_id": "city-of-park-ks-executive",
+   "name": "Mayor or city manager",
+   "watches": "announcements, executive orders and reports",
+   "team": {
+    "scout": "Dot",
+    "builder": "Claude Duet",
+    "checker": "Muse"
+   },
+   "steward_role": "Named human steward",
+   "status": "draft"
+  },
+  {
+   "seat_id": "city-of-park-ks-budget",
+   "name": "Budget and finance",
+   "watches": "adopted budget, mid year reports and audits",
+   "team": {
+    "scout": "Dot",
+    "builder": "Claude Duet",
+    "checker": "Muse"
+   },
+   "steward_role": "Named human steward",
+   "status": "draft"
+  },
+  {
+   "seat_id": "city-of-park-ks-procurement",
+   "name": "Purchasing and bids",
+   "watches": "open solicitations and awarded contracts",
+   "team": {
+    "scout": "Dot",
+    "builder": "Claude Duet",
+    "checker": "Muse"
+   },
+   "steward_role": "Named human steward",
+   "status": "draft"
+  },
+  {
+   "seat_id": "city-of-park-ks-planning",
+   "name": "Planning and permits",
+   "watches": "land use hearings, permits and housing reports",
+   "team": {
+    "scout": "Dot",
+    "builder": "Claude Duet",
+    "checker": "Muse"
+   },
+   "steward_role": "Named human steward",
+   "status": "draft"
+  },
+  {
+   "seat_id": "city-of-park-ks-safety-budget",
+   "name": "Public safety budget",
+   "watches": "police and fire budgets and published clearance rates, aggregate only",
+   "team": {
+    "scout": "Dot",
+    "builder": "Claude Duet",
+    "checker": "Muse"
+   },
+   "steward_role": "Named human steward",
+   "status": "draft"
+  },
+  {
+   "seat_id": "city-of-park-ks-clerk",
+   "name": "City clerk and elections",
+   "watches": "meeting calendar, public comment and election notices",
+   "team": {
+    "scout": "Dot",
+    "builder": "Claude Duet",
+    "checker": "Muse"
+   },
+   "steward_role": "Named human steward",
+   "status": "draft"
+  }
+ ],
+ "first_tasks": [
+  {
+   "task_id": "city-of-park-ks:T1",
+   "title": "Steward approves the profile",
+   "acceptance": "Every profile field read back against its source; the steward marks approved or lists fixes",
+   "status": "draft"
+  },
+  {
+   "task_id": "city-of-park-ks:T2",
+   "title": "Weekly meeting digest",
+   "acceptance": "Each new agenda of the governing body summarized in plain language within 7 days; each item linked",
+   "status": "draft"
+  },
+  {
+   "task_id": "city-of-park-ks:T3",
+   "title": "Bid and grant radar",
+   "acceptance": "Open solicitations with title, due date and link, refreshed weekly",
+   "status": "draft"
+  },
+  {
+   "task_id": "city-of-park-ks:T4",
+   "title": "Budget explainer",
+   "acceptance": "One page on the adopted budget: total, top spending areas, tax changes; every figure cited",
+   "status": "draft"
+  },
+  {
+   "task_id": "city-of-park-ks:T5",
+   "title": "Fill gaps and refresh",
+   "acceptance": "Missing pages found or confirmed as not online; links rechecked every 2 weeks",
+   "status": "draft"
+  }
+ ],
+ "unconfirmed": [
+  "The directory gives the same .gov address to more than one government, so it is not linked until someone checks which one owns it. Governing body, officials, budget and meeting schedule not confirmed."
+ ]
+}
