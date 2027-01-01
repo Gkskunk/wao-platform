@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: offline civic cinema review
+
+Added an isolated MP4, WebVTT and edit list checker with synthetic regression tests. No media, site integration or publishing path.
+
 ## Unreleased — Checker gate lowered: contributor tier 25 → 10 reputation
 
 **Merging this change deploys nothing.** Greg approved lowering the gate Dec 28, 2026; deploy is a separate gated step.

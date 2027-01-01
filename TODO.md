@@ -1,5 +1,9 @@
 # Audit outcome tracking
 
+## Civic cinema review
+
+Keep release on hold until independent editorial, location disclosure, rights and human approval checks. Technical receipts do not grant permission.
+
 ## Google and GitHub sign-in — December 8, 2026 (PR #16, not deployed)
 
 - [x] OAuth signup, single-use session handoff, identity linking and caps implemented; local Node tests pass.
