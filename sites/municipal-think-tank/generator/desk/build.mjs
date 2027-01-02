@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import './rules.js';
+import './watch-policy.js';
 import './film-contract.js';
 import {candidates} from './adapter.mjs';
 import {editions,permit} from './editions.mjs';
@@ -23,9 +24,13 @@ export function deskFiles(profiles=[],areas={},index=[],includeRegions=true) {
   const regional=includeRegions?loadRegions():null;
   CivicRules.validate(data);
   const files = Object.fromEntries(['index.html','desk.css','rules.js','app.js','records.json','review.js','studio.js','studio.css',
+    'watch.css','watch.js','watch-policy.js',
     'explore.html','explore.css','explore.js','evidence.js',
     'tabletop.html','tabletop.css','continuity.js','tabletop.js','film-contract.js','film-review.js','film-review.css']
     .map(name => [name,read(name)]));
+  const watch=read('watch.json');
+  if(createHash('sha256').update(watch).digest('hex')!==WatchPolicy.pin) throw Error('Unverified opportunity snapshot');
+  files['watch.html']=read('watch.html').replace('WATCH_BYTES',Buffer.from(watch).toString('base64'));
   // Classic scripts work under file:// without fetch, CORS exceptions or a server.
   CivicRules.validate({...data,records:[...data.records,permit]});
   const sourceRoot=createHash('sha256').update(FilmContract.sourceBytes({...data,permit})).digest('hex');

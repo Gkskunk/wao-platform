@@ -1,0 +1,95 @@
+[
+  {
+    "territory": "Glendale",
+    "issuer": "City of Glendale · Purchasing",
+    "type": "Invitation to bid",
+    "id": "SPEC 3874",
+    "title": "Sports Complex · Field 3 artificial turf",
+    "stage": "Bid listing",
+    "date": "2027-01-06",
+    "reported": "Open",
+    "url": "https://www.glendaleca.gov/government/departments/finance/purchasing/rfp-rfq-bid-page",
+    "times": [
+      [
+        "Bid list · posted 2026-11-05",
+        "17:00",
+        null
+      ]
+    ],
+    "requirements": "Field 3 turf project. The listing alone does not establish license, bonding or site visit rules.",
+    "task": "Separate surface supply from installation capabilities.",
+    "verify": "Find the specification, licensing class, bond and walk-through clauses.",
+    "checked": "2027-01-02"
+  },
+  {
+    "territory": "Los Angeles",
+    "issuer": "Los Angeles Housing Department",
+    "type": "RFP",
+    "id": "RAMP 231594",
+    "title": "IT and ServiceNow services",
+    "stage": "Proposal deadline",
+    "date": "2027-01-11",
+    "reported": "Unknown",
+    "url": "https://housing.lacity.gov/events/submission-deadline-information-technology-professional-services-request-for-proposals-rfp-2",
+    "times": [
+      [
+        "Event narrative",
+        "17:00",
+        "PT"
+      ],
+      [
+        "Calendar widget",
+        "17:00",
+        "GMT+00:00"
+      ]
+    ],
+    "requirements": "One or both categories. For both, separate narrative, budget and cost allocation by service.",
+    "task": "Map past work to IT services versus ServiceNow.",
+    "verify": "Check Section IV against separate category work lists.",
+    "checked": "2027-01-02"
+  },
+  {
+    "territory": "Burbank",
+    "issuer": "City of Burbank · City Clerk",
+    "type": "Public meeting",
+    "id": "Bid Schedule 1467",
+    "title": "First Street bike lane",
+    "stage": "Council forecast",
+    "date": "2027-01-12",
+    "reported": "Unknown",
+    "url": "https://www.burbankca.gov/web/city-clerks-office/agenda-forecast",
+    "times": [
+      [
+        "Joint meeting forecast",
+        null,
+        null
+      ]
+    ],
+    "requirements": "Proposed protest denial and contract authorization. Subject to change; neither a bid invitation nor a recorded decision.",
+    "task": "Identify which work packages depend on a council decision.",
+    "verify": "Compare the posted agenda, staff report and adopted minutes before recording an outcome.",
+    "checked": "2027-01-02"
+  },
+  {
+    "territory": "Hollywood",
+    "issuer": "Hollywood Chamber of Commerce",
+    "type": "Business workshop",
+    "id": null,
+    "title": "Hollywood On Point",
+    "stage": "Event start",
+    "date": "2027-01-21",
+    "reported": "Unknown",
+    "url": "https://business.hollywoodchamber.net/ap/Events/Register/xRF6zg6SMCYC7",
+    "times": [
+      [
+        "Event listing · ends 14:30 PST",
+        "11:30",
+        "PST"
+      ]
+    ],
+    "requirements": "Hollywood community businesses, members and nonmembers; maximum three per organization. Capacity unknown.",
+    "task": "Prioritize three business roles without naming attendees.",
+    "verify": "Check for a changed cap, availability and revised event terms.",
+    "checked": "2027-01-02"
+  }
+]
