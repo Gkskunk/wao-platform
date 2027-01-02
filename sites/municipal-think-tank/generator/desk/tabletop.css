@@ -1,0 +1,57 @@
+*{box-sizing:border-box}
+:root{--ink:#142e31;--green:#126055;--paper:#f4f3eb;--rule:#bccbc4;--gold:#ffda94}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+header,main,footer{padding-inline:max(5vw,calc((100vw - 1200px)/2))}
+header,footer{background:var(--ink);color:#fcfaf0}
+nav,.opening{display:flex;gap:1rem;justify-content:space-between;align-items:center;flex-wrap:wrap}
+nav{padding-block:.75rem;border-bottom:1px solid #809998;font-weight:650}
+a{color:inherit;text-underline-offset:.25em;display:inline-block;padding:.65rem 0}
+.skip:not(:focus){position:absolute;left:-9999px}
+.opening{padding-block:clamp(1.7rem,4vw,4rem)}
+.opening div{flex:1 1 430px}
+.opening p{flex:1 1 250px;max-width:390px;font-size:1.12rem}
+h1,h2{font:normal clamp(1.95rem,3vw,3.1rem)/1.09 Georgia,serif;letter-spacing:-.035em;text-wrap:balance;margin:.28em 0 .5em}
+h1{font-size:clamp(2.6rem,5.3vw,5rem);margin-bottom:0;max-width:18ch}
+h3{font-size:1.1rem;margin:1.1rem 0 .5rem}
+p{margin:.6rem 0 1rem}
+small,legend{font:700 .82rem/1.5 ui-monospace,monospace;letter-spacing:.045em;color:var(--green);text-transform:uppercase}
+header small{color:var(--gold)}
+.notice,.fine,footer{font-size:.91rem}
+.notice{padding-block:.65rem}
+#steps{display:grid;grid-template-columns:repeat(6,1fr);gap:.4rem;list-style:none;margin:0 0 1.5rem;padding:0}
+#steps li{padding:.6rem .25rem;border-top:4px solid #aabdb7;font-size:.92rem}
+#steps .done{border-color:var(--green)}
+#steps [aria-current]{background:var(--ink);color:white;border-color:#dea853;padding-left:.6rem;font-weight:650}
+.layout{display:grid;grid-template-columns:minmax(0, .95fr) minmax(0,1.2fr);gap:clamp(1rem,3vw,3rem);align-items:start}
+section{min-width:0;margin-bottom:1.5rem}
+#work,#proof{background:white;padding:clamp(1rem,2.3vw,2rem);border-top:5px solid var(--green)}
+#evidence{padding-block:1rem}
+label{font-weight:600;display:block;margin:1rem 0}
+input,select,button{font:inherit;color:inherit;background:white;border:1px solid #65817e;border-radius:3px;min-height:44px}
+select,input[type=number]{display:block;width:100%;padding:.65rem;margin-top:.4rem;font-weight:400}
+input[type=checkbox],input[type=radio]{min-height:0;width:1.3rem;height:1.3rem;margin:.17rem 0;accent-color:var(--green);flex-shrink:0}
+.option{display:flex;gap:.7rem;align-items:flex-start;border:1px solid var(--rule);padding:.75rem;margin:.5rem 0;cursor:pointer}
+.option:has(:checked){border-color:var(--green);background:#e2f3ec}
+.option span span{display:block;font-weight:400;font-size:.92rem}
+fieldset{border:0;margin:1rem 0;padding:0;min-width:0}
+button{padding:.75rem 1rem;background:var(--green);color:white;border:0;font-weight:650;cursor:pointer}
+button:hover{background:var(--ink)}
+:focus-visible{outline:3px solid #a8460a;outline-offset:4px}
+header :focus-visible{outline-color:var(--gold)}
+#error{color:#8b300f;font-weight:600}
+details{border-top:1px solid var(--rule);margin-top:1.1rem}
+summary{padding:.75rem 0;cursor:pointer;font-weight:600}
+#summary:not(:empty){background:var(--ink);color:white;padding:1rem;margin-bottom:1rem}
+#summary strong{color:var(--gold);font-size:1.25rem}
+#summary p{margin-bottom:.25rem}
+#chart>div,#cards article{background:#fff;padding:.9rem;margin:.55rem 0;border-left:3px solid #65817e}
+#chart p,article p{margin:.3rem 0}
+#chart progress{display:block;width:100%;height:.9rem;accent-color:#396786}
+#chart progress.after{accent-color:var(--green)}
+#cards h3{margin:0 0 .4rem}
+dl{display:grid;grid-template-columns:1fr auto;gap:.3rem;margin:.6rem 0;font-size:.92rem}
+dd{margin:0;font-variant-numeric:tabular-nums}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem}
+footer{padding-block:1.3rem}
+@media(max-width:810px){.layout{grid-template-columns:minmax(0,1fr)}#steps{grid-template-columns:repeat(3,minmax(0,1fr))}#steps li{font-size:.83rem}#evidence{padding-top:0}nav{gap:.1rem 1rem}#work{margin-bottom:1rem}}
+@media print{header,footer,#summary:not(:empty),#summary strong{background:white;color:black}button,nav,#restart{display:none}.layout{display:block}article{break-inside:avoid}}

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: Community tabletop 001
+
+The offline civic desk and explorer now open a synthetic public-service continuity exercise. Fixed assumptions, separate mock checking, a simulated human gate, one replay and a recomputable learning receipt make losses as visible as gains. See sites/municipal-think-tank/RESILIENCE-001.md.
+
 ## Unreleased: Municipal coverage 003
 
 Add an offline coverage index, source record locators, stable geographic and provisional filing IDs, duplicate holds, pinned replay and a human-only review preflight. No organization is claimed or activated. See sites/municipal-think-tank/COVERAGE-003.md.

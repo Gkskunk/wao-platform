@@ -1,5 +1,7 @@
 # Audit outcome tracking
 
+- Resilience 001: independent checker to reproduce the fictional exercises, review keyboard and assistive-technology behavior and verify no real authority or transfer of civic data. Human acceptance pending.
+
 - Coverage 003: Dot to replay the locked snapshot and check ambiguous names, shared domains, geographic exclusions, input rights and the review boundary. Production claim integration, proof of representation and human approval remain out of scope. No push or deployment.
 
 - Civic 5: independent checker to confirm ZIP match semantics, dated evidence and exported holds. No new pilot, photo clearance, live status or human sign-off inferred.
