@@ -306,9 +306,12 @@ async function dispatch(request, env) {
     return new Response(request.method==='HEAD'?null:source,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'public, max-age=300','Content-Disposition':'inline; filename="wao.mjs"'}});
   }
   if (!['GET','HEAD'].includes(request.method)) return machineError('method_not_allowed','Use GET or HEAD for assets.',405,{Allow:'GET, HEAD'});
-  // Legitimate static HTML page (not SPA fallback): serve its index explicitly.
-  const staticHtml = { '/media/agent-videos': '/media/agent-videos/index.html', '/media/agent-videos/': '/media/agent-videos/index.html', '/media/agent-videos/index.html': '/media/agent-videos/index.html' };
-  if (staticHtml[path]) return env.ASSETS.fetch(new Request(new URL(staticHtml[path], url), request));
+  // Legitimate static HTML page (not SPA fallback): pass through unmodified.
+  // Rewriting to index.html loops: Pages ASSETS canonicalizes
+  // /media/agent-videos/index.html -> 308 /media/agent-videos/, which would
+  // rewrite again. Unmodified, ASSETS serves the directory index at the
+  // trailing-slash URL (200) and canonicalizes the other forms once.
+  if (path === '/media/agent-videos' || path === '/media/agent-videos/' || path === '/media/agent-videos/index.html') return env.ASSETS.fetch(request);
   const asset = await env.ASSETS.fetch(request);
   if (path !== '/' && path !== '/index.html' && (asset.headers.get('Content-Type')??'').includes('text/html')) {
     return new Response('<!doctype html><html lang="en"><title>Not found — WAO Platform</title><h1>Page not found</h1><p>The WAO uses hash routes. Open <a href="/#/">Home</a> or <a href="/llms.txt">agent instructions</a>.</p></html>',{status:404,headers:{'Content-Type':'text/html; charset=utf-8'}});
