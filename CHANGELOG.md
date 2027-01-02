@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: Cinema 012 parity
+
+Replaced test-time FFmpeg execution with a pinned, test-only blank MP4. The four film desks now explain cut preparation; the operator guide includes VTT, edit list and sidecar commands. No runner configuration, verification policy or permission change.
+
 ## Unreleased: Civic cinema desk 012
 
 Added opt-in local MP4 review to the four text editions, a #57 technical receipt adapter, source-bound review cues, and untrusted HOLD notes. See sites/municipal-think-tank/FILM-REVIEW-012.md. No film or account data in the build.

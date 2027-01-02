@@ -59,8 +59,14 @@ ${b?timings:`<p>Record date: ${r.day}</p>`}</div></div></section>
 <p>${b?'Text-only City-facing edition. Any selected cut is private review material, never a City promotion. ':'No film is bundled. '}Read the <a href="#evidence">source notes</a> instead, or inspect a local cut and its matching review JSON.</p>
 <noscript>Local verification needs JavaScript. The complete text edition remains available.</noscript>
 <div id="review-tools" hidden>
-<details><summary>Which files do I need?</summary>
-<p>Use a trusted silent 1080p MP4, either a 10-second preview or a 30-second hero, and its WAO film-review v1 JSON. Generate the JSON from the #57 technical receipt with the local sidecar adapter for <code>${key}</code>. Raw VTT, edit lists and technical receipts are not review manifests.</p>
+<details><summary>First time? Prepare a local cut and review JSON</summary>
+<ol>
+<li>Use only footage you are authorized to edit and screen privately. Keep the originals and rights evidence outside the repository. No footage or rights are supplied here.</li>
+<li>Choose a <strong>10-second preview</strong> with two 5-second shots (question, dated evidence), or a <strong>30-second hero</strong> with five 6-second shots (question, evidence, limit, practical check, invitation). Use at least two authorized source IDs. Label illustrative geography and unofficial, fictional scenarios throughout.</li>
+<li>Export silent H.264 MP4, 1920 × 1080, 24 fps, YUV420p, no audio track. Match the shot boundaries in <code>cut.vtt</code> and <code>cut.edl.csv</code> alongside <code>cut.mp4</code>.</li>
+<li>In a fresh private folder, run the separate #57 technical verifier for preview or hero. Give its successful HOLD receipt to <code>scripts/civic-film-sidecar.mjs</code> with edition key <code>${key}</code>. Use the documented-rights flag only with actual local viewing permission. See <code>FILM-REVIEW-012.md</code> in the municipal project for commands and examples.</li>
+<li>Select the MP4 and generated <code>review.json</code> below, not the VTT, edit list or technical receipt. Verify, inspect the cues against the source and report any mismatch. Release stays HOLD. Nothing is published.</li>
+</ol>
 <p>Review freshness lasts seven UTC days from the source check, not a live status. The declared rights and captions still need human checks. No upload, account or saved session. Export only if you want a local file.</p></details>
 <div class="pair files"><label>01 / Local film · MP4 up to 128 MiB<input type="file" id="cut" accept=".mp4,video/mp4"></label>
 <label>02 / Matching review manifest · JSON up to 16 KiB<input type="file" id="side" accept=".json,application/json"></label></div>

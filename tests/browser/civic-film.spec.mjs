@@ -38,6 +38,11 @@ for(const width of [320,390,1366])test('opt-in film desk, captions and local not
     await expect(q('#cut-status')).toContainText('Bytes match',{timeout:4000});
     await expect(q('video')).toBeVisible();
     expect(await q('video').evaluate(v=>[v.paused,v.muted,v.textTracks[0].cues.length])).toEqual([true,true,2]);
+    expect(await q('video').evaluate(async v=>{
+      await v.play();
+      v.pause();
+      return [v.videoWidth,v.videoHeight,v.duration,v.error===null];
+    })).toEqual([1920,1080,10,true]);
     await expect(q('#screen')).toContainText(m.sha256);
     await expect(q('#screen')).toContainText(m.source);
     await enter('#screen li:last-child button');
