@@ -1,11 +1,11 @@
 # Audit outcome tracking
 
-## Onboarding integration 002 (draft on #64)
+## Onboarding integration 003 (draft on #68)
 
 - Keep external confirmation blocked. No queue integration or live promotion.
-- Independent review remains open. On #64 and this branch the network UI tests
-  at lines 86 and 133 fail (governance refresh and owner approval); do not
-  bypass either guard or suppress the tests.
+- Independent review remains open. Both inherited network UI races reproduced
+  on #68. Require committed proposal title and a present, enabled owner control
+  in browser checks. No change to authorization, approval or voting behavior.
 
 ## Google and GitHub sign-in — December 8, 2026 (PR #16, not deployed)
 

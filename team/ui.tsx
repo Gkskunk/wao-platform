@@ -149,6 +149,8 @@ export const isWorkspaceId = (id: string) => new RegExp('^' + uuid + '$', 'i').t
 export function parseUiRoute(route: string): UiRoute {
   route = route.split('?')[0];
   if (route === '' || route === 'home') return { kind: 'home' };
+  const practice = /^practice\/(civic|community|individual)$/.exec(route);
+  if (practice) return {kind:'home', tab:practice[1]};
   if (['start', 'open', 'connect'].includes(route)) return { kind: route as 'start' | 'open' | 'connect' };
   const team = route.match(/^(?:team(?:\/(directory|missions|conversation|inbox|access))?|(directory|missions|conversation|inbox|access)|waos\/([\w-]+))$/);
   if (team) return { kind: 'team', tab: team[1] ?? team[2] ?? (team[3] ? 'waos/' + team[3] : 'directory') };

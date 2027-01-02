@@ -57,3 +57,60 @@ export function rehearsal() {
   type Shift = ReturnType<typeof create>;
   return {begin,clear:()=>{run++}};
 }
+
+const editions = [
+  ['civic',0,'Park closing time','Can the audience stay through the credits?','Screening plan','Permit draft','Request a revised end time.'],
+  ['community',1,'Power for vendors','Will every vendor have an outlet?','Vendor requests','Site sketch','Check the revised booth layout with the site lead.'],
+  ['individual',4,'Captions that fit','Will the final caption finish before the cut ends?','Caption cue sheet','Screening cut','Compare the corrected cue sheet with the final cut.']
+] as const;
+
+// The only inputs are a fixed mission, source IDs and two bounded answers.
+export function walkthrough(mission:string) {
+  const edition=editions.find(row=>row[0]===mission);
+  if(!edition) throw Error('Unknown mission');
+  const [,index,title,question,a,b,next]=edition;
+  const p=projects[index], shift=rehearsal().begin(index);
+  const refs=Object.freeze({A:a+': '+p.a,B:b+': '+p.b});
+  const seen=new Set<string>();
+  let state=shift.initial;
+  let answer:number|undefined;
+  function read(id:string) {
+    if(answer!==undefined || (id!=='A' && id!=='B') || seen.has(id)) throw Error('Invalid source or replay');
+    seen.add(id);
+    return refs[id];
+  }
+  function submit(value:number) {
+    if(answer!==undefined || seen.size!==2 || (value!==0 && value!==p.need-p.limit)) throw Error('Incomplete or duplicate answer');
+    state=shift.advance(state.marker,'contributor',value===0?'clear':'flag');
+    answer=value;
+    return {
+      initial:state,
+      advance(marker:string,role:string,event:string) {
+        state=shift.advance(marker,role,event);
+        return state;
+      },
+      passToTransit():never { throw Error('Single mission only'); }
+    };
+  }
+  function receipt(marker:string) {
+    if(marker!==state.marker || !state.receipt || (state.phase!=='accepted' && state.phase!=='held'))
+      throw Error('Not a current final decision');
+    return Object.freeze({
+      id:state.receipt,mission,marker,sourceA:refs.A,sourceB:refs.B,
+      submitted:answer!,corrected:state.corrected,verified:p.need-p.limit,unit:p.unit,
+      contributor:'Practice contributor',reviewer:'Separate mock checker',decision:state.phase,
+      mockReputation:state.phase==='accepted'?1:0,realReputationChange:0,
+      next:state.phase==='held'?'Reopen both sources before a fresh attempt.':next
+    });
+  }
+  // Equality against this run only. Never deserialize a receipt into an action.
+  function matches(candidate:unknown) {
+    if(!candidate || typeof candidate!=='object' || Object.getPrototypeOf(candidate)!==Object.prototype ||
+       !['accepted','held'].includes(state.phase)) return false;
+    const exact=receipt(state.marker);
+    return Reflect.ownKeys(candidate).length===Object.keys(exact).length &&
+      Object.entries(exact).every(([key,value])=>Object.getOwnPropertyDescriptor(candidate,key)?.value===value);
+  }
+  return Object.freeze({title,question,p,read,submit,receipt,matches});
+}
+    58

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased: private walkthrough on #68
+
+The existing film-night practice now has civic, community and individual
+entry links. Inspect two fixed fictional sources, answer, correct any conflict,
+run a separate simulated check, propose and decide. An accepted practice
+receipt illustrates +1 mock reputation; holds show +0. Neither credits a ledger.
+Comparison is against in-memory state, not external proof. Reopening the same
+link always starts fresh. No saved workspace list on the guided routes.
+
+Reproduce: npm test, npm run build, CI=1 npm run test:e2e. Set WAO_SHOTS to
+an existing local directory for screenshots. Direct entry: /#/practice/civic,
+/#/practice/community or /#/practice/individual. No registration required.
+
 ## Unreleased: guest cooperation on the living-world homepage
 
 Guests can rehearse all five film-night projects in map or text mode.

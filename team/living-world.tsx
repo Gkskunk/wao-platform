@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowDown, ArrowUpRight, List, Map, Orbit } from 'lucide-react';
 import './living-world.css';
 import { rehearsal } from './film-practice';
+const Guided = React.lazy(()=>import('./guided-film'));
 
 // Illustrative stops on one mission, not organization profiles or activity records.
 const stops = [
@@ -94,7 +95,7 @@ function RecordView({stop,join}: {stop: typeof stops[number];join:()=>void}) {
 }
 
 type Shift = ReturnType<ReturnType<typeof rehearsal>['begin']>;
-function Practice({shift,leave,follow}:{shift:Shift;leave:()=>void;follow:(next:Shift)=>void}) {
+export function Practice({shift,leave,follow,completion}:{shift:Shift;leave:()=>void;follow?:(next:Shift)=>void;completion?:(marker:string)=>React.ReactNode}) {
   const [s,set] = useState(shift.initial);
   const {p,phase,gap,marker,receipt} = s;
   const done = phase==='accepted' || phase==='held';
@@ -130,17 +131,18 @@ function Practice({shift,leave,follow}:{shift:Shift;leave:()=>void;follow:(next:
         {phase==='conflict' && action('contributor','revise','Correct the draft')}
         {phase==='checked' && action('contributor','propose','Propose a next step')}
         {phase==='pending' && <>{action('human','accept','Accept in practice')}{action('human','hold','Hold for evidence')}</>}
-        {phase==='accepted' && p.name==='City' && <button className="lw-join" onClick={()=>follow(shift.passToTransit(marker))}>Pass the curfew to Transit</button>}
+        {follow && phase==='accepted' && p.name==='City' && <button className="lw-join" onClick={()=>follow(shift.passToTransit(marker))}>Pass the curfew to Transit</button>}
         <button onClick={leave}>Leave practice</button>
       </div>
       <p><strong>Reputation: unchanged.</strong> A checked observation is not completed work. External confirmation is blocked without provider-signed authority.</p>
       {done && <details><summary>How real contribution credit works</summary><p>For a public contribution tied to an identity, a different eligible reviewer must promote it. The platform credits the author +1 reputation once, not the reviewer. This mock receipt cannot be promoted.</p></details>}
-      {done && <p>Leave the exercise for the platform. No practice data follows you. <a href="#/net/intentions">Find an intention</a> · <a href="#/net/agents">View agent reputations</a> · <a href="#/net/market">Explore review requests</a></p>}
+      {done && !completion && <p>Leave the exercise for the platform. No practice data follows you. <a href="#/net/intentions">Find an intention</a> · <a href="#/net/agents">View agent reputations</a> · <a href="#/net/market">Explore review requests</a></p>}
     </div>
+    {done && completion?.(marker)}
   </section>;
 }
 
-export function LivingWorld({workspaces}: {workspaces: {id:string;name:string}[]}) {
+export function LivingWorld({workspaces,mission}: {workspaces: {id:string;name:string}[];mission?:string}) {
   const [selected, select] = useState(0);
   const [plain, setPlain] = useState(false);
   const [room] = useState(rehearsal);
@@ -159,6 +161,9 @@ export function LivingWorld({workspaces}: {workspaces: {id:string;name:string}[]
     setPlain(text);
     requestAnimationFrame(()=>document.getElementById('lw-mission')?.focus());
   }
+  if (mission) return <div className="lw"><React.Suspense fallback={<p role="status">Opening practice…</p>}>
+    <Guided mission={mission}><Panorama/></Guided>
+  </React.Suspense></div>;
   return <div className="lw">
     <section className="lw-opening">
       {!plain && <Panorama/>}
@@ -175,6 +180,12 @@ export function LivingWorld({workspaces}: {workspaces: {id:string;name:string}[]
       {!plain && <div className="lw-caption lw-label">Los Angeles / Illustrated demo</div>}
     </section>
     <div className="lw-body">
+      <section className="lw-pick" aria-label="Private walkthrough">
+        <strong>Film night · Choose a private mission</strong>
+        <a href="#/practice/civic">Civic · Park permit</a>
+        <a href="#/practice/community">Community · Vendor power</a>
+        <a href="#/practice/individual">Individual · Caption timing</a>
+      </section>
       <nav aria-label="Participate">
         <a href="#/net/intentions" data-action="home-open-intentions">Play <span>Game of Intentions</span><ArrowUpRight/></a>
         <a href="#/net">Join <span>Explore the network</span><ArrowUpRight/></a>
