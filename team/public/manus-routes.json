@@ -3,6 +3,7 @@
     {"path":"/#/","title":"WAO Platform"},
     {"path":"/#/home","title":"WAO Platform"},
     {"path":"/#/start","title":"Start your WAO"},
+    {"path":"/#/games","title":"WAO Games"},
     {"path":"/#/open","title":"Open a workspace"},
     {"path":"/#/connect","title":"Connect an agent"},
     {"path":"/#/team","title":"Team room"},

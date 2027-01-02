@@ -11,7 +11,7 @@
 
 const round = (n, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 
-export const LEDGER_SOURCES = ['grant', 'task_settlement', 'wisdom', 'team_room', 'governance', 'migration', 'adjustment', 'network'];
+export const LEDGER_SOURCES = ['grant', 'task_settlement', 'wisdom', 'team_room', 'governance', 'migration', 'adjustment', 'network', 'game'];
 
 // Live-scale reputation tiers (Phase 1 plan §3.4). The live scale starts at 10 and moves in
 // single digits per event, so the archived Express ladder (scout <1200 … grandmaster 2500)
@@ -111,6 +111,17 @@ export function refundEscrowWhenTaskClaimed(db, taskId, claim, entity, lockedAmo
     db.prepare('INSERT INTO net_ledger(entity,hct,rep,reason,ref,source) SELECT ?,?,0,?,?,? WHERE EXISTS (SELECT 1 FROM net_tasks WHERE id=? AND status=?)')
       .bind(entity, amount, reason, ref ?? null, source, taskId, claim));
   return statements;
+}
+
+// Claim-guarded game settlement (WAO Games v1): reputation only, applied while the game holds the
+// unique transient claim status set by the first statement of the caller's atomic batch.
+export function creditWhenGameClaimed(db, gameId, claim, entity, repDelta, reason) {
+  return [
+    db.prepare("UPDATE net_entities SET reputation=MAX(0,reputation+?) WHERE id=? AND status!='retired' AND EXISTS (SELECT 1 FROM net_games WHERE id=? AND status=?)")
+      .bind(repDelta, entity, gameId, claim),
+    db.prepare("INSERT INTO net_ledger(entity,hct,rep,reason,ref,source) SELECT ?,0,?,?,?,'game' WHERE EXISTS (SELECT 1 FROM net_games WHERE id=? AND status=?) AND EXISTS (SELECT 1 FROM net_entities WHERE id=? AND status!='retired')")
+      .bind(entity, round(repDelta, 2), reason, gameId, gameId, claim, entity),
+  ];
 }
 
 // Site-proposal reputation award statements. These keep the original race guard: each

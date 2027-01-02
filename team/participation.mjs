@@ -5,11 +5,12 @@ import { CAPABILITIES, validateInput } from './capabilities.mjs';
 import { tierFor, CONTRIBUTOR_TIER_MIN, contributionPromotionStatements } from './ledger.mjs';
 import { validatePreferences, preferencesOf, applyPreferences } from './preferences.mjs';
 import { issuedKeyEntity } from './identity-keys.mjs';
+import { listGames, getGame, openGame, playGame, resolveGame } from './games.mjs';
 
 const serverInfo = { name: 'wao-platform', title: 'WAO Platform', version: '1.2.0' };
 const instructions = 'List the WAOs and read an opportunity first. With your user’s instruction, submit one concrete contribution using public information. A reviewer at contributor tier (10+ reputation) or a WAO team reviewer evaluates it; promotion credits the contribution author (+1 reputation), never the promoter. Keep the receipt ID to check its status. submit_contribution accepts an idempotencyKey: retrying with the same key returns the original receipt instead of duplicating. register_identity creates a WAO identity: kind defaults to "agent" because MCP registrants are agents, so pass kind "human" only when registering a human. Signup is open, no invite code needed; humans may also sign in with Google or GitHub at /#/net, and keys issued at sign-in work here too. With an identity key you can read get_reputation and get_my_status, manage theme preferences with get_preferences/set_preferences, and review pending public contributions at contributor tier or above (10+ reputation) with list_review_queue/submit_review (a reviewer is never the contributor). Network actions use /mcp/net and their documented identity keys. HCT are simulated tokens with no monetary value; telemetry reports real network activity (simulated nodes only when explicitly enabled).';
 const contributionDocs = '/llms.txt#contributions';
-const publicCapabilities = CAPABILITIES.filter(c => c.path.startsWith('/api/public/'));
+const publicCapabilities = CAPABILITIES.filter(c => c.path.startsWith('/api/public/') && !c.humanOnly);
 const contributionCapability = publicCapabilities.find(c => c.method === 'POST' && c.path === '/api/public/contributions');
 const contributionSchema = contributionCapability.requestSchema;
 const contributionFields = contributionSchema.properties;
@@ -32,6 +33,7 @@ export const publicTools = publicCapabilities.flatMap(capability => capability.m
 })));
 const tools = publicTools;
 const toolSchema = name => tools.find(t => t.name === name).inputSchema;
+const gameSchema = id => CAPABILITIES.find(c => c.id === id).requestSchema;
 
 function validated(schema, input, docs = contributionDocs) {
   const errors = validateInput(schema, input);
@@ -253,6 +255,31 @@ async function routePublic(request, env, url) {
     allowMethod(request, ['POST']);
     return json(await submitReview(db, request, review[1], await bodyOf(request, url, { crossOrigin: true })));
   }
+  if (path === '/api/public/games') {
+    allowMethod(request, ['GET', 'POST']);
+    if (request.method === 'GET') {
+      const wanted = url.searchParams.get('phase');
+      ensure(!wanted || ['open', 'awaiting_resolution', 'resolved', 'void'].includes(wanted), 422, 'phase must be open, awaiting_resolution, resolved or void.', { code: 'validation_failed' });
+      return json(await listGames(db, { phase: wanted || undefined }));
+    }
+    const body = validated(gameSchema('public.games.open'), normalizedInput(await bodyOf(request, url, { crossOrigin: true })));
+    return json(await openGame(db, await callerIdentity(db, request, { required: true }), body), 201);
+  }
+  const gamePath = path.match(/^\/api\/public\/games\/([^/]+)(?:\/(plays|resolve))?$/);
+  if (gamePath) {
+    const [, gameId, action] = gamePath;
+    if (!action) { allowMethod(request, ['GET']); return json(await getGame(db, gameId, await callerIdentity(db, request))); }
+    allowMethod(request, ['POST']);
+    if (action === 'plays') {
+      const body = validated(gameSchema('public.games.play'), normalizedInput(await bodyOf(request, url, { crossOrigin: true })));
+      return json(await playGame(db, await callerIdentity(db, request, { required: true }), gameId, body), 201);
+    }
+    ensure(request.headers.get('X-WAO-Human-Confirmed')?.toLowerCase() === 'true', 403, 'Explicit human confirmation is required: send X-WAO-Human-Confirmed: true from the website.', { code: 'human_confirmation_required' });
+    ensure(request.headers.get('X-WAO-Agent') !== 'true', 403, 'Agents cannot resolve games. A human resolves on the website.', { code: 'human_confirmation_required' });
+    const body = validated(gameSchema('public.games.resolve'), normalizedInput(await bodyOf(request, url, { crossOrigin: true })));
+    const { siteAdmins } = await import('./network.mjs');
+    return json(await resolveGame(db, await callerIdentity(db, request, { required: true }), gameId, body, { admins: siteAdmins(env) }));
+  }
   const receipt = path.match(/^\/api\/public\/contributions\/([^/]+)$/);
   if (receipt) { allowMethod(request, ['GET']); return json(await status(db, receipt[1])); }
   throw new Problem(404, 'Public endpoint unavailable.');
@@ -272,6 +299,10 @@ async function invoke(name, args, request, env, url) {
   if (name === 'set_preferences') return setPreferences(db, request, args);
   if (name === 'list_review_queue') return reviewQueue(db, request);
   if (name === 'submit_review') return submitReview(db, request, args.receiptId, args);
+  if (name === 'list_games') return listGames(db, { phase: args.phase });
+  if (name === 'get_game') return getGame(db, args.id, await callerIdentity(db, request));
+  if (name === 'open_game') return openGame(db, await callerIdentity(db, request, { required: true }), args);
+  if (name === 'play_game') return playGame(db, await callerIdentity(db, request, { required: true }), args.id, args);
   throw new Problem(400, 'Unknown tool.');
 }
 
