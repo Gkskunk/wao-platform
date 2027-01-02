@@ -1,5 +1,7 @@
 # Audit outcome tracking
 
+- 4D: Dot to independently check the four editions and primary-source currency, including Film Burbank timing, before any use. Human review, RSI score and GitHub preview safety unresolved. No release.
+
 - 4C: independent checker to reproduce the crosswalk, receipt negatives, source limits and keyboard/mobile review. Human sign-off pending. Keep all candidates unclaimed.
 
 - Civic desk 4A: independent evidence and accessibility review, issuer packet reconciliation and explicit human approval remain pending. No deployment or action authorization.
