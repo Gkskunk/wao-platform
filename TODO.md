@@ -1,5 +1,7 @@
 # Audit outcome tracking
 
+- Coverage 003: Dot to replay the locked snapshot and check ambiguous names, shared domains, geographic exclusions, input rights and the review boundary. Production claim integration, proof of representation and human approval remain out of scope. No push or deployment.
+
 - Civic 5: independent checker to confirm ZIP match semantics, dated evidence and exported holds. No new pilot, photo clearance, live status or human sign-off inferred.
 
 - 4D: Dot to independently check the four editions and primary-source currency, including Film Burbank timing, before any use. Human review, RSI score and GitHub preview safety unresolved. No release.

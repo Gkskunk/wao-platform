@@ -11,6 +11,8 @@ import { buildAll } from './build.mjs';
 import { selectChamber } from './chambers.mjs';
 import { renderOrg, renderState, renderDirectory } from './template.mjs';
 import { deskFiles, deskFor } from './desk/build.mjs';
+import { identity, linkedRoster, snapshot } from './coverage.mjs';
+import { coveragePage } from './coverage-page.mjs';
 
 const site = fileURLToPath(new URL('..', import.meta.url));
 export const INPUTS = ['counties.csv', 'places.csv', 'population_2020.csv', 'dotgov_domains.csv', 'chambers_irs.csv', 'chambers_verified.json'];
@@ -62,6 +64,9 @@ export function stateIndex(state, built) {
 }
 
 export function writeSite(built, out, hashes, date, only = null) {
+  const selected = only ? built.records.filter(r => r.profile.state === only) : built.records;
+  if (!selected.length) throw Error('No matching state records');
+  const {report,receipt} = linkedRoster(selected,built.skipped.filter(s=>!only || s.state===only),snapshot(hashes));
   if (existsSync(out) && readdirSync(out).length && !existsSync(join(out, MARKER))) throw new Error(`${out} has files this generator did not write. Choose an empty folder.`);
   rmSync(out, { recursive: true, force: true });
   const pub = join(out, 'public'), digest = createHash('sha256');
@@ -86,7 +91,10 @@ export function writeSite(built, out, hashes, date, only = null) {
   }
   put('public/index.html', '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="0;url=directory/index.html"><title>Municipal WAO candidates</title><a href="directory/index.html">Open draft directory</a></html>');
 
-  const records = only ? built.records.filter(r => r.profile.state === only) : built.records;
+  const records = selected;
+  put('public/coverage/index.html',coveragePage(report,receipt));
+  put('public/coverage/roster.json',JSON.stringify(report));
+  put('public/coverage/receipt.json',json(receipt));
   const byState = Map.groupBy(records, r => r.profile.state);
   if (records.some(r => deskFor(r.profile))) {
     const profiles=records.map(r=>r.profile).filter(p=>p.state==='CA');
@@ -96,9 +104,10 @@ export function writeSite(built, out, hashes, date, only = null) {
   }
   for (const r of records) {
     const s = r.profile.state.toLowerCase(), slug = r.profile.slug;
-    put(`content/orgs/${s}/${slug}.json`, json(r.profile));
-    put(`content/waos/${s}/${slug}.json`, json(r.wao));
-    put(`public/${s}/${slug}/index.html`, renderOrg(r, deskFor(r.profile)));
+    const binding={candidateId:identity(r.profile),entityStatus:'candidate',claimStatus:'unclaimed',snapshot:receipt.id};
+    put(`content/orgs/${s}/${slug}.json`, json({...r.profile,binding}));
+    put(`content/waos/${s}/${slug}.json`, json({...r.wao,binding}));
+    put(`public/${s}/${slug}/index.html`, renderOrg(r, deskFor(r.profile),binding));
   }
   for (const [state, rs] of byState) {
     put(`public/${state.toLowerCase()}/index.html`, renderState(state, rs, built.skipped.filter(s => s.state === state)));
@@ -108,6 +117,7 @@ export function writeSite(built, out, hashes, date, only = null) {
   put('public/directory/names.json', JSON.stringify(records.map(({profile:p}) => [p.state,p.slug,p.name,p.kind,p.filing_city || ''])));
   put('public/directory/index.html', renderDirectory([...byState].map(([state, rs]) => ({ state, count: rs.length })), kinds,records.some(r=>deskFor(r.profile))));
   const manifest = {
+    source_snapshot:receipt.id, roster_sha256:receipt.rosterSha256,
     status: 'draft proposals only; nothing deployed, registered or sent', date, ...(only ? { state: only } : {}),
     organization_pages: records.length, profiles: records.length, wao_definitions: records.length, state_pages: byState.size, directory_pages: 1,
     coverage: 'Candidates only; ZIP areas are not service boundaries. No affiliation or completeness implied.',

@@ -45,7 +45,7 @@ function linkList(heading, items, root, note = '') {
   return `<h3>${esc(heading)}</h3>${note ? `<p class="note">${esc(note)}</p>` : ''}${items.length > 12 ? `<details><summary>Show all ${items.length}</summary>${html}</details>` : html}`;
 }
 
-export function renderOrg({ profile: p, wao, related }, desk = null) {
+export function renderOrg({ profile: p, wao, related }, desk = null, binding = null) {
   const root = '../../', state = STATE_NAMES[p.state] || p.state;
   const site = p.official_site.url
     ? `${link(p.official_site.url)}<br><span class="note">${p.website_status === 'registry' ? 'Listed in the .gov registry, checked' : 'Read'} ${esc(p.official_site.read_on)}</span>`
@@ -63,7 +63,7 @@ export function renderOrg({ profile: p, wao, related }, desk = null) {
   const seats = wao.seats.map(s => `<li><b>${esc(s.name)}</b><span>${esc(s.watches)}</span></li>`).join('');
   const body = `<p class="crumb"><a href="${root}directory/index.html">Directory</a> / <a href="../index.html">${esc(state)}</a></p>
 <h1>${esc(p.name)}</h1>
-<p class="lede">Independent WAO candidate. No participation, authority or endorsement is implied.</p>
+${binding ? `<p>Candidate · Unclaimed · <a href="../../coverage/index.html#${esc(binding.candidateId)}">Review evidence for ${esc(binding.candidateId)}</a></p>\n` : ''}<p class="lede">Independent WAO candidate. No participation, authority or endorsement is implied.</p>
 ${desk===null ? '' : '<p>Unclaimed · activation disabled.</p>'}${desk ? `<p><a href="../../desk/${esc(desk)}.html">Explore the local think tank</a></p><p><a href="../../desk/index.html?place=${esc(desk)}">Open civic desk: procurement, calendar and policy</a></p>` : ''}<section class="evidence"><h2>Evidence coverage</h2>
 <p>${p.kind === 'chamber' ? 'IRS filing record only. Current activity and service area are unconfirmed.' : 'Geography from the December 2026 directory. A Census code does not establish an active government.'}</p>
 <p><strong>${pages.length} of 10</strong> public topics linked. ${({registry:'Domain matched by state only. Ownership and page content need review.',verified:'Website reviewed separately. This does not verify the entire profile.',shared:'Shared domain withheld pending review.',lead:'Unconfirmed address withheld from links.',none:'No website evidence in this snapshot.'})[p.website_status]}</p>
@@ -99,6 +99,7 @@ ${skipped.length ? `<section><h2>Areas without their own page</h2>${list(skipped
 export function renderDirectory(states, totals, hasDesk=false) {
   const n = k => (totals[k] || 0).toLocaleString('en-US');
   const body = `<h1>Find a draft WAO</h1>
+<p><a href="../coverage/index.html">Explore coverage, conflicts and missing evidence</a></p>
 ${hasDesk ? '<p><a href="../desk/index.html#discover">Offline pilot: unclaimed profiles and private think tanks</a></p>' : ''}
 <p class="lede">${Object.values(totals).reduce((a,b)=>a+b,0).toLocaleString('en-US')} candidates across ${states.length} state and territory indexes. These are proposals, not registered WAOs.</p>
 <form id="zip-form" role="search" hidden><label for="zip">Organization name, filing city or ZIP code</label><div class="row"><input id="zip" name="zip" type="search" autocomplete="off" maxlength="100" aria-describedby="hint" required><button type="submit">Find</button></div>

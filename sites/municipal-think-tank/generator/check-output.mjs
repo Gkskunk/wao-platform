@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { DISCLAIMER, validateProfile, WAO_STATUS } from './build.mjs';
 import { deskFor } from './desk/build.mjs';
+import { identity } from './coverage.mjs';
 
 const dir = resolve(process.argv[2] || 'build'), root = join(dir,'public');
 const json = path => JSON.parse(readFileSync(path,'utf8'));
@@ -21,6 +22,8 @@ for (const page of pages) {
   assert(index.has(key));
   const profile = json(join(dir,'content/orgs',key+'.json'));
   const proposal = json(join(dir,'content/waos',key+'.json'));
+  assert.deepEqual(profile.binding,{candidateId:identity(profile),entityStatus:'candidate',claimStatus:'unclaimed',snapshot:m.source_snapshot});
+  assert.deepEqual(proposal.binding,profile.binding);
   assert.deepEqual(validateProfile(profile),[]);
   assert.equal(profile.draft,true);
   assert.equal(proposal.status,WAO_STATUS);
@@ -35,7 +38,8 @@ for (const page of pages) {
       assert(deskFor(profile));
       assert.equal(href,'../../desk/index.html?place='+deskFor(profile));
     }
-    const dest = resolve(root,key,href.split('?')[0]);
+    if (href.includes('#')) assert.equal(href,'../../coverage/index.html#'+profile.binding.candidateId);
+    const dest = resolve(root,key,href.split(/[?#]/)[0]);
     assert(dest.startsWith(root+sep) && existsSync(dest),key+' '+href);
     links++;
   }
