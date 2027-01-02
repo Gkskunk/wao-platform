@@ -72,6 +72,18 @@ fn exact_js_responses() {
             registry.push(reputation(Some(&e)).unwrap())
         }
     }
+    let mut reports = json!({});
+    for (task, args, code) in [
+        ("task-4", vec!["demo", "open"], 2),
+        ("task-5", vec!["demo"], 0),
+    ] {
+        let out = Command::new(env!("CARGO_BIN_EXE_wao-verify"))
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(code));
+        reports[task] = serde_json::from_slice(&out.stdout).unwrap();
+    }
     let mut child = Command::new("node")
         .args([
             "--permission",
@@ -86,7 +98,9 @@ fn exact_js_responses() {
         .stdin
         .take()
         .unwrap()
-        .write_all(&bytes(&json!({"variants":variants,"registry":registry})))
+        .write_all(&bytes(
+            &json!({"variants":variants,"registry":registry,"reports":reports}),
+        ))
         .unwrap();
     assert!(child.wait().unwrap().success())
 }

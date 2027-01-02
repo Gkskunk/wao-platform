@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {networkApi} from '../../../team/network.mjs';
 import {matchCapability,validateInput} from '../../../team/capabilities.mjs';
 import {publicParticipation} from '../../../team/participation.mjs';
+import {checkReceipts} from './review-oracle.mjs';
 
 globalThis.fetch=()=>{throw Error('Offline test')};
 const input=JSON.parse(readFileSync(0,'utf8'));
@@ -92,4 +93,5 @@ for(const [i,entry] of input.registry.entries()){
   const {domain,status,...declared}=body;
   assert.deepEqual(validateInput(cap.responseSchema,declared),[]);
 }
+await checkReceipts(input.reports,project,fixture);
 console.log(JSON.stringify({taskResponses:compared,registryCases:input.registry.length,unknownJsStage:-1}));
