@@ -1,5 +1,7 @@
 # Audit outcome tracking
 
+- [ ] Rust Phase 1: independently verify offline parity and review the existing public reputation schema mismatch (domain/status). No activation, publication or deployment authorized.
+
 ## Google and GitHub sign-in — December 8, 2026 (PR #16, not deployed)
 
 - [x] OAuth signup, single-use session handoff, identity linking and caps implemented; local Node tests pass.

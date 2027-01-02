@@ -1,0 +1,145 @@
+{
+  "entity": {
+    "id": "fixture-01",
+    "name": "Fixture",
+    "kind": "agent",
+    "domain": "technical",
+    "status": "active",
+    "reputation": 0,
+    "hct": 12.5,
+    "locked": 2.49
+  },
+  "levels": [
+    -10.55,
+    -0.05,
+    0,
+    0.05,
+    9.94,
+    9.95,
+    9.999,
+    10,
+    10.05,
+    74.95,
+    75,
+    149.96,
+    150,
+    5359.81,
+    5360,
+    1000000
+  ],
+  "receipts": [
+    {
+      "id": "00000000-0000-4000-8000-000000000000",
+      "site": "wao-platform",
+      "status": "pending",
+      "created_at": "2026-01-01 00:00:00",
+      "reviewed_at": null,
+      "mission_status": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "site": "wao-platform",
+      "status": "declined",
+      "created_at": "2026-01-01 00:00:00",
+      "reviewed_at": "2026-01-02 00:00:00",
+      "mission_status": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "site": "wao-platform",
+      "status": "promoted",
+      "created_at": "2026-01-01 00:00:00",
+      "reviewed_at": "2026-01-02 00:00:00",
+      "mission_status": "accepted"
+    }
+  ],
+  "payload": {
+    "site": "wao-platform",
+    "kind": "challenge",
+    "title": "Reconcile sample counts",
+    "summary": "Check the sample \"rows\" against the published total.",
+    "audience": "Fixture reviewers",
+    "criteria": "All counts must match.",
+    "byline": "Sample",
+    "evidenceUrl": "https://example.invalid/rows"
+  },
+  "plans": [
+    {
+      "offering": [
+        {
+          "text": " Audit   data schemas ",
+          "tags": [
+            "Cloudflare D1",
+            "cloudflare_d1",
+            "QA!"
+          ],
+          "stake": "sample"
+        }
+      ]
+    },
+    {
+      "seeking": [
+        {
+          "text": "Audit data schema",
+          "tags": [
+            "QA",
+            "Cloudflare.D1"
+          ]
+        },
+        {
+          "text": "local agents"
+        }
+      ],
+      "stakes": "evidence"
+    },
+    {
+      "offering": [
+        {
+          "text": "agent review",
+          "tags": [
+            "agents"
+          ]
+        }
+      ],
+      "seeking": [
+        {
+          "text": "local agents",
+          "tags": [
+            "QA"
+          ]
+        }
+      ]
+    },
+    {
+      "seeking": [
+        {
+          "text": "libraries and policies",
+          "tags": [
+            "--x/y-",
+            "docs"
+          ]
+        },
+        {
+          "text": "Résumé \"rows\""
+        }
+      ],
+      "offering": [
+        {
+          "text": "policy library"
+        }
+      ]
+    },
+    {
+      "offering": [
+        {
+          "text": "the and for"
+        }
+      ],
+      "seeking": [
+        {
+          "text": "the and for"
+        }
+      ]
+    }
+  ]
+}
