@@ -27,13 +27,23 @@ test('agent video catalog is public-safe', () => {
 });
 test('worker serves agent-videos static HTML, hash-route guard intact', async () => {
   const { default: worker } = await import('../team/worker.mjs');
+  // Mock Pages ASSETS canonicalization: index.html and bare dir 308 to the
+  // trailing-slash URL, which serves the directory index with 200.
   const env = { ASSETS: { fetch: async req => {
     const p = new URL(req.url).pathname;
-    if (p === '/media/agent-videos/index.html') return new Response(page, { headers: { 'Content-Type': 'text/html' } });
+    if (p === '/media/agent-videos/' ) return new Response(page, { headers: { 'Content-Type': 'text/html' } });
+    if (p === '/media/agent-videos' || p === '/media/agent-videos/index.html')
+      return new Response(null, { status: 308, headers: { Location: '/media/agent-videos/' } });
     return new Response('<!doctype html>SPA', { headers: { 'Content-Type': 'text/html' } });
   } } };
   for (const p of ['/media/agent-videos', '/media/agent-videos/', '/media/agent-videos/index.html']) {
-    const r = await worker.fetch(new Request('https://wao.example' + p), env, {});
+    // Follow redirects like a browser; must terminate, not loop.
+    let url = 'https://wao.example' + p, r;
+    for (let hop = 0; hop < 5; hop++) {
+      r = await worker.fetch(new Request(url), env, {});
+      if (r.status !== 308) break;
+      url = new URL(r.headers.get('Location'), url).href;
+    }
     assert.equal(r.status, 200, p); assert.match(await r.text(), /WAO Agent Music Videos/);
   }
   const unknown = await worker.fetch(new Request('https://wao.example/nope'), env, {});
