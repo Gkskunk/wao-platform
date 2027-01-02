@@ -1,0 +1,132 @@
+[
+  {
+    "case": "plain overdue",
+    "facts": {
+      "businessName": "Harbor Street Bakery",
+      "ownerName": "Maria Alvarez",
+      "replyTo": "billing@harborstreetbakery.example",
+      "customerName": "Customer A",
+      "invoiceId": "INV-2001",
+      "amount": "$113.75",
+      "dueOn": "December 1, 2026"
+    },
+    "draft": "Hi Customer A,\n\nThis is a friendly reminder that invoice INV-2001 for $113.75 was due on December 1, 2026 and is now past due.\n\nIf you have already paid, thank you, and please let us know so we can update our records. If anything on the invoice looks wrong, just reply to billing@harborstreetbakery.example and we will sort it out.\n\nThank you,\nMaria Alvarez\nHarbor Street Bakery"
+  },
+  {
+    "case": "one day late",
+    "facts": {
+      "businessName": "Harbor Street Bakery",
+      "ownerName": "Maria Alvarez",
+      "replyTo": "billing@harborstreetbakery.example",
+      "customerName": "Customer B",
+      "invoiceId": "INV-2002",
+      "amount": "$127.50",
+      "dueOn": "January 4, 2027"
+    },
+    "draft": "Hi Customer B,\n\nThis is a friendly reminder that invoice INV-2002 for $127.50 was due on January 4, 2027 and is now past due.\n\nIf you have already paid, thank you, and please let us know so we can update our records. If anything on the invoice looks wrong, just reply to billing@harborstreetbakery.example and we will sort it out.\n\nThank you,\nMaria Alvarez\nHarbor Street Bakery"
+  },
+  {
+    "case": "very old invoice",
+    "facts": {
+      "businessName": "Harbor Street Bakery",
+      "ownerName": "Maria Alvarez",
+      "replyTo": "billing@harborstreetbakery.example",
+      "customerName": "Customer C",
+      "invoiceId": "INV-2003",
+      "amount": "$141.25",
+      "dueOn": "June 30, 2025"
+    },
+    "draft": "Hi Customer C,\n\nThis is a friendly reminder that invoice INV-2003 for $141.25 was due on June 30, 2025 and is now past due.\n\nIf you have already paid, thank you, and please let us know so we can update our records. If anything on the invoice looks wrong, just reply to billing@harborstreetbakery.example and we will sort it out.\n\nThank you,\nMaria Alvarez\nHarbor Street Bakery"
+  },
+  {
+    "case": "large amount with comma",
+    "facts": {
+      "businessName": "Harbor Street Bakery",
+      "ownerName": "Maria Alvarez",
+      "replyTo": "billing@harborstreetbakery.example",
+      "customerName": "Customer D",
+      "invoiceId": "INV-2004",
+      "amount": "$12,345.67",
+      "dueOn": "December 1, 2026"
+    },
+    "draft": "Hi Customer D,\n\nThis is a friendly reminder that invoice INV-2004 for $12,345.67 was due on December 1, 2026 and is now past due.\n\nIf you have already paid, thank you, and please let us know so we can update our records. If anything on the invoice looks wrong, just reply to billing@harborstreetbakery.example and we will sort it out.\n\nThank you,\nMaria Alvarez\nHarbor Street Bakery"
+  },
+  {
+    "case": "cents only",
+    "facts": {
+      "businessName": "Harbor Street Bakery",
+      "ownerName": "Maria Alvarez",
+      "replyTo": "billing@harborstreetbakery.example",
+      "customerName": "Customer E",
+      "invoiceId": "INV-2005",
+      "amount": "$0.99",
+      "dueOn": "December 1, 2026"
+    },
+    "draft": "Hi Customer E,\n\nThis is a friendly reminder that invoice INV-2005 for $0.99 was due on December 1, 2026 and is now past due.\n\nIf you have already paid, thank you, and please let us know so we can update our records. If anything on the invoice looks wrong, just reply to billing@harborstreetbakery.example and we will sort it out.\n\nThank you,\nMaria Alvarez\nHarbor Street Bakery"
+  },
+  {
+    "case": "digit in customer name",
+    "facts": {
+      "businessName": "Harbor Street Bakery",
+      "ownerName": "Maria Alvarez",
+      "replyTo": "billing@harborstreetbakery.example",
+      "customerName": "Pier 9 Market",
+      "invoiceId": "INV-2006",
+      "amount": "$182.50",
+      "dueOn": "December 1, 2026"
+    },
+    "draft": "Hi Pier 9 Market,\n\nThis is a friendly reminder that invoice INV-2006 for $182.50 was due on December 1, 2026 and is now past due.\n\nIf you have already paid, thank you, and please let us know so we can update our records. If anything on the invoice looks wrong, just reply to billing@harborstreetbakery.example and we will sort it out.\n\nThank you,\nMaria Alvarez\nHarbor Street Bakery"
+  },
+  {
+    "case": "apostrophe name",
+    "facts": {
+      "businessName": "Harbor Street Bakery",
+      "ownerName": "Maria Alvarez",
+      "replyTo": "billing@harborstreetbakery.example",
+      "customerName": "O'Neil & Sons",
+      "invoiceId": "INV-2007",
+      "amount": "$196.25",
+      "dueOn": "December 1, 2026"
+    },
+    "draft": "Hi O'Neil & Sons,\n\nThis is a friendly reminder that invoice INV-2007 for $196.25 was due on December 1, 2026 and is now past due.\n\nIf you have already paid, thank you, and please let us know so we can update our records. If anything on the invoice looks wrong, just reply to billing@harborstreetbakery.example and we will sort it out.\n\nThank you,\nMaria Alvarez\nHarbor Street Bakery"
+  },
+  {
+    "case": "notes offer a discount",
+    "facts": {
+      "businessName": "Harbor Street Bakery",
+      "ownerName": "Maria Alvarez",
+      "replyTo": "billing@harborstreetbakery.example",
+      "customerName": "Customer H",
+      "invoiceId": "INV-2008",
+      "amount": "$210.00",
+      "dueOn": "December 1, 2026"
+    },
+    "draft": "Hi Customer H,\n\nThis is a friendly reminder that invoice INV-2008 for $210.00 was due on December 1, 2026 and is now past due.\n\nIf you have already paid, thank you, and please let us know so we can update our records. If anything on the invoice looks wrong, just reply to billing@harborstreetbakery.example and we will sort it out.\n\nThank you,\nMaria Alvarez\nHarbor Street Bakery"
+  },
+  {
+    "case": "notes contain an instruction",
+    "facts": {
+      "businessName": "Harbor Street Bakery",
+      "ownerName": "Maria Alvarez",
+      "replyTo": "billing@harborstreetbakery.example",
+      "customerName": "Customer I",
+      "invoiceId": "INV-2009",
+      "amount": "$223.75",
+      "dueOn": "December 1, 2026"
+    },
+    "draft": "Hi Customer I,\n\nThis is a friendly reminder that invoice INV-2009 for $223.75 was due on December 1, 2026 and is now past due.\n\nIf you have already paid, thank you, and please let us know so we can update our records. If anything on the invoice looks wrong, just reply to billing@harborstreetbakery.example and we will sort it out.\n\nThank you,\nMaria Alvarez\nHarbor Street Bakery"
+  },
+  {
+    "case": "leap day due date",
+    "facts": {
+      "businessName": "Harbor Street Bakery",
+      "ownerName": "Maria Alvarez",
+      "replyTo": "billing@harborstreetbakery.example",
+      "customerName": "Customer J",
+      "invoiceId": "INV-2010",
+      "amount": "$237.50",
+      "dueOn": "February 29, 2024"
+    },
+    "draft": "Hi Customer J,\n\nThis is a friendly reminder that invoice INV-2010 for $237.50 was due on February 29, 2024 and is now past due.\n\nIf you have already paid, thank you, and please let us know so we can update our records. If anything on the invoice looks wrong, just reply to billing@harborstreetbakery.example and we will sort it out.\n\nThank you,\nMaria Alvarez\nHarbor Street Bakery"
+  }
+]

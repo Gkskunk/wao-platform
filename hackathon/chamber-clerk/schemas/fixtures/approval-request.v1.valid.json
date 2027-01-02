@@ -1,0 +1,17 @@
+{
+  "envelope": "wao.hermes.approval-request/v1",
+  "id": "apr_INV-1042_1",
+  "from": "agent:chamber-clerk",
+  "to": "human:owner",
+  "kind": "human_judgment_request",
+  "createdAt": "2027-01-05T17:00:00.000Z",
+  "payload": {
+    "invoiceId": "INV-1042",
+    "action": "send_payment_reminder",
+    "recipient": "ap@example.com",
+    "draft": "Hi Rosa, invoice INV-1042 for $480.00 was due on December 1, 2026.",
+    "paymentLink": "https://pay.invalid/telcoin-adiri-testnet/INV-1042?amount=480.00&currency=USD&simulated=1",
+    "checks": { "grounding": "pass", "problems": [] }
+  },
+  "decision": null
+}

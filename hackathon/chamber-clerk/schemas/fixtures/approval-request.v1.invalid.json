@@ -1,0 +1,18 @@
+{
+  "envelope": "wao.hermes.approval-request/v1",
+  "id": "apr_INV-1042_1",
+  "from": "chamber-clerk",
+  "to": "human:owner",
+  "kind": "human_judgment_request",
+  "createdAt": "yesterday",
+  "payload": {
+    "invoiceId": "INV-1042",
+    "action": "send_payment_reminder",
+    "recipient": "not-an-email",
+    "draft": "short",
+    "paymentLink": "https://real-payments.example/pay",
+    "checks": { "grounding": "fail", "problems": ["number not in the record: 15%"] },
+    "extra": true
+  },
+  "decision": { "verdict": "maybe", "at": "now" }
+}
