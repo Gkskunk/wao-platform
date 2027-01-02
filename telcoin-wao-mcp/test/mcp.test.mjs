@@ -15,7 +15,7 @@ import { simulatedBackend } from '../src/settlement/simulated.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const call = (dispatch, id, name, args) => dispatch({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } });
 
-test('initialize negotiates a supported protocol and lists exactly three tools, no approve tool', async () => {
+test('initialize negotiates a supported protocol and lists exactly four tools, no approve tool', async () => {
   const { payments } = await harness();
   const dispatch = createDispatcher(payments);
   const init = await dispatch({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } });
@@ -24,7 +24,7 @@ test('initialize negotiates a supported protocol and lists exactly three tools, 
   const odd = await dispatch({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '1999-01-01' } });
   assert.equal(odd.result.protocolVersion, SUPPORTED_PROTOCOL_VERSIONS[0]);
   const list = await dispatch({ jsonrpc: '2.0', id: 3, method: 'tools/list' });
-  assert.deepEqual(list.result.tools.map(t => t.name), ['quote_fx', 'propose_transfer', 'settle_contribution_credit']);
+  assert.deepEqual(list.result.tools.map(t => t.name), ['quote_fx', 'propose_transfer', 'treasury_status', 'settle_contribution_credit']);
   assert.ok(!list.result.tools.some(t => /approve|confirm/.test(t.name)));
   assert.equal(await dispatch({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
   assert.equal((await dispatch({ jsonrpc: '2.0', id: 4, method: 'nope' })).error.code, -32601);

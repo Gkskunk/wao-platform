@@ -1,4 +1,4 @@
-// The three MCP tools. Schemas are the single source for tools/list and for input validation.
+// The four MCP tools. Schemas are the single source for tools/list and for input validation.
 // There is deliberately no approve tool: human confirmation lives in bin/approve.mjs, matching
 // the wao-platform rule that a human-only approval confirmation is never an MCP tool.
 
@@ -29,7 +29,7 @@ export const TOOLS = [
   {
     name: 'propose_transfer',
     title: 'Propose a contribution credit transfer (needs human approval)',
-    description: `Create a pending transfer that pays a WAO contributor a contribution credit in ${DIGITAL_CASH.symbol} (mock Digital Cash, testnet only, no value). Nothing moves when you call this. The proposal cannot settle until a named human approves it outside MCP; the result says how. Amounts in other currencies need a quoteId from quote_fx. Each quote locks one proposal. One live proposal per contributionRef. Cap: ${MAX_TRANSFER} ${DIGITAL_CASH.symbol}.`,
+    description: `Create a pending transfer that pays a WAO contributor a contribution credit in ${DIGITAL_CASH.symbol} (mock Digital Cash, testnet only, no value). Nothing moves when you call this. The proposal cannot settle until a named human approves it outside MCP; the result says how. Amounts in other currencies need a quoteId from quote_fx. Each quote locks one proposal. One live proposal per contributionRef. Cap: ${MAX_TRANSFER} ${DIGITAL_CASH.symbol}, or the WAO treasury's own cap when waoId is set.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -39,6 +39,7 @@ export const TOOLS = [
         currency: { ...currencyCode, description: `Currency of amount. Defaults to ${DIGITAL_CASH.symbol}.` },
         quoteId: { type: 'string', pattern: '^q_[0-9a-f-]{36}$', description: 'quoteId from quote_fx, required when currency is not the Digital Cash token.' },
         contributionRef: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9:_.-]{0,119}$', description: 'Receipt id of the contribution being credited (ASCII letters, digits, : _ . -).' },
+        waoId: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]{1,47}$', description: 'Optional WAO whose own treasury pays, for example telcoin-builder-wao. The WAO treasury\'s per transfer cap applies. Omit to pay from the root treasury.' },
         memo: { type: 'string', maxLength: 280, description: 'Plain text, no control characters or line breaks.' },
         idempotencyKey,
       },
@@ -46,6 +47,19 @@ export const TOOLS = [
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: 'treasury_status',
+    title: 'Read WAO treasury status (read only)',
+    description: `Read one WAO's treasury, or all of them: balance in ${DIGITAL_CASH.symbol} (mock Digital Cash, no value), per transfer cap, 24 hour approval budget and what is left of it, and whether it is paused. Read only. Only a human approver can open, fund, pause or resume a treasury, and never through MCP.`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        waoId: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]{1,47}$', description: 'WAO site id, for example telcoin-builder-wao. Omit to list every WAO treasury.' },
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   {
     name: 'settle_contribution_credit',
@@ -90,5 +104,6 @@ export function toolHandlers(payments, { proposer }) {
     quote_fx: args => payments.quoteFx(args),
     propose_transfer: args => payments.proposeTransfer(args, { proposer }),
     settle_contribution_credit: args => payments.settleContributionCredit(args),
+    treasury_status: args => payments.treasuryStatus(args),
   };
 }

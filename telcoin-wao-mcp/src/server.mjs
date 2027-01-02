@@ -11,6 +11,7 @@ export const SERVER_INFO = { name: 'telcoin-wao-mcp', title: 'WAO payments on Te
 export const INSTRUCTIONS = [
   `WAO payments prototype for Telcoin Adiri testnet (chain ${ADIRI_CHAIN_ID}). Digital Cash here is ${DIGITAL_CASH.symbol}, a mock token with no value.`,
   'Flow: quote_fx (optional, for non-teUSD amounts) -> propose_transfer (creates a pending proposal; nothing moves) -> a human approves outside MCP and gives you a one-time token -> settle_contribution_credit with that token.',
+  'Each WAO can have its own treasury (treasury_status reads it); pass waoId to propose_transfer to pay from it. Only a human opens, funds, pauses or resumes a treasury, outside MCP.',
   'Never invent or guess an approval token. Never ask for or handle a private key. Settlement is simulated unless the operator configured otherwise; on-chain settlement is disabled.',
 ].join(' ');
 

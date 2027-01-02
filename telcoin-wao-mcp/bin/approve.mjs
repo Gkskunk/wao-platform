@@ -9,6 +9,11 @@
 //   node bin/approve.mjs reject  <proposalId> --approver human:greg [--reason "..."]
 //   node bin/approve.mjs recover <proposalId> --approver human:greg   (stuck in settling after a crash)
 //   node bin/approve.mjs ledger
+//   node bin/approve.mjs treasuries
+//   node bin/approve.mjs treasury-open <waoId> --approver human:greg --name "Telcoin Builder WAO" --cap 100 --daily 250
+//   node bin/approve.mjs treasury-fund <waoId> --approver human:greg --amount 1000
+//   node bin/approve.mjs treasury-pause <waoId> --approver human:greg
+//   node bin/approve.mjs treasury-resume <waoId> --approver human:greg
 //
 // register, approve, reject and recover need an interactive terminal: the approver types their
 // passphrase (never echoed, never stored in plain text) and re-types the settle amount. There is no
@@ -21,7 +26,7 @@ import { paymentsFromEnv } from '../src/runtime.mjs';
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { approver: { type: 'string' }, name: { type: 'string' }, sponsor: { type: 'string' }, reason: { type: 'string' }, json: { type: 'boolean' } },
+  options: { approver: { type: 'string' }, name: { type: 'string' }, sponsor: { type: 'string' }, reason: { type: 'string' }, json: { type: 'boolean' }, cap: { type: 'string' }, daily: { type: 'string' }, amount: { type: 'string' } },
 });
 const [command, proposalId] = positionals;
 const out = value => process.stdout.write((typeof value === 'string' ? value : JSON.stringify(value, null, 2)) + '\n');
@@ -80,6 +85,19 @@ async function confirmAtKeyboard(p, verb) {
     if (typed !== p.settle.amount) die('Cancelled. Nothing was changed.', 4);
   } finally { rl.close(); }
 }
+
+// Asks the human to retype a value before a treasury change, like the amount check on approvals.
+async function retype(lines, expected, verb) {
+  requireTerminal(verb);
+  out(lines.map(safe).join('\n'));
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const typed = (await rl.question(`\nType ${expected} to ${verb}, or anything else to cancel: `)).trim();
+    if (typed !== expected) die('Cancelled. Nothing was changed.', 4);
+  } finally { rl.close(); }
+}
+
+const treasuryLine = t => `${t.waoId.padEnd(28)} ${t.status.padEnd(7)} ${t.available} ${t.asset} available, ${t.locked} locked; cap ${t.perTransferCap}, 24h budget ${t.dailyBudget} (${t.budgetLeft} left)`;
 
 const payments = paymentsFromEnv();
 try {
@@ -143,8 +161,44 @@ try {
     case 'ledger':
       out(await payments.ledgerView());
       break;
+    case 'treasuries': {
+      const { treasuries } = await payments.treasuryStatus();
+      if (values.json) out(treasuries);
+      else if (!treasuries.length) out('No WAO treasuries.');
+      else for (const t of treasuries) out(safe(treasuryLine(t)));
+      break;
+    }
+    case 'treasury-open': {
+      const waoId = proposalId;
+      if (!waoId || !values.approver || !values.name || !values.cap || !values.daily) die('treasury-open needs <waoId> --approver <human-id> --name "<WAO name>" --cap <per transfer> --daily <24h budget>.', 2);
+      await retype([`Open treasury for ${waoId} (${values.name})`, `Per transfer cap ${values.cap} teUSD, 24 hour budget ${values.daily} teUSD (simulated, no value)`], `${waoId} ${values.cap} ${values.daily}`, 'open it');
+      const approverPassphrase = await secret(`Passphrase for ${values.approver}: `);
+      const t = await payments.openTreasury({ approverId: values.approver, approverPassphrase, waoId, name: values.name, perTransferCap: values.cap, dailyBudget: values.daily });
+      out(`Opened. ${treasuryLine(t)}`);
+      break;
+    }
+    case 'treasury-fund': {
+      const waoId = proposalId;
+      if (!waoId || !values.approver || !values.amount) die('treasury-fund needs <waoId> --approver <human-id> --amount <teUSD>.', 2);
+      await retype([`Move ${values.amount} teUSD (simulated, no value) from wao:treasury to the ${waoId} treasury`], values.amount, 'fund it');
+      const approverPassphrase = await secret(`Passphrase for ${values.approver}: `);
+      const t = await payments.fundTreasury({ approverId: values.approver, approverPassphrase, waoId, amount: values.amount });
+      out(`Funded. ${treasuryLine(t)}`);
+      break;
+    }
+    case 'treasury-pause':
+    case 'treasury-resume': {
+      const waoId = proposalId;
+      if (!waoId || !values.approver) die(`${command} needs <waoId> --approver <human-id>.`, 2);
+      const status = command === 'treasury-pause' ? 'paused' : 'active';
+      await retype([`${status === 'paused' ? 'Pause' : 'Resume'} the ${waoId} treasury`], waoId, status === 'paused' ? 'pause it' : 'resume it');
+      const approverPassphrase = await secret(`Passphrase for ${values.approver}: `);
+      const t = await payments.setTreasuryStatus({ approverId: values.approver, approverPassphrase, waoId, status });
+      out(`${status === 'paused' ? 'Paused' : 'Resumed'}. ${treasuryLine(t)}`);
+      break;
+    }
     default:
-      die('Usage: approve.mjs register --approver <id> --name "<name>" [--sponsor <id>] | list | show <id> | approve <id> --approver <id> | reject <id> --approver <id> [--reason "..."] | recover <id> --approver <id> | ledger', 2);
+      die('Usage: approve.mjs register --approver <id> --name "<name>" [--sponsor <id>] | list | show <id> | approve <id> --approver <id> | reject <id> --approver <id> [--reason "..."] | recover <id> --approver <id> | ledger | treasuries | treasury-open <waoId> --approver <id> --name "<name>" --cap <n> --daily <n> | treasury-fund <waoId> --approver <id> --amount <n> | treasury-pause|treasury-resume <waoId> --approver <id>', 2);
   }
 } catch (error) {
   die(`${error.code ? error.code + ': ' : ''}${error.message}`);
