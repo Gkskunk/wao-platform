@@ -1,0 +1,36 @@
+*{box-sizing:border-box}
+body{margin:auto;--ink:#101f2a;--tone:#163b50;--light:#ffce85;background:var(--ink);color:#fcfaf4;font:1.06rem/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+.glendale{--ink:#102923;--tone:#235444;--light:#c9eb99}
+.hollywood{--ink:#281c2c;--tone:#593248;--light:#ffbfac}
+.burbank{--ink:#172432;--tone:#243a51;--light:#b6e4fa}
+header,footer,.strip,.cover,section{padding-inline:max(6vw,calc((100vw - 1220px)/2))}
+header,nav,.strip,.actions{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+header,footer,.strip{padding-block:1.1rem;font-size:.93rem}
+header,.strip,section{border-bottom:1px solid #ffffff45}
+nav{gap:.2rem 1.5rem}
+a,summary{color:inherit;text-underline-offset:.32em;padding-block:.65rem;display:inline-block}
+summary{display:list-item;cursor:pointer;padding:1rem 0;font-weight:600}
+a:hover,summary:hover,[aria-current]{color:var(--light)}
+[aria-current]{text-decoration-thickness:3px}
+:focus-visible{outline:3px solid white;outline-offset:4px}
+.skip:not(:focus){position:absolute;clip-path:inset(100%)}
+.brand,small{font:700 .83rem/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--light)}
+.cover,.pair{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(2rem,6vw,7rem);align-items:center}
+.cover,section{padding-block:clamp(2.2rem,6vw,6rem)}
+.cover{background:linear-gradient(117deg,var(--ink) 32%,var(--tone))}
+h1,h2,figure strong{font:normal clamp(2.8rem,6.1vw,6rem)/1.02 Georgia,serif;letter-spacing:-.04em;text-wrap:balance;margin:.28em 0}
+h2{font-size:clamp(2rem,3.6vw,3.7rem);max-width:28ch;margin-bottom:.8em}
+h3{color:var(--light);font-size:1.1rem;margin:0}
+p{max-width:54ch}
+.actions{justify-content:start;gap:.5rem 1.5rem;margin-top:1.7rem}
+.primary,.primary:hover{padding:.9rem 1.25rem;background:var(--light);color:var(--ink);font-weight:700;text-decoration:none}
+.primary:hover{background:white}
+figure{margin:0;border-block:1px solid var(--light);padding:1.5rem 0}
+figure strong{display:block;font-size:clamp(4rem,9vw,9rem);font-variant-numeric:tabular-nums}
+figcaption{color:var(--light);font-weight:600}
+figure p{border-top:1px solid #ffffff55;padding-top:1rem}
+.pair{align-items:start;grid-template-columns:1fr 1fr}
+details{border-top:1px solid #ffffff55}
+details p{margin-top:0}
+@media(max-width:760px){.cover,.pair{grid-template-columns:1fr}header,nav,.strip{justify-content:start;gap:0 1rem}nav{width:100%}figure strong{font-size:4rem}}
+@media(prefers-reduced-motion:no-preference){.primary{transition:background-color .2s}}

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: Civic editions 4D
+
+Four offline, text-first local editions now connect candidate profiles to source-specific private policy drafts. Added simulated contributor attribution and pending review fields, plus a Rust/WASM-derived Burbank timing comparison. No claim, worker, authentication or service integration changes. See sites/municipal-think-tank/CIVIC-4D.md for reproduction.
+
 ## Unreleased: Civic integration 4C
 
 Offline candidate crosswalk, four local synthetic review paths and a private policy wizard with evidence-linked storyboards. See sites/municipal-think-tank/CIVIC-INTEROP.md. No claim activation.

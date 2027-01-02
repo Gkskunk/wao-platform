@@ -79,16 +79,23 @@
     ['Hollywood · Chamber advocacy',2,'hollywood-policy','How should a proposed position be documented?',
       'Prepare a dated evidence memo','Faster; limited dissent captured','Compare opposing submissions','More perspectives; slower synthesis'],
     ['Glendale · Project review',3,'glendale-3874','Which bid requirements need a second check?',
-      'Review licensing first','Early screening; bond gaps remain','Review the full packet','Broader check; more review time']
+      'Review licensing first','Early screening; bond gaps remain','Review the full packet','Broader check; more review time'],
+    ['Burbank · Film permit rehearsal',3,snapshot.permit.id,snapshot.permit.question,
+      'Move to five qualifying days','Timing only; paperwork and City review remain',
+      'Hold at four and seek clarification','One qualifying day short; no filing assumed'],
+    ['Los Angeles · Conflicting clocks',3,'la-231594','How should the team plan while the two deadline labels conflict?',
+      'Pause scheduling until the controlling packet is checked','Avoids relying on the wrong clock but leaves less preparation time',
+      'Prepare both scenarios without choosing a cutoff','Keeps preparation moving but duplicates planning work']
   ];
   $('list').after($('studio'));
   const example=$('example'), basis=$('basis'), form=$('wizard');
   cases.forEach(([name],i)=>example.add(new Option(name,i)));
-  for (const r of records) basis.add(new Option(places[r.place].name+' / '+r.title,r.id));
-  const record=()=>records.find(r=>r.id===basis.value);
+  const evidence=[...records,snapshot.permit];
+  for (const r of evidence) basis.add(new Option(places[r.place].name+' / '+r.title,r.id));
+  const record=()=>evidence.find(r=>r.id===basis.value);
   function cite() {
     const r=record();
-    $('citation').replaceChildren(line('Record',r.fact),line('Limits',r.constraint+' '+r.unknown),
+    $('citation').replaceChildren(line('Record',r.fact),line('Limits',r.constraint+' '+(r.conflict||'')+' '+r.unknown),
       line('Checked '+r.checked,r.source));
   }
   const fields=['question','a','ta','b','tb'];
@@ -114,13 +121,22 @@
     basis.value=ref;
     fields.forEach((id,i)=>$(id).value=values[i]);
     $('ceiling').value=$('cost').value=$('note').value='';
+    $('role').selectedIndex=0;
     cite();
     show(0,false);
   }
-  example.selectedIndex=Math.max(0,cases.findIndex(c=>records.find(r=>r.id===c[2]).place===current));
+  const story=new URLSearchParams(location.search).get('story');
+  const local=c=>c[1]>=2 && evidence.some(r=>r.id===c[2] && r.place===current);
+  const match=cases.findLastIndex(c=>local(c) && c[2]===story);
+  example.selectedIndex=match<0?Math.max(0,cases.findIndex(local)):match;
   example.onchange=load;
-  basis.onchange=cite;
+  basis.onchange=()=>{
+    // Never silently carry a verification task across sources.
+    $('note').value='';
+    cite();
+  };
   load();
+  if(match>=0) $('note').value=record().task;
   function table(headers,rows) {
     const t=node('table');
     for (const [i,row] of [headers,...rows].entries()) {
@@ -151,6 +167,7 @@
     ];
     draft={schema:'wao.private-policy.v1',synthetic:true,official:false,externalAction:false,
       scope:value('level'),question:value('question'),options,contribution:value('note'),
+      contributor:value('role'),independentCheck:'pending',humanDecision:'pending',
       proposalUSD:cost,hypotheticalCeilingUSD:ceiling,overCeilingUSD:variance,
       adoptedUSD:null,sources,timeline,frames,limits:rules.holds(r)};
     view.replaceChildren(line(draft.scope,draft.question),node('h3','Decision timeline'));
@@ -185,7 +202,8 @@
       frame.append(node('strong',title),node('p',body));
       film.append(frame);
     }
-    view.append(node('h3','Documentary storyboard'),film,line('Contribution',draft.contribution));
+    view.append(node('h3','Documentary storyboard'),film,line(draft.contributor,draft.contribution),
+      line('Pending','Independent source check and human decision. No submission.'));
   }
   form.onsubmit=e=>e.preventDefault();
   $('back').onclick=()=>show(step-1);

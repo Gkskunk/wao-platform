@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import './rules.js';
 import {candidates} from './adapter.mjs';
+import {editions,permit} from './editions.mjs';
 
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
 const data = JSON.parse(read('records.json'));
@@ -19,7 +20,9 @@ export function deskFiles(profiles=[],areas={},index=[]) {
   const files = Object.fromEntries(['index.html','desk.css','rules.js','app.js','records.json','review.js','studio.js','studio.css']
     .map(name => [name,read(name)]));
   // Classic scripts work under file:// without fetch, CORS exceptions or a server.
-  files['snapshot.js'] = 'const snapshot = ' + JSON.stringify({...data,catalog}) + ';\n';
+  CivicRules.validate({...data,records:[...data.records,permit]});
+  Object.assign(files,editions(data,JSON.parse(read('permit.json'))),{'editions.css':read('editions.css')});
+  files['snapshot.js'] = 'const snapshot = ' + JSON.stringify({...data,catalog,permit}) + ';\n';
   files['SHA256SUMS'] = Object.entries(files).map(([name,body]) =>
     createHash('sha256').update(body).digest('hex') + '  ' + name + '\n').join('');
   return files;
