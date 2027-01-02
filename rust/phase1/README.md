@@ -1,8 +1,49 @@
 # WAO Rust Phase 1: dormant contract slice
 
+## CORE-003 | Offline evidence review
+
+From the platform repository root, run this one command with the existing cached Rust toolchain:
+
+~~~sh
+cargo run --quiet --offline --locked --manifest-path rust/phase1/Cargo.toml --bin wao-verify -- demo
+~~~
+
+This verifies an embedded synthetic Wise Autonomous Organization (WAO) case. It does not read an external submission. For a supplied synthetic packet, use **verify**, not demo. No command defaults to a passing result.
+
+~~~sh
+cd rust/phase1
+cargo build --quiet --offline --locked --bin wao-verify
+bin=target/debug/wao-verify
+"$bin" emit | "$bin" verify
+"$bin" emit open | "$bin" verify open
+~~~
+
+Use the configured target directory if CARGO_TARGET_DIR is set. The second pipeline intentionally exits 2. To review a packaged case, redirect the chosen file to stdin, for example `"$bin" verify < /path/to/resolved.packet.json`. Do not submit real records. The CLI only reads stdin in verify mode and has no URL, path, credential or output-file option.
+
+### How to read one JSON result
+
+- **PASS, exit 0**: packet matches the compiled fixture and the pinned synthetic checker and review conditions. Not truth, authorization, identity verification, a signature, acceptance of real work or a reputation event.
+- **HOLD, exit 2**: inspect reason. The open example matches its source but contains unresolved review, so packet_matched is true. Invalid inputs produce no trusted receipts, null checker and uncertainty, a zero finding count and no echo of submitted values. Exit 3 means stdout failed. Emit produces packet data instead of a verdict.
+- **Uncertainty**: the resolved example still shows 0.72 confidence below 0.80. The synthetic response and 0.90 verdict do not raise that confidence or verify a real claim. Distinct fixture IDs do not prove independent human control.
+- **Accounting**: event, output, checker verdict and response are separate provenance records about one finding in one source, not four confirmations. The open case has a question instead of a response and no verdict. Same input gives the same finding ID. Repeated review has no side effects, no persistent deduplication and no credit or reputation changes. Never sum repeated reports.
+
+### Trust and resource boundary
+
+The expected parent is cfa1ed5d5eb513f065953183f5dbe631c1ac40f6 (#70), source tests/tasks.json SHA-256 eabfab061bb180530e77c8d482cdc05565b580d7cd07c6e43773ce22d90c4111, revision 3. The binary checks the embedded source bytes. The operator selects task-5 (default) or task-4 (open) independently of the packet. Changing a packet's source, task, revision, receipt or embedded snapshot does not update the trusted baseline. An operator must separately trust the code and build. Freshness means exactly this revision, not current wall-clock time.
+
+The wao-review-v1 envelope wraps the CORE-002 replay object plus parent, source_sha256, revision, task and receipts. Each receipt binds its ID, origin and projected record to the source, parent, revision and task with SHA-256 over the ordered JSON tuple in src/bin/wao-verify.rs. Field keys in the fixture fragments sort lexically and integral floats print as integers. This convention is specific to this corpus. The JS test independently derives the seven bindings from actual networkApi read responses and team/http.mjs hash. The envelope and PASS/HOLD policy are local conventions, not existing JS endpoints.
+
+Maximum input 270,336 bytes plus one overflow probe. Maximum eight receipts; exact sets of four or three required. CORE-002 validates inner size, typed rows, joins and the canonical replay against the embedded snapshot. Freshly rehashing changed evidence still fails. Duplicate IDs, origins or receipt digests fail. Order of receipts is immaterial; output is sorted. Additional fields (including role claims), malformed JSON, unsupported versions, wrong source, stale revisions and unknown receipts hold. No network service, decision issuer or authorization bypass. This is separate from #65 mock decisions and #72 practice turns.
+
+### Recheck
+
+From rust/phase1, run `cargo fmt --all -- --check`, `cargo clippy --offline --locked --all-targets -- -D warnings` and `cargo test --offline --locked --all-targets`. Release CLI checks: `cargo test --offline --locked --release --test verifier`. The existing JS oracle needs Node 26 and the repository's team modules. Only the already locked serde_json crate's raw_value feature is added to preserve the raw nested input for strict decoding. No new package, application wiring or production route.
+
+## Original phase 1 scope
+
 See [TASKS.md](TASKS.md) for the subsequent CORE-002 read-only task projection, synthetic export/replay harness, registry discrepancy and verification boundaries.
 
-This is an opt-in library, not a service or a route. Nothing loads it in the app, CLI, Worker, MCP, JS test runner, package build or CI. No D1 or HTTP client, credentials, writes, grants, approvals, rewards, bindings or WASM packaging. JS remains authoritative. The only child process is the test-only Node oracle.
+This is an opt-in library with an offline review binary, not a service or a route. The platform app, platform CLI, Worker and MCP do not load it. No D1 or HTTP client, credentials, writes, grants, approvals, rewards, bindings or WASM packaging. JS remains authoritative. Child processes are confined to tests.
 
 ## Reproduce from repository root
 
