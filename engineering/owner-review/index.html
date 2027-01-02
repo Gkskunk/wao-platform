@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Owner review | WAO Engineering mock</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <main>
+    <header>WAO / ENGINEERING <span>LOCAL MOCK</span></header>
+    <h1>Owner review</h1>
+    <p>Review one proposed activation at a time. Nothing goes live. No access, outreach or reputation changes.</p>
+    <p id="status" role="status" tabindex="-1">Loading synthetic proposals…</p>
+    <section aria-label="Proposals" id="cards"></section>
+  </main>
+  <dialog aria-labelledby="title" aria-describedby="summary">
+    <h2 id="title"></h2>
+    <p id="summary"></p>
+    <p>Records a mock decision only. Confirm within 60 seconds.</p>
+    <div><button id="cancel" autofocus>Cancel</button><button class="primary" id="confirm"></button></div>
+  </dialog>
+</body>
+</html>
