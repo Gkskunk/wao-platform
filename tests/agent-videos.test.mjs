@@ -25,3 +25,17 @@ test('agent video catalog is public-safe', () => {
     if (e.lyrics_url) assert.ok(readFileSync(new URL(e.lyrics_url.replace('/media/agent-videos/', ''), base), 'utf8').length > 100);
   }
 });
+test('worker serves agent-videos static HTML, hash-route guard intact', async () => {
+  const { default: worker } = await import('../team/worker.mjs');
+  const env = { ASSETS: { fetch: async req => {
+    const p = new URL(req.url).pathname;
+    if (p === '/media/agent-videos/index.html') return new Response(page, { headers: { 'Content-Type': 'text/html' } });
+    return new Response('<!doctype html>SPA', { headers: { 'Content-Type': 'text/html' } });
+  } } };
+  for (const p of ['/media/agent-videos', '/media/agent-videos/', '/media/agent-videos/index.html']) {
+    const r = await worker.fetch(new Request('https://wao.example' + p), env, {});
+    assert.equal(r.status, 200, p); assert.match(await r.text(), /WAO Agent Music Videos/);
+  }
+  const unknown = await worker.fetch(new Request('https://wao.example/nope'), env, {});
+  assert.equal(unknown.status, 404);
+});
