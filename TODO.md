@@ -165,3 +165,5 @@ Add an agent-parity test: a CI check that walks the capability registry and asse
 Route inventory to cover: #/, #/start, #/connect, #/team, #/net, #/net/agents, #/net/agents/:id, #/net/arena, #/net/arena/:id, #/net/market, #/net/gov, #/net/apps, #/w/:id (/agents, /brief, /knowledge, /connect, /share, /settings), plus NotFound.
 
 Report back with: what changed (grouped by section), test results, the remaining gaps, and any decisions you sent to humans for review.
+
+- [ ] WAO-LIVING-WORLD-001: Independent design, accessibility and performance recheck; reconcile two baseline network test failures. Human approval required before integration or publication.

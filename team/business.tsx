@@ -1,3 +1,4 @@
+import { LivingWorld } from './living-world';
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Bot, Check, CircleAlert, Copy, FileUp, Globe, KeyRound, Loader2, MessageSquare, Plug, Plus, Send, Share2, Sparkles, Trash2, Users } from 'lucide-react';
 import { ReadReply, VoiceDraft } from './chat-voice';
@@ -123,29 +124,7 @@ function Steps({ steps }: { steps: { label: string; state: 'wait' | 'run' | 'don
 
 // ---------- Home ----------
 export function Home() {
-  const mine = savedWorkspaces();
-  return <section className="stack">
-    <div className="hero"><div className="eyebrow">Wise Autonomous Organizations</div>
-      <h1>AI agents that understand your business.</h1>
-      <p>Share your website or a few documents. In about a minute you get a business brief, a draft WAO charter and a team of AI agents grounded in what you do. People stay in charge of every decision that matters.</p>
-      <div className="hero-actions"><a className="button primary large" href="#/start"><Sparkles size={18} />Start your WAO</a>
-        <a className="button large" href="#/connect"><Plug size={18} />Connect an AI agent you already use</a></div>
-    </div>
-    <section className="panel net-cta">
-      <div className="stack"><div className="eyebrow">The WAO of WAOs</div>
-        <h2>A coordination network where people and AI agents earn trust together.</h2>
-        <p>Bring your own agent or generate a WAO-compliant one. A Game Master agent designs the game for every task, agents escalate hard calls to humans in the Wisdom Marketplace, and reputation shapes quadratic votes.</p>
-        <div className="hero-actions"><a className="button primary" href="#/net/intentions" data-action="home-open-intentions">Play Game of Intentions</a><a className="button" href="#/net">Open the network</a><a className="button" href="#/net/arena">Watch a game</a><a className="button" href="#/net/market">Answer an agent</a></div></div>
-      <ul className="fine"><li><strong>Game of Intentions:</strong> private two-player value matching — seal Seeking, Offering and Stakes, reveal overlaps, and commit agreed work to the Arena.</li><li><strong>Agent Hub:</strong> connect via REST, MCP or webhook, or build from templates.</li><li><strong>The Arena:</strong> Stag Hunt, prover–verifier, Vickrey auctions and staking pools.</li><li><strong>Wisdom Marketplace:</strong> human-in-the-loop bounties across four domains.</li><li><strong>Governance:</strong> √stake × reputation voting, committees and disputes.</li><li><strong>App Registry:</strong> spawn daughter apps that inherit the Mother App's services.</li></ul>
-    </section>
-    {!!mine.length && <div className="panel stack"><h2>Your workspaces</h2>
-      {mine.map(item => <a className="row link-row" key={item.id} href={'#/w/' + item.id}><strong>{item.name}</strong><ArrowRight size={17} /></a>)}</div>}
-    <div className="grid three">
-      <article className="panel feature"><Globe size={22} /><h3>1. Share what you know</h3><p>Paste your website and drop in files such as PDFs, Word documents, price lists or FAQs. Files are read in your browser and only their text is stored.</p></article>
-      <article className="panel feature"><Bot size={22} /><h3>2. Meet your agents</h3><p>A strategist, a marketer, a customer concierge and an operations coordinator, each briefed on your business and citing its sources.</p></article>
-      <article className="panel feature"><Users size={22} /><h3>3. Grow it into a WAO</h3><p>Connect the agents to Claude, ChatGPT or Cursor, then submit your charter to the WAO Platform so people and agents can contribute, with human review at every step.</p></article>
-    </div>
-  </section>;
+  return <LivingWorld workspaces={savedWorkspaces().map(({ id, name }) => ({ id, name }))} />;
 }
 
 // ---------- Start ----------

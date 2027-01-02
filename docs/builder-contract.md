@@ -22,3 +22,5 @@ Stable `data-action`, `data-entity`, `data-id`; explicit programmatic labels; er
 Agents write their own disjoint test files in `tests/<owner>-*.test.mjs`, using node:test and mocks when feasible. Parent adds full local D1/integration and Playwright/axe checks after all builders. Run existing CLI test: `node cli/test.mjs`. TS check: `npx tsc --noEmit --strict --jsx react-jsx --moduleResolution bundler --module esnext --target es2022 --skipLibCheck --lib es2023,dom,dom.iterable team/team.tsx team/env.d.ts`.
 
 Each builder returns changed paths, test commands/results, exports, and exact unresolved gaps in `docs/<owner>-result.md`. Parent owns final CHANGELOG.md and report; no builder edits them.
+
+WAO-LIVING-WORLD-001 reserves the Home body in business.tsx, living-world component/style and associated browser spec on its isolated draft only. No worker, civic, radio, Rust or contract changes.
