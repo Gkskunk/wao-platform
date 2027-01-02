@@ -1,5 +1,7 @@
 # Builder integration contract
 
+Cinema 013: regional evidence pack, municipal edition template, local cut matching, explorer and private draft integration only. No sibling homepage route, worker, claim or #76 package changes.
+
 Cinema 012 CI candidate: test-only synthetic signal, playback assertion, first-run guidance and regenerated output digest for the existing #73 stack. No separate PR or runner changes.
 
 Cinema desk 012: opt-in edition review controls, local sidecar adapter, offline checks and generated digest only. No changes to cut verification, onboarding, authentication, claims or peer branches.

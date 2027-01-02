@@ -3,6 +3,14 @@ body{margin:auto;--ink:#101f2a;--tone:#163b50;--light:#ffce85;background:var(--i
 .glendale{--ink:#102923;--tone:#235444;--light:#c9eb99}
 .hollywood{--ink:#281c2c;--tone:#593248;--light:#ffbfac}
 .burbank{--ink:#172432;--tone:#243a51;--light:#b6e4fa}
+.oxnard{--ink:#082b31;--tone:#095055;--light:#fada98}
+.duluth{--ink:#112747;--tone:#2a4669;--light:#bce7fc}
+.santa-fe{--ink:#341f24;--tone:#633632;--light:#ffd5a2}
+.crosscheck{margin-top:2rem;padding:1.5rem;background:var(--tone);border-left:4px solid var(--light)}
+.chronology{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:1.2rem;list-style:none;padding:0}
+.chronology li{border-top:2px solid var(--light);padding-top:1rem}
+.chronology time{color:var(--light);font-weight:700}
+#cut-text li{margin-bottom:.7rem}
 header,footer,.strip,.cover,section{padding-inline:max(6vw,calc((100vw - 1220px)/2))}
 header,nav,.strip,.actions{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 header,footer,.strip{padding-block:1.1rem;font-size:.93rem}

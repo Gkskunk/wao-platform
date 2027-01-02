@@ -1,0 +1,234 @@
+{
+  "version": "wao.civic-regions.v1",
+  "checked": "2027-01-02",
+  "geoSource": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_Census2020/MapServer/26/query?where=GEOID%20IN%20%28%270654652%27%2C%272717000%27%2C%273570500%27%29&outFields=GEOID%2CNAME%2CINTPTLAT%2CINTPTLON&returnGeometry=false&f=json",
+  "places": {
+    "oxnard": {
+      "name": "Oxnard",
+      "state": "CA",
+      "code": "0654652",
+      "slug": "city-of-oxnard-ca",
+      "point": [
+        34.1994364,
+        -119.2075154
+      ],
+      "hosts": [
+        "www.oxnard.gov"
+      ],
+      "authority": "city",
+      "lead": [
+        "oxnard-park",
+        "A shelter or a reserved pavilion?",
+        "‘olołkoy Beach Park",
+        "2 terms",
+        "Picnic shelter / Pavilion",
+        "A family sees a picnic shelter on the park page. The reservation rules name pavilions. Which space does the rule cover?"
+      ],
+      "options": [
+        "Label the shelter as listed, with booking status unknown",
+        "Avoids a false promise but leaves families a second check",
+        "Add a separate pavilion reservation notice beside the shelter",
+        "Makes the exception visible but may confuse two facility types"
+      ],
+      "hold": "A shelter listing does not establish that it is one of the named pavilions or available for a date.",
+      "check": "Match the facility name and identifier in a dated park inventory to the reservation category. Keep walk-up use unresolved without an exact match.",
+      "beats": [
+        "Can a group rely on the picnic shelter?",
+        "The park lists a shelter and picnic tables.",
+        "A listing is not proof of availability.",
+        "Check whether the specific space needs a reservation.",
+        "Propose a dated facility note for independent review."
+      ]
+    },
+    "duluth": {
+      "name": "Duluth",
+      "state": "MN",
+      "code": "2717000",
+      "slug": "city-of-duluth-mn",
+      "point": [
+        46.7744583,
+        -92.1341347
+      ],
+      "hosts": [
+        "duluthmn.gov"
+      ],
+      "authority": "city",
+      "lead": [
+        "duluth-lakewalk",
+        "A paved route, but is it open?",
+        "Lakewalk / Lake Superior",
+        "≈ 8 mi",
+        "Route description / Not an open-distance estimate",
+        "The city describes a continuous trail. A winter construction update tells a different story about surfaces along one stretch."
+      ],
+      "options": [
+        "Require one dated route-wide winter surface bulletin",
+        "Gives context but an old advisory can mislead visitors",
+        "Require a dated update for each affected segment with both endpoints",
+        "More precise but leaves some segments explicitly unknown"
+      ],
+      "hold": "A temporary reopening with gravel patches cannot establish that the whole Lakewalk is clear or accessible today.",
+      "check": "Compare endpoints and dates with a newer project notice. Check a published specification separately before attributing any notice duty to a contractor.",
+      "beats": [
+        "Is the full Lakewalk open for a weekend walk?",
+        "The listed route runs from Canal Park to Brighton Beach.",
+        "A route description cannot confirm current access.",
+        "Read the latest detour and surface notices.",
+        "Propose a dated segment update for independent review."
+      ]
+    },
+    "santa-fe": {
+      "name": "Santa Fe",
+      "state": "NM",
+      "code": "3570500",
+      "slug": "city-of-santa-fe-nm",
+      "point": [
+        35.6619812,
+        -105.9818147
+      ],
+      "hosts": [
+        "santafenm.gov"
+      ],
+      "authority": "city",
+      "lead": [
+        "santa-fe-programs",
+        "Where can a beginner try a pottery wheel?",
+        "Recreation / Arts access",
+        "2 listings",
+        "Different audiences / No verified seat count",
+        "A youth program listing and an older ceramics calendar describe different audiences. Neither confirms a beginner wheel class."
+      ],
+      "options": [
+        "Show a program inquiry guide without a class listing",
+        "Does not imply a seat but leaves cost and timing unclear",
+        "Create a class card only after a current catalog specifies wheel access and fees",
+        "Useful for beginners but may omit unlisted programs"
+      ],
+      "hold": "A senior ceramics calendar and youth recreation listing do not establish beginner wheel instruction, eligibility or enrollment.",
+      "check": "Find a dated class description naming wheel instruction, intended age group, materials fees and registration status. Do not infer access from another program.",
+      "beats": [
+        "Where could a beginner learn to use a pottery wheel?",
+        "The recreation listing identifies a youth program function.",
+        "A program contact does not confirm a class or a seat.",
+        "Check the age range, equipment and clay fees.",
+        "Propose a dated class listing for independent review."
+      ]
+    }
+  },
+  "records": [
+    {
+      "place": "oxnard",
+      "id": "oxnard-park",
+      "title": "‘olołkoy Beach Park · Amenities",
+      "source": "https://www.oxnard.gov/locations/parks/beach-park",
+      "day": "2027-01-02",
+      "dateKind": "Listing checked · publication date not stated",
+      "checked": "2027-01-02",
+      "kind": "Policy",
+      "zone": "unconfirmed",
+      "time": null,
+      "eligibility": "unknown",
+      "fact": "The municipal park listing includes a picnic shelter and picnic tables.",
+      "qualification": "The page describes amenities, not a dated booking.",
+      "constraint": "Most parks is not the same as every shelter.",
+      "unknown": "Specific facility identifier, booking rules and date availability.",
+      "question": "How should the park listing distinguish an amenity from a reservable space?",
+      "task": "Compare the shelter name with the pavilion category before labeling access."
+    },
+    {
+      "place": "oxnard",
+      "id": "oxnard-reservations",
+      "title": "Reserve a Park · Pavilion exception",
+      "source": "https://www.oxnard.gov/public-works/parks/reserve-a-park",
+      "day": "2027-01-02",
+      "dateKind": "Rule checked · effective date not stated",
+      "checked": "2027-01-02",
+      "kind": "Policy",
+      "zone": "unconfirmed",
+      "time": null,
+      "eligibility": "unknown",
+      "fact": "The city names Oxnard Beach Park Pavilions among spaces requiring reservations.",
+      "qualification": "The same page describes first-come use at most parks.",
+      "constraint": "The reservation exception names pavilions, not every picnic table.",
+      "unknown": "Which individual shelter matches a pavilion and whether it is available.",
+      "question": "Should the exception appear beside the amenity listing?",
+      "task": "Find a dated facility crosswalk; do not infer a booking from the policy."
+    },
+    {
+      "place": "duluth",
+      "id": "duluth-lakewalk",
+      "title": "Lakewalk · Published route",
+      "source": "https://duluthmn.gov/parks/parks-trails/parks-listing/lakewalk/",
+      "day": "2027-01-02",
+      "dateKind": "Listing checked · publication date not stated",
+      "checked": "2027-01-02",
+      "kind": "Policy",
+      "zone": "unconfirmed",
+      "time": null,
+      "eligibility": "unknown",
+      "fact": "The city describes nearly eight miles of paved pedestrian and bicycle trail from Canal Park to Brighton Beach.",
+      "qualification": "The figure describes the route, not verified open mileage.",
+      "constraint": "The route description is not a live condition report or an open bid. The contract exercise is hypothetical.",
+      "unknown": "Current detours, surface conditions and continuous access.",
+      "question": "Should a future Lakewalk maintenance contract require segment notices or a route-wide bulletin?",
+      "task": "Compare the route endpoints with the exact segment in the winter update."
+    },
+    {
+      "place": "duluth",
+      "id": "duluth-project",
+      "title": "Lakewalk · Winter construction pause",
+      "source": "https://duluthmn.gov/parks/parks-trails/current-projects/lakewalk-coastal-improvements/",
+      "day": "2026-12-30",
+      "dateKind": "Dated project update",
+      "checked": "2027-01-02",
+      "kind": "Policy",
+      "zone": "unconfirmed",
+      "time": null,
+      "eligibility": "unknown",
+      "fact": "The winter update describes reopening and gravel patches between Leif Erikson Park and Water Street.",
+      "qualification": "The city anticipates spring work in March or April 2027, weather dependent.",
+      "constraint": "The reopening is temporary. A seasonal window is not a fixed closure date.",
+      "unknown": "Exact restart date, intervening notices and present accessibility.",
+      "question": "How long should a temporary reopening notice stay visible?",
+      "task": "Review a newer dated notice before changing a segment label."
+    },
+    {
+      "place": "santa-fe",
+      "id": "santa-fe-programs",
+      "title": "Recreation Programs and Leagues · Youth programs",
+      "source": "https://santafenm.gov/community-services/recreation/recreation-programs-and-leagues",
+      "day": "2027-01-02",
+      "dateKind": "Listing checked · publication date not stated",
+      "checked": "2027-01-02",
+      "kind": "Policy",
+      "zone": "unconfirmed",
+      "time": null,
+      "eligibility": "unknown",
+      "fact": "The city recreation page lists a youth program role.",
+      "qualification": "This is a program directory, not a verified pottery syllabus.",
+      "constraint": "No beginner wheel class or booking is established by that listing.",
+      "unknown": "Age eligibility, class dates, equipment, fees and open seats.",
+      "question": "What evidence should a beginner pottery listing require before it appears?",
+      "task": "Check that the catalog specifically names a wheel, not simply ceramics."
+    },
+    {
+      "place": "santa-fe",
+      "id": "santa-fe-archive",
+      "title": "Senior Scene · Ceramics calendar",
+      "source": "https://santafenm.gov/December_2026_SeniorScene-WEB.pdf",
+      "day": "2027-01-02",
+      "dateKind": "Archive checked · issue December 2026",
+      "checked": "2027-01-02",
+      "kind": "Policy",
+      "zone": "unconfirmed",
+      "time": null,
+      "eligibility": "unknown",
+      "fact": "The December 2026 Senior Scene activity calendar lists ceramics at the MEG Senior Center.",
+      "qualification": "Historical senior programming only. The issue month is not a current class date.",
+      "constraint": "Ceramics does not necessarily mean wheel instruction or a youth program.",
+      "unknown": "Current schedule, public eligibility, teaching format and supply costs.",
+      "question": "Should archived ceramics entries be excluded from current class search?",
+      "task": "Separate the archive from a dated enrollment notice for the intended audience."
+    }
+  ]
+}

@@ -16,6 +16,8 @@ globalThis.CivicEvidence = (() => {
       if(r.cancelled) reasons.push(r.title+': cancelled, not an active hearing.');
     }
     if(a.place!==b.place) reasons.push('Different bodies. Do not transfer authority or eligibility.');
+    if(a.place===b.place && typeof snapshot!=='undefined' && snapshot.regional?.places[a.place]?.hold)
+      reasons.push(snapshot.regional.places[a.place].hold);
     if(a.source===b.source) reasons.push('Same source URL. These are not independent corroboration.');
     if(ids==='burbank-housing/burbank-winter') reasons.push('Consent 7 is not funding for report 5. Do not combine them.');
     if(ids==='glendale-3874/glendale-budget') reasons.push('No matching appropriation code for Field 3 has been established.');
@@ -24,6 +26,7 @@ globalThis.CivicEvidence = (() => {
     return {status:'HOLD',ids:[a.id,b.id],reasons,missing:pair.map(r=>r.unknown)};
   }
   function clock(r) {
+    if(r.dateKind) return r.dateKind;
     if(r.id==='bor-permit-01') return 'Guide checked · no shoot date';
     if(r.conflict) return r.conflict;
     return (r.time||'Time missing')+' · '+(r.zone==='unconfirmed'?'zone unknown':'Pacific');
