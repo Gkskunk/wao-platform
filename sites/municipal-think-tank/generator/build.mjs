@@ -58,6 +58,7 @@ export function joinSources({ counties, places, population, registry, chambers, 
   unique(counties, r => r.fips, 'county FIPS');
   unique(places, r => r.geoid, 'place GEOID');
   unique(population, r => r.kind + ':' + r.geoid, 'Census count');
+  unique(registry, r => r.domain?.trim().toLowerCase(), 'registry domain');
   unique(verified, r => r.state + ':' + r.irs_name, 'chamber evidence');
   unique(chambers, r => [r.state, words(r.name), words(r.city)].join(':'), 'chamber identity');
   const match = r => r.match_key ?? r.population_2020;
@@ -108,7 +109,10 @@ export function joinSources({ counties, places, population, registry, chambers, 
   const used = new Set();
   for (const c of chambers) {
     const key = `${c.state}:${c.name}`, v = verifiedBy.get(key);
-    if (v) used.add(key);
+    if (v) {
+      if (used.has(key) || words(v.city) !== words(c.city)) throw Error('Ambiguous chamber website evidence');
+      used.add(key);
+    }
     const hit = placeByName.get(`${c.state}:${words(c.city)}`) || [];
     const name = v ? v.name : displayName(c.name);
     orgs.push({ kind: 'chamber', name, filed: c.name, state: c.state, code: '', city: displayName(c.city), population: '', note: '', counties: [],

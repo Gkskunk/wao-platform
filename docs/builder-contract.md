@@ -1,5 +1,7 @@
 # Builder integration contract
 
+Coverage 003: local coverage modules, generator output adapter, directory links and proving tests only. No peer desk, live worker, capability, registration or database schema change. The human opt-in check is an internal read-only preflight, not a claim endpoint.
+
 Draft 5: offline civic desk evidence explorer, edition links, source-bound studio handoff and proving tests. No changes to homepage, worker, identity or claim controls.
 
 Draft 4D: municipal generator edition pages, desk-to-studio context, offline permit table and tests. Isolated review branch only; no new authority, worker or registry surface.

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: Municipal coverage 003
+
+Add an offline coverage index, source record locators, stable geographic and provisional filing IDs, duplicate holds, pinned replay and a human-only review preflight. No organization is claimed or activated. See sites/municipal-think-tank/COVERAGE-003.md.
+
 ## Unreleased: Civic evidence explorer 5
 
 Added the desk's offline ZIP relationship view, evidence matrix, timeline, solicitation flow, source comparison, text storyboards and paired private draft export. Static sources, not a live service. Reproduction: sites/municipal-think-tank/CIVIC-5.md.
