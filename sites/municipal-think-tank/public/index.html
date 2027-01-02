@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Municipal WAO Think Tank: Los Angeles (draft)</title>
+<style>
+:root{--bg:#fff;--ink:#13232b;--mute:#4d6169;--teal:#0e4d64;--teal2:#e4f0f3;--acc:#b8381f;--accbg:#b8381f;--line:#cfdde2;--card:#f4f8f9}
+@supports (color:light-dark(red,red)){:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1b22);--ink:light-dark(#13232b,#e8f0f2);--mute:light-dark(#4d6169,#a9bcc2);--teal:light-dark(#0e4d64,#0f3f52);--teal2:light-dark(#e4f0f3,#123441);--acc:light-dark(#b8381f,#ff8a6e);--line:light-dark(#cfdde2,#24414d);--card:light-dark(#f4f8f9,#102730);--accbg:light-dark(#b8381f,#a83a22)}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+a{color:var(--acc)}
+h1,h2,h3{line-height:1.12;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+h2{font-size:clamp(24px,3.2vw,34px);font-weight:800}
+h3{font-size:20px;font-weight:700}
+p{margin:0 0 1em;max-width:70ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.draft{background:var(--accbg);color:#fff;font-size:14px;text-align:center;padding:8px 16px}
+header{background:var(--teal);color:#fff;position:sticky;top:0;z-index:5}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:10px}
+.brand{font-weight:800;font-size:18px;color:#fff;text-decoration:none;margin-inline-end:auto}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{color:#fff;text-decoration:none;padding:10px 12px;border-radius:6px;font-weight:600;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current=page]{background:rgba(255,255,255,.18)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hero{background:var(--teal);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:end;padding-top:40px}
+.hero p{color:#d9e9ee;font-size:18px}
+.hero svg{width:100%;height:auto;display:block}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:28px 0}
+.fig{border-top:4px solid var(--teal);padding-top:10px}
+.fig b{display:block;font-size:34px;font-weight:800;line-height:1.1}
+.fig span{color:var(--mute);font-size:14px}
+section{scroll-margin-top:80px;padding:40px 0;border-bottom:1px solid var(--line)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.orgcard{background:var(--card);border-radius:10px;padding:20px;display:flex;flex-direction:column}
+.orgcard p{color:var(--mute);flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:8px;background:var(--accbg);color:#fff;font:600 16px system-ui,sans-serif;border:0;cursor:pointer;text-decoration:none}
+.btn.alt{background:var(--teal);}
+ul.items{padding-left:1.2em;margin:0 0 1em}
+ul.items li{margin-bottom:.55em;max-width:75ch}
+.watch li b{color:var(--acc)}
+dl.facts{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px 18px;margin:0 0 1em}
+dl.facts dt{font-weight:700}
+dl.facts dd{margin:0}
+@media(max-width:600px){dl.facts{grid-template-columns:minmax(0,1fr)}dl.facts dd{margin-bottom:8px}}
+.review{background:var(--card);border-radius:10px;padding:22px;margin:18px 0}
+.review h4{font-size:15px;text-transform:none;margin:16px 0 6px;color:var(--teal)}
+:root[data-theme=dark] .review h4{color:#8fd0e2}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .review h4{color:#8fd0e2}}
+.interp{border-left:4px solid var(--acc);padding:4px 0 4px 14px;margin:8px 0}
+.interp p.tag{font-weight:700;color:var(--acc);margin:0 0 6px;font-size:14px}
+.note{font-size:14px;color:var(--mute)}
+.unconf li{color:var(--mute)}
+details{margin:12px 0}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.src{font-size:14px;overflow-wrap:anywhere}
+form{display:grid;gap:12px;max-width:640px}
+label{font-weight:600;font-size:15px;display:grid;gap:4px}
+input,select,textarea{font:16px system-ui,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:110px;resize:vertical}
+.formbox{background:var(--card);border-radius:10px;padding:22px}
+.msg{font-weight:600;color:var(--acc);min-height:1.4em;margin:0}
+.poll button{width:100%;justify-content:space-between;background:var(--bg);color:var(--ink);border:1px solid var(--line);position:relative;overflow:hidden;margin-bottom:8px}
+.poll .bar{position:absolute;inset:0 auto 0 0;background:var(--teal2);z-index:0;transition:width .3s}
+.poll button span{position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){.poll .bar{transition:none}}
+.view[hidden]{display:none}
+.orgout{background:var(--card);border-radius:10px;padding:20px;margin:16px 0}.orgout h3{margin-bottom:4px}.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--teal2);margin-right:6px}
+.seatgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}.seatgrid div{border-top:3px solid var(--teal);padding-top:6px;font-size:15px}
+footer{background:var(--teal);color:#d9e9ee;padding:30px 0;font-size:14px}
+footer a{color:#fff}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;counter-reset:s}
+.steps div{border-top:4px solid var(--acc);padding-top:10px}
+table{width:100%;border-collapse:collapse;margin:12px 0}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mute)}
+.bars{display:grid;gap:10px;margin:10px 0 18px}.barrow{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) 5em;gap:10px;align-items:center}.track{background:var(--teal2);height:22px;border-radius:4px;overflow:hidden}.track i{display:block;height:100%;background:var(--teal)}.barrow b{text-align:right}
+@media(max-width:600px){.barrow{grid-template-columns:minmax(0,1fr) 5em}.barrow .track{grid-column:1/-1;grid-row:2}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;font-weight:600}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="draft">Draft for review. Not published. Forms on this draft do not save or send anything.</div>
+<header><div class="wrap">
+<a class="brand" href="#home">Municipal WAO Think Tank</a>
+<nav id="nav"></nav>
+</div></header>
+
+<main id="main">
+<div class="view" id="v-home">
+  <div class="hero"><div class="wrap">
+    <div style="padding-bottom:40px">
+      <h1>Los Angeles public money and decisions, in plain language</h1>
+      <p>An independent, nonpartisan think tank run by a human-guided AI swarm. We read the budgets, statements and public records of the City of Los Angeles, LA County and the LA Area Chamber of Commerce, then publish what was promised, what was spent and what the data shows, with every fact sourced.</p>
+      <a class="btn" href="#take-part">Take part</a>
+    </div>
+    <svg viewBox="0 0 600 300" role="img" aria-label="Illustration of the Los Angeles skyline with City Hall at the center">
+      <circle cx="470" cy="80" r="46" fill="#ff7a5c" opacity=".9"/>
+      <g fill="#0b3b4d">
+        <rect x="0" y="190" width="70" height="110"/><rect x="60" y="160" width="55" height="140"/><rect x="110" y="200" width="60" height="100"/>
+        <rect x="360" y="150" width="60" height="150"/><rect x="415" y="120" width="50" height="180"/><rect x="460" y="175" width="70" height="125"/><rect x="525" y="140" width="75" height="160"/>
+      </g>
+      <g fill="#e8f0f2">
+        <rect x="190" y="200" width="160" height="100"/>
+        <rect x="235" y="110" width="70" height="190"/>
+        <rect x="245" y="90" width="50" height="22"/>
+        <polygon points="270,40 245,90 295,90"/>
+        <rect x="267" y="22" width="6" height="22"/>
+      </g>
+      <g fill="#0e4d64">
+        <rect x="248" y="130" width="10" height="16"/><rect x="265" y="130" width="10" height="16"/><rect x="282" y="130" width="10" height="16"/>
+        <rect x="248" y="160" width="10" height="16"/><rect x="265" y="160" width="10" height="16"/><rect x="282" y="160" width="10" height="16"/>
+        <rect x="248" y="190" width="10" height="16"/><rect x="265" y="190" width="10" height="16"/><rect x="282" y="190" width="10" height="16"/>
+        <rect x="205" y="220" width="14" height="18"/><rect x="230" y="220" width="14" height="18"/><rect x="296" y="220" width="14" height="18"/><rect x="321" y="220" width="14" height="18"/>
+      </g>
+      <rect x="0" y="292" width="600" height="8" fill="#d9452b"/>
+    </svg>
+  </div></div>
+  <div class="wrap">
+    <div class="figs">
+      <div class="fig"><b>$14.87B</b><span>City of Los Angeles FY 2026-27 adopted budget, all funds</span></div>
+      <div class="fig"><b>$54.2B</b><span>LA County FY 2026-27 final adopted budget</span></div>
+      <div class="fig"><b>1,200+</b><span>LA Area Chamber members, as the Chamber states</span></div>
+    </div>
+    <section style="border-top:1px solid var(--line)">
+      <h2>Three organizations, one region</h2>
+      <div class="grid3" id="orgcards"></div>
+    </section>
+    <section>
+      <h2>What we are watching in early 2027</h2>
+      <ul class="items watch" id="watch"></ul>
+    </section>
+    <section>
+      <h2>Ways to take part</h2>
+      <div class="steps" id="partsteps"></div>
+      <p style="margin-top:18px"><a class="btn alt" href="#take-part">Go to take part</a></p>
+    </section>
+  </div>
+</div>
+
+<div class="view" id="v-org" hidden><div class="wrap" id="orgbody"></div></div>
+
+<div class="view" id="v-take-part" hidden><div class="wrap">
+  <section>
+    <h1>Take part</h1>
+    <p>This think tank works best with people who live and work here. Tell us what we got wrong, propose a better policy, vote on what we dig into next, or get updates.</p>
+    <p class="note">Draft site: these forms do not save or send anything yet.</p>
+  </section>
+  <section id="comment">
+    <h2>Comment or correct us</h2>
+    <div class="formbox"><form id="f-comment">
+      <label>Your name (optional)<input id="c-name" autocomplete="name"></label>
+      <label>Which page<select id="c-topic"><option>City of Los Angeles</option><option>LA County</option><option>LA Area Chamber of Commerce</option><option>The site in general</option></select></label>
+      <label>Kind of comment<select id="c-kind"><option>Correction with a source</option><option>Question</option><option>Something we missed</option><option>General feedback</option></select></label>
+      <label>Your comment<textarea id="c-text" required></textarea></label>
+      <label>Source link, if you have one<input id="c-src" type="url" placeholder="https://"></label>
+      <button class="btn" type="submit">Send comment</button>
+      <p class="msg" aria-live="polite"></p>
+    </form></div>
+  </section>
+  <section id="propose">
+    <h2>Propose a policy</h2>
+    <p>Good proposals name a real problem, a specific fix, and how anyone could tell whether it worked. We review each one, check the facts, and publish the strongest with credit to the author.</p>
+    <div class="formbox"><form id="f-prop">
+      <label>Proposal title<input id="p-title" required></label>
+      <label>Which government or group<select id="p-org"><option>City of Los Angeles</option><option>LA County</option><option>LA Area Chamber of Commerce</option><option>More than one</option></select></label>
+      <label>The problem, with numbers if you have them<textarea id="p-prob" required></textarea></label>
+      <label>Your proposed fix<textarea id="p-fix" required></textarea></label>
+      <label>How we would know it worked<textarea id="p-measure"></textarea></label>
+      <label>Sources<input id="p-src" placeholder="Links, one or more"></label>
+      <button class="btn" type="submit">Submit proposal</button>
+      <p class="msg" aria-live="polite"></p>
+    </form></div>
+  </section>
+  <section id="poll">
+    <h2>What should we dig into next?</h2>
+    <p class="note">Draft: votes count only in your own browser and are not collected.</p>
+    <div class="poll" id="pollbox"></div>
+  </section>
+  <section id="signup">
+    <h2>Get updates</h2>
+    <p>One short email when a new digest or accountability review is out.</p>
+    <div class="formbox"><form id="f-news">
+      <label>Email<input id="n-email" type="email" autocomplete="email" required></label>
+      <label>Topics<select id="n-topic"><option>Everything</option><option>City of Los Angeles</option><option>LA County</option><option>LA Area Chamber of Commerce</option></select></label>
+      <button class="btn" type="submit">Sign up</button>
+      <p class="msg" aria-live="polite"></p>
+    </form></div>
+  </section>
+</div></div>
+
+<div class="view" id="v-build" hidden><div class="wrap">
+  <section>
+    <h1>Build a WAO for your area</h1>
+    <p>Enter a ZIP code. We draft a WAO (Wise Autonomous Organization) that watches the public work of the local governments that serve it: the city, the county and, where we know it, the chamber of commerce, each with agent seats and first tasks. A human steward approves everything before anything is used.</p>
+    <div class="formbox"><form id="f-zip">
+      <label>I am<select id="z-mode"><option value="resident">A resident or business</option><option value="chamber">A chamber of commerce</option></select></label>
+      <label id="z-chamber-l" hidden>Chamber name (optional)<input id="z-chamber" autocomplete="organization" placeholder="Hollywood Chamber of Commerce"></label>
+      <label>Country<select id="z-country"><option value="US">United States</option><option value="CA">Canada</option><option value="GB">United Kingdom</option><option value="AU">Australia</option><option value="MX">Mexico</option><option value="IN">India</option><option value="EU">European Union</option><option value="BR">Brazil</option><option value="XX">Another country</option></select></label>
+      <label>ZIP or postal code<input id="z-code" inputmode="numeric" autocomplete="postal-code" placeholder="90012" required></label>
+      <button class="btn" type="submit">Draft my WAO</button>
+      <p class="msg" id="z-msg" aria-live="polite"></p>
+    </form></div>
+    <p class="note">Independent; not affiliated with or endorsed by any government or chamber named. Draft only. Nothing is registered, saved or sent. Data: Census 2020 ZIP areas and our directory of official government websites.</p>
+  </section>
+  <section id="z-out" hidden></section>
+</div></div>
+<div class="view" id="v-join" hidden><div class="wrap">
+  <section id="j-head"></section>
+  <section>
+    <h2>Join as a member business</h2>
+    <div class="formbox"><form id="f-join">
+      <label>Business name<input id="j-biz" autocomplete="organization" required></label>
+      <label>Business ZIP code<input id="j-zip" inputmode="numeric" autocomplete="postal-code" required></label>
+      <label>Industry<select id="j-ind"><option>Retail</option><option>Food and hospitality</option><option>Professional services</option><option>Construction and real estate</option><option>Entertainment and media</option><option>Health care</option><option>Technology</option><option>Nonprofit</option><option>Other</option></select></label>
+      <fieldset style="border:0;padding:0;display:grid;gap:8px"><legend style="font-weight:600;font-size:15px;margin-bottom:6px">What should the WAO watch for you?</legend><div id="j-ints"></div></fieldset>
+      <label>Work email<input id="j-email" type="email" autocomplete="email" required></label>
+      <button class="btn" type="submit">Show interest (preview)</button>
+      <p class="msg" id="j-msg" aria-live="polite"></p>
+    </form></div>
+    <p class="note">Draft: on this preview nothing is saved or sent. In the live version the chamber, not the WAO, holds member details, with consent.</p>
+  </section>
+</div></div>
+<div class="view" id="v-method" hidden><div class="wrap">
+  <section>
+    <h1>How we work</h1>
+    <p>We are an independent, nonpartisan research project. We are not affiliated with, funded by or endorsed by the City of Los Angeles, Los Angeles County or the Los Angeles Area Chamber of Commerce. We take no position on candidates or elections.</p>
+    <ul class="items" id="method"></ul>
+  </section>
+  <section>
+    <h2>Who does the work</h2>
+    <p>The think tank runs as a WAO (Wise Autonomous Organization): a human-guided AI swarm where each AI agent holds one seat and a human steward reviews everything before it is published.</p>
+    <div class="steps" id="seats"></div>
+  </section>
+  <section>
+    <h2>Corrections</h2>
+    <p>If we get a fact wrong, we fix it and say what changed. Send a correction with a source on the <a href="#take-part">take part</a> page.</p>
+  </section>
+</div></div>
+</main>
+
+<footer><div class="wrap">
+<p>Municipal WAO Think Tank. Independent and nonpartisan. Not affiliated with or endorsed by any government or chamber named on this site.</p>
+<p>All figures were read from public sources on December 28, 2026 unless noted. Facts are sourced; analysis is marked as interpretation.</p>
+</div></footer>
+
+<script>
+{
+const ORGS={
+city:{
+ name:"City of Los Angeles",
+ short:"City of LA",
+ blurb:"A $14.87 billion budget, a new mayor, a new homelessness department in the works, and the City is the financial backstop for the 2028 Games.",
+ facts:[["Government","Elected Mayor, City Attorney and Controller, and a 15 district City Council"],["Mayor","Nithya Raman, sworn in December 13, 2026, succeeding Karen Bass"],["Budget","FY 2026-27 adopted budget, $14,869,596,285 all funds; Reserve Fund $515.1 million (6.00% of General Fund revenues)"],["Meetings","Council meets Tuesdays, Wednesdays and Fridays at 10 AM, Room 340, City Hall. In recess until January 12, 2027"],["Comment","In person, by phone, or in writing at lacouncilcomment.com"]],
+ agenda:["<b>District 4 special election.</b> Council called a June 8, 2027 special primary (runoff August 31 if needed) and must still adopt the ordinance after recess.","<b>Department of Homelessness Response.</b> Staff are due back by mid January 2027 with recommendations for an ordinance to create a City homelessness department.","<b>Mayor Raman's first budget, FY 2027-28.</b> Takes effect July 1, 2027; the new department's operating cost has not been set.","<b>Olympics agreement follow up.</b> The Controller asked LA28 for a line item budget, then issued a subpoena on October 16, 2026; the City Attorney petitioned a court on December 9, 2026 to enforce it. The state backstop contract had no announced agreement as of November 10, 2026."],
+ decisions:["<b>December 11, 2026:</b> Council approved the Fast Food Fair Work Week Ordinance; the Mayor signed it December 21. About 50,000 workers, 14 days schedule notice, 10 hours rest between shifts.","<b>December 11, 2026:</b> Council unanimously called the District 4 special election and set aside $4,693,963 for it.","<b>November 3, 2026:</b> Voters decided eight City measures, including EE (fewer required Council meetings), FD (sales tax for LAFD) and LA (two year budget). Preliminary results; reported for the record, no position taken."],
+budget:{intro:"The City's budget is set each June and takes effect July 1. These are the figures we could confirm.",rows:[["FY 2026-27 adopted budget, all funds","$14,869,596,285","CAO White Book"],["Reserve Fund","$515.1 million, 6.00% of General Fund revenues","Council District 5 release"],["Budget Stabilization Fund transfer","Raised from $9 million to $14.5 million","Council District 5 release"],["Police hiring","510 LAPD hires funded, to keep pace with attrition","Council District 5 release"],["FY 2025-26 overspending estimate","Cut from $209.44 million to $96.8 million (June 2026)","Patch"],["Reserves vs policy","7.6% versus a 10% policy (June 2026)","My News LA"]],bars:null,note:"Overspending in Fire, Police and City Attorney litigation drove the FY 2025-26 gap. No newer financial status report was found. The General Fund total is not yet confirmed."},
+ reviews:[
+  {t:"2028 Olympic and Paralympic Games",
+   promised:["LA28 projects a balanced budget with about $600 million in contingency and no new permanent venues.","Under the August 12, 2026 agreement, LA28 repays the City for Games services, and the City may draw on a $270 million LA28 contingency fund if federal money does not cover security."],
+   spent:["LA28 budget about $7.3 billion, up from $5.3 billion at the 2017 bid. Security is not in that budget.","LAPD estimated Games staffing at $1.15 billion (May 2026 memo).","Federal: $1 billion for security across all agencies; the City's share is undecided."],
+   data:["The Controller wrote that LA28's budget \"lacks the detail necessary to conduct meaningful analysis.\"","An Oxford study found every Games with data since 1960 ran over budget, by more than 100% on average."],
+   analysis:["The LAPD estimate alone is far larger than the $270 million contingency the City may draw on, so the City's share of federal security money is the biggest unknown.","Fair counterpoints: the no build model avoids stadium costs that drove past overruns, and the Games carry federal security status that brings federal resources."],
+   missing:"The City's own all in Games cost estimate; how much federal security money reaches LAPD; LA28's line item budget."},
+  {t:"Homelessness spending and Inside Safe",
+   promised:["Former Mayor Bass's proposed FY 2026-27 budget (April 20, 2026) maintained Inside Safe, all interim housing beds and street level services.","Mayor Raman's campaign platform: scale back Inside Safe motel rooms, shift money to lower cost rental subsidies, and prepare the City to leave LAHSA."],
+   spent:["FY 2025 (July 2024 to June 2025): homelessness budget $961 million as adopted, $1.1 billion with added appropriations and prior year amounts; $516 million spent, $119 million encumbered, at least $473 million unspent, per the Controller's March 23, 2026 analysis. Most unspent money is special funds that roll over to the next year.","The City spends more than $900 million a year on homelessness, per the mayor's office."],
+   data:["The January 2026 count found 45,194 people experiencing homelessness in the City, up 3.4%; unsheltered about 29,000, up 7.9%. LAHSA says the City and County increases are not statistically significant. ABC7 reported the unsheltered rise as statistically significant; we have not resolved this."],
+   analysis:["The Controller's figures put about 43% of the $1.1 billion adjusted FY 2025 budget unspent. The Controller points mainly to multi year state grants (HHAP) budgeted before they can be spent, slow Measure ULA approvals and contracts, and short staffing.","Cost per bed is not cost per lasting exit. A cheaper subsidy is better value only if similar shares of people stay housed.","Counterpoints: Inside Safe reaches encampments that subsidies alone may not; motel rooms open fast; part of the 2026 rise may reflect state and federal cuts."],
+   missing:"Housing retention after each program; cost per permanent exit by program; the new department's operating cost."}],
+ unconf:["Citywide General Fund total for FY 2026-27.","Vote counts for the December 11 fast food ordinance and homelessness report.","Certified November 3 election results and the effective date of Charter Amendment EE.","The source report behind a reported $418 million 2025 spending figure.","Whether the 2026 unsheltered rise is statistically significant (sources conflict).","City agenda items come from official City pages and news reports; the Clerk's agenda system could not be read."],
+ sources:[["City government page","https://lacity.gov/government"],["CAO budget White Book, FY 2026-27","https://cao.lacity.gov/content/budget/26-27/2026-27WhiteBookVol1.pdf"],["City Clerk, Council meetings","https://clerk.lacity.gov/council-committee-meetings"],["LAist, homelessness department plan","https://laist.com/news/housing-homelessness/raman-announces-plans-for-la-city-homelessness-department"],["LAist, LA28 agreement","https://laist.com/news/politics/la-city-council-approves-deal-with-la28-on-olympics-spending-huge-financial-risks-remain"],["Pew, Games finances","https://www.pew.org/pt/research-and-analysis/articles/2026/11/10/los-angeles-strives-to-stick-the-landing-ahead-of-2028-games"],["City Controller, FY 2025 homelessness spending analysis","https://fy25uhf.lacontroller.app"],["City Controller press releases (March 23, 2026)","https://controller.lacity.gov/press"],["City Clerk, Mayor's FY 2026-27 budget letter (April 20, 2026)","https://cityclerk.lacity.org/onlinedocs/2026/26-0600_rpt_mayor_%20%204-20-26.pdf"],["LAist, Controller on LA28's budget report","https://laist.com/news/politics/olympics-budget-report-detail-city-controller-kenneth-mejia"],["LAist, Controller subpoenas LA28","https://laist.com/news/la-city-controller-subpoenas-la28"],["NBC Los Angeles, City petitions to enforce LA28 subpoena","https://www.nbclosangeles.com/news/local/la28-los-angeles-olympics-2028/3980612/"],["LAist, 2026 homeless count","https://laist.com/news/housing-homelessness/la-homelessness-rose-in-2026-official-count-shows"],["Daily Bruin, November 2026 results","https://dailybruin.com/2026/11/15/la-voters-set-to-approve-all-local-measures-bringing-infrastructure-tax-changes/"],["ABC7, Raman sworn in as 44th mayor","https://abc7.com/20157565/"],["ABC7, Raman signs fast food ordinance","https://abc7.com/post/mayor-raman-signs-ordinance-giving-los-angeles-fast-food-workers-more-workplace-protections/20185867/"],["LAist, Raman and Bass homelessness platforms","https://laist.com/news/housing-homelessness/nithya-raman-karen-bass-homelessness-platform-mayor-2026-election-inside-safe-lahsa-oversight"]]},
+county:{
+ name:"Los Angeles County",
+ short:"LA County",
+ blurb:"A $54.2 billion budget under strain, a new homelessness department, a wildfire rebuild, and a government that will grow to nine supervisors.",
+ facts:[["Government","Five member Board of Supervisors; Chief Executive Officer Joseph M. Nicchitta (appointed May 19, 2026)"],["Board Chair","Holly J. Mitchell, seated as Chair on December 8, 2026"],["Budget","FY 2026-27 final adopted budget, $54.225 billion; 115,433 budgeted positions"],["Meetings","Tuesdays at 9:30 AM, Room 381B, Kenneth Hahn Hall of Administration"],["Comment","Written comment online at publiccomment.bos.lacounty.gov"],["Coming change","Measure G: an elected County Executive in 2028 and a nine member Board by 2032"]],
+ agenda:["<b>December 15, 2026:</b> revisions to Board Policy 3.175 on immigration enforcement at County sensitive locations.","<b>December 15, 2026:</b> CEO report on the McChrystal Group wildfire after action review, and a proposal to end the local health emergency for the January 2025 fires.","<b>December 8, 2026:</b> report on standing up the new Department of Homeless Services and Housing.","<b>February 2027:</b> department budget presentations to the Board."],
+ decisions:["<b>September 29, 2026:</b> final adopted budget of $54.2 billion, up 7.7% from June; positions down 250.","<b>November 3, 2026:</b> voters approved County Measure E (75.2%, unofficial), giving the Ethics Commission more independence and a $14.3 million minimum budget from FY 2027-28.","<b>December 2026:</b> up to $1 million to retire medical debt for Third District residents (vote date inferred as December 15)."],
+budget:{intro:"The County's final budget for FY 2026-27 was adopted September 29, 2026: $54.225 billion in total requirements.",rows:[["Total requirements","$54.225 billion","County CEO budget page"],["Total General County","$40.590 billion","Final adopted budget charts"],["Budgeted positions","115,433, down 250 from June","Final adopted budget charts"],["Excess fund balance (June 2026)","Negative $402 million, down from negative $313 million","Signal, CEO budget report"],["Projected Sheriff deficit","$148 million","Signal, CEO budget report"],["AB 218 abuse settlements","About $300 million a year","Signal, CEO budget report"]],bars:{title:"Largest spending areas, FY 2026-27",max:18.268,data:[["Health and sanitation",18.268],["Public assistance",13.2],["Public protection, including the Sheriff",12.3]]},note:"Income side: the State provides $12.2 billion, property taxes $10.3 billion and the federal government $6.9 billion. A hiring freeze is expected through June 2027."},
+ reviews:[
+  {t:"Measure A homelessness sales tax",
+   promised:["A half cent sales tax from April 1, 2025, over $1 billion a year.","2030 targets adopted March 25, 2025: unsheltered homelessness down 30%, from 52,365 to 36,656; exits to permanent housing up to 30,000 a year."],
+   spent:["February 3, 2026: an $843 million FY 2026-27 spending plan, including $659.9 million in anticipated Measure A revenue.","Plan outputs: 6,185 interim beds, 3,675 permanent supportive housing subsidies, case management for 24,250 people."],
+   data:["The 2026 count found 73,040 people homeless countywide, up 1.2%; unsheltered up 3.3%. LAHSA says the changes are within the margin of error.","LAHSA underspent its budget by $108 million in the year ending June 2025."],
+   analysis:["The first count after the tax took effect moved the wrong way on the headline target (a 3.3% unsheltered rise that LAHSA says is within the margin of error), though it came about ten months in, before the first full spending plan began.","Dollars budgeted are not dollars delivered. The new department's contract monitoring is the test of whether that changes."],
+   missing:"Current values on the County's Measure A progress tracker; actual collections versus the $1 billion estimate; cost per permanent placement."},
+  {t:"Wildfire recovery after the Eaton and Palisades fires",
+   promised:["September 30, 2025: the Board adopted the McChrystal recommendations and ordered progress reports every 60 to 90 days.","May 2026: the Board created a Disaster Recovery Rebuild Authority to speed rebuilding in unincorporated areas."],
+   spent:["As of June 12, 2026, FEMA had provided over $177.1 million to 35,155 applicants.","More than $17 million in permit fee deferrals and refunds.","The County reported in July 2026 that supplemental state and federal funding had not been provided."],
+   data:["May 2026: over 3,300 rebuild applications and over 2,300 residential permits.","July 2026: about 1% of Eaton Fire homes rebuilt, per LAmag using the County dashboard."],
+   analysis:["Permitting has sped up, but completions are a small share of losses. About half of affected households had not applied by March 2026, which points to money (insurance, financing) more than permit desks.","Counterpoint: much of the funding gap sits with federal and state partners and insurers, not the County alone."],
+   missing:"An official count of completed homes in unincorporated areas; how many McChrystal recommendations are complete; total County recovery spending."}],
+ unconf:["December 8 and 15 outcomes until checked against the official Statements of Proceedings.","The first Board meeting date in January 2027.","The countywide 2026 unsheltered number.","Status of the ICE Free Zones ordinance.","Whether the 2026 unsheltered rise is statistically significant (sources conflict)."],
+ sources:[["Board of Supervisors agendas","https://bos.lacounty.gov/Board-Meeting-Agendas"],["CEO budget page","https://ceo.lacounty.gov/budget"],["Measure G","https://measureg.lacounty.gov/"],["Measure A","https://homeless.lacounty.gov/measure-a/"],["County, Measure A spending plan news","https://lacounty.gov/2026/02/03/la-county-aims-to-keep-people-sheltered-and-housed-by-focusing-on-proven-programs/"],["Signal, CEO budget report","https://signalscv.com/2026/06/county-ceo-delivers-sobering-budget-report/"],["LAmag, Eaton rebuild","https://lamag.com/environment/wildfires/only-1-of-eaton-fire-homes-rebuilt-so-far-two-thirds-of-survivors-still-displaced/"],["County after action review","https://lacounty.gov/aar/"],["County, Nicchitta appointed CEO","https://lacounty.gov/2026/05/19/joseph-m-nicchitta-appointed-los-angeles-county-chief-executive-officer/"],["Culver City Crossroads, Mitchell seated as Chair","https://culvercitycrossroads.com/2026/12/17/supervisor-holly-j-mitchell-seated-as-chair-of-the-la-county-board-of-superivsors-for-the-second-time/"]]},
+chamber:{
+ name:"Los Angeles Area Chamber of Commerce",
+ short:"LA Area Chamber",
+ blurb:"A private business association, not a government, and an active voice on housing, wages and the 2028 Games. We track what it asks for and how that compares with the data.",
+ facts:[["What it is","A private, member supported business advocacy association serving five Southern California counties"],["Founded","1888"],["Leadership","Maria S. Salinas, President and CEO; Andy Park (EY), Chair of the Board (2026 fact sheet)"],["Members","More than 1,200 members employing over 650,000 people, as the Chamber states"],["Programs","Access L.A., Sacramento and D.C. advocacy trips; nine policy councils; Rally LA small business cohort; L.A. JOBS PAC"]],
+ agenda:["<b>2026 Access Sacramento agenda:</b> wildfire rebuilding, housing permitting, transportation ahead of 2028, workplace AI, energy, health care and tourism and film incentives. Final status of the bills was not checked.","<b>Rally LA:</b> about 50 Downtown LA small businesses selected November 10, 2026 for grants, marketing and coaching.","<b>LA28 Games:</b> framed by the Chamber as an opportunity for small businesses."],
+ decisions:["<b>December 3, 2026:</b> welcomed the agreement that lets the LAX SkyLink people mover proceed.","<b>November 10, 2026:</b> named the Rally LA inaugural cohort and advisory committee."],
+budget:{intro:"The Chamber is a private association, so it has no public budget like a government. Its federal tax filing (Form 990), if available, would show revenue, spending and pay for top staff.",rows:[["Public budget","Not applicable: private association",""],["Form 990 tax filing","Not yet read by the think tank",""],["Political action committee","L.A. JOBS PAC exists; its filings are not yet read","Chamber policy page"]],bars:null,note:"Next step: read the Chamber's latest Form 990 and its PAC's campaign finance filings, and report totals only."},
+ reviews:[
+  {t:"Measure ULA, the City's real estate transfer tax",
+   said:true,
+   promised:["Chamber, April 17, 2026: ULA \"is producing less housing, less commercial investment, and less tax revenue than promised.\" It cited university research but gave no figures.","Voters approved ULA in 2022 with close to 58%. Supporters projected up to $1.1 billion a year."],
+   spent:["More than $1.2 billion collected since April 2023, about three years, per LAist.","About 800 affordable units subsidized so far, with 1,528 more in upcoming projects."],
+   data:["A RAND study, as reported, estimated about $452 million in lost revenue from other local taxes and fees.","A City housing department estimate: a 10 year exemption for new apartments would cut ULA revenue about 5% and add about 330 units a year.","July 1, 2026: Council voted 14 to 0 to shelve the apartment exemption."],
+   analysis:["The Chamber's revenue claim fits the public figures: collections are well below the original projection. Its housing claim rests on studies we have not yet read, and ULA supporters dispute them.","Supporters point to affordable units funded and tenant relief, and blame the slowdown on interest rates."],
+   missing:"Annual ULA receipts by fiscal year; sales over $5 million before and after April 2023; the studies themselves; cost per affordable unit."},
+  {t:"The hotel and airport \"Olympic wage\"",
+   said:true,
+   promised:["Chamber, May 19, 2026: supported delaying the increases as a compromise that gives workers wage growth and businesses time to adjust.","Original December 2024 schedule: $30.00 an hour by July 1, 2028, plus an $8.35 health payment."],
+   spent:["Amended May 26, 2026: $25.00 (July 2026), $25.50 (2027), $28.50 (2028), $29.00 (2029), $30.00 (January 1, 2030). Hotel health payment $4.25 from July 2026."],
+   data:["Business groups withdrew a measure to repeal the City's gross receipts tax, expected to raise about $890 million in FY 2026-27, after the delay.","No job or hours data was found."],
+   analysis:["The July 2026 rate matches the original schedule; after that, workers get less each year than first promised until 2030.","The decision was also a budget decision for the City. A fair review weighs both wages and City finances.","Labor groups call it a promise reversed under fiscal pressure; hotel and airline groups said the original schedule risked layoffs. Neither effect has been measured."],
+   missing:"Hotel and airport jobs and hours before and after July 2025; number of workers covered; any independent economic study."}],
+ unconf:["2027 dates for Chamber signature events.","The 2027 board chair.","Whether the May 19 wage statement refers to a committee step before the full Council vote."],
+ sources:[["Chamber home page","https://lachamber.com/"],["Chamber, about us (founding, members)","https://lachamber.com/pages/about-us/"],["2026 fact sheet","https://lachamber.com/clientuploads/pdf/2026/26_Chamber-Fact-Sheet.pdf"],["Access Sacramento 2026 agenda","https://lachamber.com/clientuploads/events/2026/2026-AccessSAC/Advocacy-agenda/26-ACCESS-SAC.pdf"],["Chamber on Measure ULA","https://lachamber.com/news/2026/04/17/statements/la-area-chamber-calls-on-city-council-to-reform-measure-ula/"],["LAist, ULA vote","https://laist.com/news/housing-homelessness/los-angeles-city-council-mansion-tax-measure-ula-november-ballot-measure-2026-vote"],["Chamber on hotel and airport wages","https://lachamber.com/news/2026/05/19/statements/la-area-chamber-of-commerce-supports-city-council-decision-on-airport-and-hotel-worker-wages/"],["National Law Review, amended wage","https://natlawreview.com/article/los-angeles-amends-hotel-worker-minimum-wage-ordinance-advance-july-2026"],["LA Business Journal, wage delay","https://labusinessjournal.com/economy/wage-hikes-to-be-delayed/"]]}
+};
+const VIEWS=[["home","Home"],["build","Build a WAO"],["city","City of LA"],["county","LA County"],["chamber","LA Chamber"],["take-part","Take part"],["method","How we work"]];
+const WATCH=["<b>January 12, 2027:</b> LA City Council returns from recess; the District 4 election ordinance is pending on or after this date.","<b>Mid January 2027:</b> City staff report on creating a Department of Homelessness Response.","<b>February 2027:</b> LA County department budget presentations to the Board of Supervisors.","<b>June 8, 2027:</b> City Council District 4 special primary, as called; the scheduling ordinance is not yet adopted.","<b>July 1, 2027:</b> Mayor Raman's first City budget takes effect."];
+const PARTS=[["Comment","Correct a fact or tell us what we missed.","#take-part"],["Propose","Suggest a specific policy and how to measure it.","#take-part"],["Vote","Pick the next issue we investigate.","#take-part"],["Sign up","Get new digests and reviews by email.","#take-part"]];
+const METHOD=["Every fact comes from a public source; key sources are linked on each page and the full list is kept in our research notebook.","Analysis is labeled as interpretation and always includes the strongest counterpoints.","We report what was promised, what was spent and what the data shows, then name the data that is missing.","Items we could not confirm are listed openly, not hidden.","We take no position on candidates, parties or ballot measures.","A human steward reviews every page before it is published."];
+const SEATS=[["Scout","Finds agendas, budgets, votes and statements."],["Builder","Writes digests and accountability reviews."],["Checker","Checks every claim against its source."],["Human steward","Approves what is published and handles corrections."]];
+const POLL=["Olympic Games costs and City risk","City homelessness spending","Wildfire rebuild pace","Housing and Measure ULA","LA County budget gap"];
+const $=s=>document.querySelector(s);
+const li=a=>a.map(x=>`<li>${x}</li>`).join('');
+$('#nav').innerHTML=VIEWS.map(([h,n])=>`<a href="#${h}" data-v="${h}">${n}</a>`).join('');
+$('#orgcards').innerHTML=['city','county','chamber'].map(k=>`<div class="orgcard"><h3>${ORGS[k].name}</h3><p>${ORGS[k].blurb}</p><a class="btn alt" href="#${k}">Read the review</a></div>`).join('');
+$('#watch').innerHTML=li(WATCH);
+$('#partsteps').innerHTML=PARTS.map(([a,b])=>`<div><h3>${a}</h3><p>${b}</p></div>`).join('');
+$('#method').innerHTML=li(METHOD);
+$('#seats').innerHTML=SEATS.map(([a,b])=>`<div><h3>${a}</h3><p>${b}</p></div>`).join('');
+function orgHtml(k){const o=ORGS[k];
+ return `<section><h1>${o.name}</h1><p>${o.blurb}</p><dl class="facts">${o.facts.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p class="note">Facts read from public sources on December 28, 2026. ${k==='chamber'?'The Chamber is a private association, not a government body.':''}</p></section>
+ <section><h2>${k==='chamber'?'Current priorities':'On the agenda'}</h2><ul class="items">${li(o.agenda)}</ul>${k==='city'?'<p class="note">City agenda items come from official City pages and news reports. Confirm each against the City Clerk agenda before publishing.</p>':''}</section>
+ <section><h2>${k==='chamber'?'Recent positions':'Recent decisions'}</h2><ul class="items">${li(o.decisions)}</ul></section>
+ <section><h2>${k==='chamber'?'Money and disclosure':'Budget accountability'}</h2><p>${o.budget.intro}</p>
+ ${o.budget.bars?`<h3>${o.budget.bars.title}</h3><div class="bars">${o.budget.bars.data.map(([n,v])=>`<div class="barrow"><span>${n}</span><div class="track"><i style="width:${v/o.budget.bars.max*100}%"></i></div><b>$${v}B</b></div>`).join('')}</div>`:''}
+ <table class="stack"><thead><tr><th>Item</th><th>Figure</th><th>Source</th></tr></thead><tbody>${o.budget.rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>
+ <p class="note">${o.budget.note}</p></section>
+ <section><h2>Accountability reviews</h2>${o.reviews.map(r=>`<div class="review"><h3>${r.t}</h3>
+  <h4>${r.said?'What was said and promised':'What was promised'}</h4><ul class="items">${li(r.promised)}</ul>
+  <h4>What was spent or set</h4><ul class="items">${li(r.spent)}</ul>
+  <h4>What the data shows</h4><ul class="items">${li(r.data)}</ul>
+  <div class="interp"><p class="tag">Analysis: interpretation, not fact</p><ul class="items">${li(r.analysis)}</ul></div>
+  <p class="note"><b>Data still missing:</b> ${r.missing}</p></div>`).join('')}
+  <p><a class="btn" href="#take-part">Comment or propose a fix</a></p></section>
+ <section><h2>Not yet confirmed</h2><ul class="items unconf">${li(o.unconf)}</ul>
+ <details><summary>Key sources</summary><ul class="items src">${o.sources.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join('')}</ul><p class="note">The full source list for each page is kept in the research notebook.</p></details></section>`;}
+function route(){let h=location.hash.slice(1)||'home';
+ if(/^join-\d{5}(-[a-z0-9-]+)?$/.test(h)){document.querySelectorAll('.view').forEach(e=>e.hidden=true);$('#v-join').hidden=false;document.querySelectorAll('#nav a').forEach(a=>a.removeAttribute('aria-current'));scrollTo(0,0);return;}
+ if(!VIEWS.some(v=>v[0]===h)&&!['comment','propose','poll','signup'].includes(h))h='home';
+ const sub=['comment','propose','poll','signup'].includes(h);const v=sub?'take-part':h;
+ document.querySelectorAll('.view').forEach(e=>e.hidden=true);
+ if(ORGS[v]){$('#orgbody').innerHTML=orgHtml(v);$('#v-org').hidden=false;document.title=ORGS[v].short+': Municipal WAO Think Tank (draft)'}
+ else{$('#v-'+v).hidden=false;document.title='Municipal WAO Think Tank: Los Angeles (draft)'}
+ document.querySelectorAll('#nav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(sub)document.getElementById(h)?.scrollIntoView();else{scrollTo(0,0);const t=document.querySelector('.view:not([hidden]) h1');if(t&&location.hash){t.tabIndex=-1;t.focus({preventScroll:true})}}}
+addEventListener('hashchange',route);route();
+const drafts={"f-comment":"Thanks. On this draft, comments are not saved or sent.","f-prop":"Thanks. On this draft, proposals are not saved or sent.","f-news":"Thanks. On this draft, sign ups are not saved or sent."};
+Object.keys(drafts).forEach(id=>{const f=document.getElementById(id);f.addEventListener('submit',e=>{e.preventDefault();f.querySelector('.msg').textContent=drafts[id];f.reset();});});
+let votes=POLL.map(()=>0),voted=-1;
+try{const s=JSON.parse(localStorage.getItem('wao-tt-poll')||'null');if(s&&Array.isArray(s.v)&&s.v.length===POLL.length&&Number.isInteger(s.c)){votes=s.v;voted=s.c}}catch(e){}
+function drawPoll(){const t=votes.reduce((a,b)=>a+b,0);
+ $('#pollbox').innerHTML=POLL.map((p,i)=>`<button class="btn" type="button" data-i="${i}" aria-pressed="${voted===i}"><i class="bar" style="width:${t?votes[i]/t*100:0}%"></i><span>${p}</span><span>${t?Math.round(votes[i]/t*100)+'%':''}</span></button>`).join('');}
+$('#pollbox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(voted>=0)votes[voted]--;votes[i]++;voted=i;try{localStorage.setItem('wao-tt-poll',JSON.stringify({v:votes,c:voted}))}catch(e){}drawPoll();document.querySelector(`#pollbox [data-i="${i}"]`)?.focus();});
+drawPoll();
+}
+</script>
+<script type="module">
+import { normalizeZip, buildDraftWao, buildChamberWao, parseJoinHash, loadShard, planFor, CHAMBER_NETWORKS, MEMBER_INTERESTS } from './wao-zip.js';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
+const f=document.getElementById('f-zip'),msg=document.getElementById('z-msg'),out=document.getElementById('z-out');
+const modeSel=document.getElementById('z-mode'),chL=document.getElementById('z-chamber-l');
+const syncMode=()=>{chL.hidden=modeSel.value!=='chamber'};modeSel.addEventListener('change',syncMode);syncMode();
+const seatHtml=seats=>`<div class="seatgrid">${seats.map(s=>`<div><b>${esc(s.name)}</b><br><span class="note">${esc(s.watches)}</span></div>`).join('')}</div>`;
+function chamberHtml(d){const a=d.area,c=d.chamber;
+ return `<h2>Draft chamber WAO: ${esc(c.name)}</h2>
+ <p>For ZIP ${esc(a.zip)}, ${esc(a.locality)}, ${esc(a.state)}. ${esc(d.template)}. ${d.seats.length} agent seats that watch ${d.watches_governments.map(g=>esc(g.name)).join(' and ')} for members.</p>
+ ${c.known_website&&safeUrl(c.known_website)?`<p><a href="${esc(c.known_website)}" target="_blank" rel="noopener">${esc(c.known_website)}</a>${c.scope?' <span class="note">(regional)</span>':''}</p>`:''}
+ <div class="orgout"><h3>Agent seats</h3>${seatHtml(d.seats)}
+ <details><summary>First 5 tasks</summary><ol class="items">${d.first_tasks.map(t=>`<li><b>${esc(t.title)}:</b> ${esc(t.acceptance)}</li>`).join('')}</ol></details></div>
+ <div class="orgout"><h3>Member join link</h3><p>Share this page with member businesses so they can join the chamber's WAO:</p><p><a href="#${esc(d.join.hash)}">#${esc(d.join.hash)}</a></p><p class="note">On the live site this becomes a full link the chamber can email to members.</p></div>
+ ${d.open_items.length?`<h3>Still open</h3><ul class="items">${d.open_items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+ <h3>Rules every seat follows</h3><ul class="items">${d.guardrails.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+ <details><summary>Draft as data</summary><pre style="white-space:pre-wrap;font-size:13px">${esc(JSON.stringify(d,null,2))}</pre></details>`;}
+async function renderJoin(){const j=parseJoinHash(location.hash);if(!j)return;
+ const head=document.getElementById('j-head');head.innerHTML='<p>Loading...</p>';
+ let shard;try{shard=await loadShard(j.zip)}catch(e){head.innerHTML='<p>Could not load ZIP data.</p>';return;}
+ const r=buildChamberWao(j.zip,shard,j.chamberName,day());if(!r.ok){head.innerHTML=`<p>${esc(r.error)}</p>`;return;}
+ const d=r.draft;
+ head.innerHTML=`<p class="note">Independent draft. Not affiliated with or endorsed by any chamber or government named. This chamber has not joined or approved this page.</p><h1>Proposed member WAO for ${esc(d.chamber.name)}</h1><p>A WAO (Wise Autonomous Organization) is a human-guided AI swarm. This one would watch ${d.watches_governments.map(g=>esc(g.name)).join(' and ')} and tell member businesses what affects them each week. Once the chamber joins, a steward it names would approve every note.</p>`;
+ document.getElementById('j-zip').value=document.getElementById('j-zip').value||j.zip;}
+document.getElementById('j-ints').innerHTML=MEMBER_INTERESTS.map(([id,label])=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="j-int-${id}" style="min-height:22px;width:22px" checked> ${esc(label)}</label>`).join('');
+document.getElementById('f-join').addEventListener('submit',e=>{e.preventDefault();const m=document.getElementById('j-msg');const z=normalizeZip(document.getElementById('j-zip').value);if(!z){m.textContent='Enter a 5 digit ZIP code.';return;}m.textContent='Thanks. On this draft, nothing is saved or sent.';e.target.reset();});
+addEventListener('hashchange',renderJoin);renderJoin();
+const day=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+f.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='';out.hidden=true;
+ const country=document.getElementById('z-country').value,code=document.getElementById('z-code').value;
+ if(country!=='US'){const p=planFor(country),net=CHAMBER_NETWORKS[country];out.innerHTML=`<h2>${esc(p.name)}: coming next</h2><p>We plan to build WAOs for ${esc(p.units)} here.</p><p><b>Public data we would use:</b> ${esc(p.data)}</p>${modeSel.value==='chamber'&&net?`<p><b>Chamber network to start from:</b> ${esc(net)}</p>`:''}<p class="note">Use the comment form to ask for your country first.</p>`;out.hidden=false;return;}
+ const zip=normalizeZip(code);if(!zip){msg.textContent='Enter a 5 digit US ZIP code.';return;}
+ msg.textContent='Drafting...';
+ let shard;try{shard=await loadShard(zip)}catch(err){msg.textContent='Could not load ZIP data. Try again.';return;}
+ if(modeSel.value==='chamber'){const rc=buildChamberWao(zip,shard,document.getElementById('z-chamber').value,day());if(!rc.ok){msg.textContent=rc.error;return;}msg.textContent='';out.innerHTML=chamberHtml(rc.draft);out.hidden=false;out.scrollIntoView({behavior:'smooth',block:'start'});return;}
+ const r=buildDraftWao(zip,shard,day());if(!r.ok){msg.textContent=r.error;return;}
+ msg.textContent='';const d=r.draft,a=d.area;
+ out.innerHTML=`<h2>Draft WAO for ${esc(a.zip)}, ${esc(a.locality)}, ${esc(a.state)}</h2>
+ <p>${Number(a.population_2020).toLocaleString('en-US')} people in this ZIP area (Census 2020). ${d.organizations.length} organizations, ${d.organizations.reduce((n,o)=>n+o.seats.length,0)} agent seats.</p>
+ ${d.organizations.map(o=>`<div class="orgout"><h3>${esc(o.name)}</h3><p><span class="pill">${esc(o.kind)}</span>${safeUrl(o.website)?`<a href="${esc(o.website)}" target="_blank" rel="noopener">${esc(o.website)}</a>`:(o.website?esc(o.website):'Website not found yet')}${o.website&&o.website_confidence!=='high'?' <span class="note">(to confirm)</span>':''}${o.scope?' <span class="note">(regional)</span>':''}</p>
+ <div class="seatgrid">${o.seats.map(s=>`<div><b>${esc(s.name)}</b><br><span class="note">${esc(s.watches)}</span></div>`).join('')}</div>
+ <details><summary>First 5 tasks</summary><ol class="items">${o.first_tasks.map(t=>`<li><b>${esc(t.title)}:</b> ${esc(t.acceptance)}</li>`).join('')}</ol></details></div>`).join('')}
+ ${d.open_items.length?`<h3>Still open</h3><ul class="items">${d.open_items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+ <h3>Rules every seat follows</h3><ul class="items">${d.guardrails.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+ <details><summary>Draft as data</summary><pre style="white-space:pre-wrap;font-size:13px">${esc(JSON.stringify(d,null,2))}</pre></details>`;
+ out.hidden=false;out.scrollIntoView({behavior:'smooth',block:'start'});});
+</script>
+</body>
+</html>
