@@ -39,6 +39,7 @@ export function editions({places,records},table) {
 <small>${city} · Independent draft</small>
 <h1>${title}</h1><p>${intro}</p>
 <div class="actions"><a class="primary" href="#evidence">${b?'Compare schedules':'Read the evidence'}</a>
+<a href="explore.html?place=${key}">Explore policy data</a>
 <a href="${desk}&amp;story=${id}#studio">Draft a response →</a></div></div>
 <figure><small>${kicker}</small><strong>${mark}</strong><figcaption>${caption}</figcaption>
 <p>${esc(b?'HOLD · The City alone issues permits through Film Burbank.':r.conflict||r.constraint)}</p>

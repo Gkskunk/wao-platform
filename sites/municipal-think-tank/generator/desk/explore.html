@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Policy evidence explorer | WAO Civic</title>
+<link rel="stylesheet" href="explore.css">
+<script defer src="snapshot.js"></script><script defer src="rules.js"></script>
+<script defer src="evidence.js"></script><script defer src="explore.js"></script>
+</head><body>
+<a class="skip" href="#sources">Skip to source cards</a>
+<header><a href="index.html" class="brand">WAO / Civic</a>
+<nav aria-label="Editions"><a href="la.html">Los Angeles</a><a href="glendale.html">Glendale</a>
+<a href="burbank.html">Burbank</a><a href="hollywood.html">Hollywood Chamber</a></nav></header>
+<main>
+<noscript>Use the text editions above or <a href="records.json">read the source records</a>. Filtering requires JavaScript.</noscript>
+<section class="mast">
+<div class="opening"><small>Southern California / Independent study</small>
+<h1>Follow the evidence.</h1>
+<p id="lead"></p>
+<a class="cta" id="start" href="index.html#studio">Start a synthetic draft</a>
+<p class="fine">Private exercise. No affiliation, filing or live data.</p></div>
+<div class="locator"><div class="bar"><h2>ZIP connections</h2>
+<div role="group" aria-label="Location view"><button id="map" aria-pressed="true">Map</button><button id="list" aria-pressed="false">List</button></div></div>
+<p class="fine">Schematic, not geography. Select a body to filter. Lines show shared ZIP matches, not territory.</p>
+<div id="nodes" class="schematic"></div>
+<p class="fine">Source: <a href="index.html#discover">local ZIP directory</a> · Census place matches and Chamber seed. ZIP revision date unconfirmed. No membership or service boundaries.</p></div>
+</section>
+<nav aria-label="Evidence views" class="rail"><a href="#sources">Source cards</a><a href="#dates">Timeline</a><a href="#flow">Procurement</a><a href="#compare">Compare two</a><a href="index.html#help">Pathways demo</a></nav>
+<section id="sources"><small>01 / Source library</small><h2>What does the record say?</h2>
+<div class="filters">
+<label>Body<select id="place"><option value="">All four bodies</option></select></label>
+<label>Type<select id="kind"><option value="">All types</option><option>Solicitation</option><option>Calendar</option><option>Policy</option></select></label>
+<label>Evidence hold<select id="hold"><option value="">All holds</option></select></label>
+<label>Find a record<input type="search" id="search" placeholder="Bid ID, topic or source" autocomplete="off"></label>
+<button id="clear">Reset</button></div>
+<p id="count" role="status"></p>
+<p class="fine">Filters also update the timeline and procurement view. Source links open external sites only by choice.</p>
+<details id="matrix"><summary>Evidence matrix · Scan dates, clocks and decision status</summary>
+<p>Read across each row. A listed clock is not a verified deadline. Select a record to read the missing evidence.</p>
+<table><caption>Filtered source checks</caption><thead><tr>
+<th scope="col">Record</th><th scope="col">Clock</th><th scope="col">Status</th>
+</tr></thead><tbody id="signals"></tbody></table></details>
+<nav aria-label="Filtered views"><a href="#dates">View dates</a><a href="#flow">Trace bids</a><a href="#compare">Compare sources</a></nav>
+<div id="cards"></div></section>
+<section id="dates"><small>02 / Decision timeline</small><h2>Which dates matter?</h2>
+<p>Sorted by listed day, not converted time. A forecast is not a vote. A past deadline is not an award.</p>
+<ol id="events"></ol><a href="#sources">Change filters ↑</a></section>
+<section id="flow"><small>03 / Procurement</small><h2>From notice to decision</h2>
+<p>Only solicitations enter this view. A meeting, a proposed award and a permit guide are not open bids.</p>
+<div id="bids"></div><a href="#sources">Change filters ↑</a></section>
+<section id="compare"><small>04 / Independent check</small><h2>Can these records support the same claim?</h2>
+<p>Choose any two sources. This pair stays separate from the filters. Differences are not automatically contradictions.</p>
+<div class="pair"><label>Primary source<select id="first"></select></label><label>Compare against<select id="second"></select></label></div>
+<div id="decision" role="status"></div><div id="split" class="pair"></div>
+<a class="cta" id="paired" href="index.html#studio">Draft a synthetic comparison</a>
+<p class="fine">The primary source sets the draft scope. Neither source grants authority. Independent check and human decision remain pending.</p></section>
+</main><footer>Independent WAO study · No official status · <a href="index.html">Return to the civic desk</a></footer>
+</body></html>

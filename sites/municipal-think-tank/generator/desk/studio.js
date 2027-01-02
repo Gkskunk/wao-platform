@@ -89,14 +89,32 @@
   ];
   $('list').after($('studio'));
   const example=$('example'), basis=$('basis'), form=$('wizard');
-  cases.forEach(([name],i)=>example.add(new Option(name,i)));
   const evidence=[...records,snapshot.permit];
+  // Only snapshot IDs can enter the draft. Never accept prose, URLs or claims from a query.
+  const params=new URLSearchParams(location.search);
+  const primary=evidence.find(r=>r.place===current && r.id===params.get('evidence'));
+  const other=evidence.find(r=>r.id===params.get('against') && r!==primary);
+  const invalidPair=params.has('against') && (!primary || !other);
+  const imported=primary && !invalidPair ? cases.length : -1;
+  if(imported>=0) cases.push([
+    places[current].name+' · '+(other?'Source comparison':primary.title),
+    places[current].authority==='chamber'?2:3,primary.id,
+    other?'Can these records support the same claim? '+primary.question:primary.question,
+    'Hold the proposal until the missing evidence is located','Avoids unsupported claims but delays the decision',
+    'Prepare a conditional scenario with all gaps named','Allows discussion but cannot authorize action'
+  ]);
+  cases.forEach(([name],i)=>example.add(new Option(name,i)));
   for (const r of evidence) basis.add(new Option(places[r.place].name+' / '+r.title,r.id));
   const record=()=>evidence.find(r=>r.id===basis.value);
+  const pairing=()=>example.selectedIndex===imported && record()===primary ?
+    CivicEvidence.comparison(primary,other) : null;
   function cite() {
     const r=record();
     $('citation').replaceChildren(line('Record',r.fact),line('Limits',r.constraint+' '+(r.conflict||'')+' '+r.unknown),
       line('Checked '+r.checked,r.source));
+    const pair=pairing();
+    if(pair) $('citation').append(line('Comparison',places[other.place].name+' · '+other.title+' · '+other.fact),
+      line('Checked '+other.checked,other.source),line('Missing',other.unknown),line('HOLD',pair.reasons.join(' ')));
   }
   const fields=['question','a','ta','b','tb'];
   const steps=[...form.querySelectorAll('fieldset')];
@@ -119,16 +137,18 @@
     const [,level,ref,...values]=cases[example.selectedIndex];
     $('level').selectedIndex=level;
     basis.value=ref;
+    basis.disabled=example.selectedIndex===imported;
     fields.forEach((id,i)=>$(id).value=values[i]);
     $('ceiling').value=$('cost').value=$('note').value='';
     $('role').selectedIndex=0;
+    if(example.selectedIndex===imported) $('note').value=[primary.task,other?.task].filter(Boolean).join(' ');
     cite();
     show(0,false);
   }
   const story=new URLSearchParams(location.search).get('story');
   const local=c=>c[1]>=2 && evidence.some(r=>r.id===c[2] && r.place===current);
   const match=cases.findLastIndex(c=>local(c) && c[2]===story);
-  example.selectedIndex=match<0?Math.max(0,cases.findIndex(local)):match;
+  example.selectedIndex=imported>=0?imported:match<0?Math.max(0,cases.findIndex(local)):match;
   example.onchange=load;
   basis.onchange=()=>{
     // Never silently carry a verification task across sources.
@@ -136,7 +156,9 @@
     cite();
   };
   load();
-  if(match>=0) $('note').value=record().task;
+  if(imported<0 && match>=0) $('note').value=record().task;
+  if(invalidPair || (params.has('evidence') && !primary))
+    $('feedback').textContent='Requested evidence did not match. No sources imported. Showing a separate example.';
   function table(headers,rows) {
     const t=node('table');
     for (const [i,row] of [headers,...rows].entries()) {
@@ -153,8 +175,9 @@
     const r=record(), view=$('brief');
     const value=id=>$(id).value.trim();
     const options=[[value('a'),value('ta')],[value('b'),value('tb')]];
-    const related=r.id==='burbank-winter'?records.find(v=>v.id==='burbank-housing'):null;
-    const sources=related?[r,related]:[r];
+    const pair=pairing();
+    const related=!pair && r.id==='burbank-winter'?records.find(v=>v.id==='burbank-housing'):null;
+    const sources=pair?[r,other]:related?[r,related]:[r];
     const timeline=[[r.checked,'Source checked'],...sources.map(v=>[v.day,v.title+(v.forecast?' · forecast only':' · record date')])]
       .sort((a,b)=>a[0].localeCompare(b[0]));
     const cost=value('cost')===''?null:Number(value('cost'));
@@ -163,13 +186,15 @@
     const frames=[
       ['01 / Establish','Show the dated record: '+r.fact+' Ask: '+value('question')],
       ['02 / Compare','Split screen: '+options.map(o=>o.join(' · ')).join(' versus ')],
-      ['03 / Check','Highlight the gap: '+r.unknown+' '+r.task+' Review note: '+value('note')]
+      ['03 / Check','Highlight the gap: '+r.unknown+' '+r.task+' Review note: '+value('note')+
+        (pair?' HOLD: '+pair.reasons.join(' '):'')]
     ];
     draft={schema:'wao.private-policy.v1',synthetic:true,official:false,externalAction:false,
       scope:value('level'),question:value('question'),options,contribution:value('note'),
       contributor:value('role'),independentCheck:'pending',humanDecision:'pending',
       proposalUSD:cost,hypotheticalCeilingUSD:ceiling,overCeilingUSD:variance,
-      adoptedUSD:null,sources,timeline,frames,limits:rules.holds(r)};
+      adoptedUSD:null,sources,timeline,frames,limits:[...new Set(sources.flatMap(v=>rules.holds(v)))],
+      ...(pair?{comparison:pair}:{})};
     view.replaceChildren(line(draft.scope,draft.question),node('h3','Decision timeline'));
     const dates=node('ol');
     for (const row of timeline) dates.append(node('li',row.join(' · ')));
@@ -178,7 +203,7 @@
         ['Adopted amount','Not verified'],['Hypothetical ceiling',ceiling===null?'Not entered':ceiling.toLocaleString('en-US')],
         ['Your scenario',cost===null?'Not entered':cost.toLocaleString('en-US')],
         ['Scenario minus ceiling',variance===null?'Needs both inputs':variance.toLocaleString('en-US')],
-        ...(related || r.id==='burbank-housing'?[['Prevention and rehousing only','463,500 proposed · not shelter funding']]:[])
+        ...(sources.some(v=>v.id==='burbank-housing')?[['Prevention and rehousing only','463,500 proposed · not shelter funding']]:[])
       ]),node('p','No verified public baseline. This exercise cannot establish savings or a funding gap.'));
     if (variance!==null) {
       for (const [name,amount] of [['Hypothetical ceiling',ceiling],['Proposal',cost]]) {
@@ -190,10 +215,11 @@
       }
     }
     view.append(node('h3','Evidence trail'),node('p','Public record → question → competing proposals. Options are hypothetical, not findings.'));
+    if(pair) view.append(line('HOLD',pair.reasons.join(' ')));
     for (const v of sources) {
       const branch=node('div',null,'frames');
       branch.append(node('div',v.source+' · '+v.checked),node('div','→ '+v.id+' · '+v.fact),
-        node('div',v===r?'→ '+v.question+' Hold: '+v.unknown:'Separate policy item · excluded from the scenario budget'));
+        node('div',v===r||pair?'→ '+v.question+' Hold: '+v.unknown:'Separate policy item · excluded from the scenario budget'));
       view.append(branch,node('p',rules.holds(v).join(' · ')));
     }
     const film=node('div',null,'frames');
