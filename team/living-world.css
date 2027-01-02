@@ -1,0 +1,95 @@
+/* The guest theme ends at the hash-route boundary. */
+#root:has(.lw) { background:#faf4e6; color:#102f32; --muted:#334d4d; --accent:#98391c; --border:#bdb9a7; color-scheme:light }
+#root:has(.lw) main.shell { width:100%; max-width:none; padding:0 }
+#root:has(.lw) .header { background:#f7efdb; border-color:#102f322b }
+#root:has(.lw) .brand span { border:none; background:#11383a; color:#fff1ce; border-radius:50% }
+#root:has(.lw) .footer { padding-block:2rem; margin-top:0 }
+.lw { --g:max(6%, (100% - 1150px)/2); color:#102f32 }
+.lw button { display:inline-flex; align-items:center; justify-content:center; gap:.55rem; min-height:44px; padding:0; background:none; border:0; color:inherit; font-weight:650 }
+.lw :focus-visible { outline:3px solid #902e10; outline-offset:4px }
+.lw-opening { position:relative; isolation:isolate; overflow:hidden; background:#f7efdb }
+.lw-art { position:absolute; bottom:0; right:0; width:100%; z-index:-1 }
+.lw-opening:has(.lw-art) { min-height:max(610px,51.38vw) }
+.lw-label { display:flex; align-items:center; gap:.6rem; font:700 .75rem/1.5 ui-monospace,monospace; letter-spacing:.11em; text-transform:uppercase }
+.lw-copy { padding:clamp(50px,5.5vw,115px) var(--g) 3rem }
+.lw h1,.lw h2,.lw h3 { font-family:Georgia,'Times New Roman',serif; font-weight:400; letter-spacing:-.055em; text-wrap:balance }
+.lw h1 { font-size:clamp(68px,7.6vw,150px); line-height:.94; margin:1.25rem 0 }
+.lw-copy p { font-size:clamp(17px,1.35vw,23px); line-height:1.48; max-width:min(35vw,44ch); color:#183c3f }
+.lw-actions,.lw-links { display:flex; flex-wrap:wrap; align-items:center; gap:1.6rem; margin-top:1.65rem }
+.lw-actions button:first-child,.lw-map button { background:#10383c; color:#fff7df; border-radius:30px; padding:.85rem 1.4rem }
+.lw-actions button:first-child:hover,.lw-map button:hover,.lw-map button[aria-pressed=true] { background:#993614; color:white }
+.lw-caption { position:absolute; bottom:4%; left:var(--g); color:#fff2d6 }
+.lw-body { width:min(88%,1150px); margin:auto }
+.lw nav { display:grid; grid-template-columns:repeat(3,1fr); border-bottom:1px solid var(--border) }
+.lw nav a { display:flex; align-items:center; gap:1rem; padding:2rem 0; color:inherit; text-decoration:none; font:2rem Georgia,serif; letter-spacing:-.04em }
+.lw nav span { font:500 .95rem system-ui; letter-spacing:0 }
+.lw nav svg { color:var(--accent); margin-left:auto; margin-right:1rem }
+.lw nav a:hover,.lw-switch:hover,.lw-actions button+button:hover { text-decoration:underline }
+.lw-mission { padding:4.5rem 0 3rem }
+.lw-mission>.lw-label,.lw article .lw-label { color:var(--accent) }
+.lw h2 { margin:.6rem 0; font-size:clamp(42px,5vw,78px); scroll-margin-top:4rem }
+.lw-mission>p { max-width:58ch; font-size:1.15rem }
+.lw-switch { margin:.7rem 0 1.2rem }
+.lw-grid { display:grid; grid-template-columns:1.15fr 1fr; gap:5%; align-items:center }
+.lw-map { position:relative; width:100%; min-width:0; background:#eae5ce; aspect-ratio:10/7; min-height:320px }
+.lw-grid>* { min-width:0 }
+.lw-actions button+button { padding:.7rem 1rem; background:#fff2d9; border-radius:28px }
+.lw-actions { gap:.8rem }
+@media(min-width:931px) {
+  .lw-opening:before { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(90deg,#fff0d7 0%,#fff0d7e8 28%,transparent 55%); mask-image:linear-gradient(black 58%,transparent 79%) }
+}
+.lw-map svg { position:absolute; inset:0; width:100%; height:100% }
+.lw-map button { position:absolute; transform:translate(-50%,-50%); padding:.55rem .9rem; font-size:.88rem }
+.lw-map button:nth-of-type(1) { left:65%; top:61% }
+.lw-map button:nth-of-type(2) { left:37%; top:34% }
+.lw-map button:nth-of-type(3) { left:80%; top:81% }
+.lw-map button:nth-of-type(4) { left:18%; top:58% }
+.lw-map button:nth-of-type(5) { left:62%; top:18% }
+.lw article { padding:1.4rem 0; border-top:1px solid var(--border); max-width:68ch }
+.lw h3 { font-size:2.25rem; line-height:1.05; margin:.75rem 0 }
+.lw article strong { display:block; margin-top:.9rem; color:#102f32 }
+.lw-links { padding:1.5rem 0; border-block:1px solid var(--border) }
+@media (prefers-reduced-motion:no-preference) {
+  .lw-city { animation:lw-rise 1.4s ease-out }
+  .lw-front { animation:lw-rise .85s ease-out }
+  .lw-agent { animation:lw-show 1.6s ease-out }
+  .lw-grid article { animation:lw-shift .32s ease-out }
+  @keyframes lw-shift { from { transform:translateY(6px) } }
+  @keyframes lw-rise { from { transform:translateY(14px); opacity:.65 } }
+  @keyframes lw-show { from { opacity:0 } to { opacity:1 } }
+}
+@media(max-width:1180px) {
+  .lw-copy { padding-top:2.5rem }
+  .lw-art { width:1180px; right:calc((100% - 1180px)*.65) }
+  .lw-copy p { max-width:41vw }
+  .lw nav a { gap:.6rem; font-size:1.65rem }
+  .lw nav span { font-size:.8rem }
+}
+@media(max-width:930px) {
+  .lw-opening:has(.lw-art) { min-height:0; padding-bottom:clamp(360px,56vw,510px) }
+  .lw-art { width:clamp(730px,125vw,1100px); right:0 }
+  .lw-copy { padding:2.2rem var(--g) 0 }
+  .lw-copy p { max-width:47ch }
+  .lw h1 { font-size:clamp(54px,11vw,80px) }
+  .lw-caption { bottom:12px; font-size:.65rem }
+  .lw-grid { grid-template-columns:1fr; gap:1.5rem }
+  .lw nav a { flex-direction:column; align-items:start; position:relative }
+  .lw nav svg { position:absolute; right:0; top:2.25rem; width:18px }
+}
+@media(max-width:620px) {
+  #root:has(.lw) .top-nav { display:grid; grid-template-columns:1fr 1fr; width:100%; gap:0; font-size:.88rem }
+  #root:has(.lw) .top-nav a { padding:.42rem 0 }
+  .lw-label { font-size:.67rem; letter-spacing:.07em }
+  .lw-copy p { font-size:1rem }
+  .lw-actions { gap:.5rem; font-size:.87rem; margin-top:1.2rem }
+  .lw-actions button+button { padding:.7rem .6rem }
+  .lw-actions button:first-child { padding:.7rem 1rem }
+  .lw nav { grid-template-columns:1fr }
+  .lw nav a { flex-direction:row; align-items:center; padding:1rem 0; gap:1.1rem }
+  .lw nav svg { position:static }
+  .lw-mission { padding:2.5rem 0 1rem }
+  .lw-map button { font-size:.81rem; padding:.5rem .72rem }
+}
+@media(prefers-reduced-motion:reduce) {
+  .lw * { animation:none!important; transition:none!important; scroll-behavior:auto }
+}

@@ -336,3 +336,5 @@ A persistent local “WAO Platform Dev” sandbox board contains 12 individual a
 ### §7 — Acceptance boundary
 
 Local fixture and mocked-browser evidence must not be presented as remote Cloudflare acceptance, a literal MCP Inspector session, live model verification, human judgment or production release. Full deployed-preview acceptance, strict bidirectional parity for cleanup, and complete live harness dogfooding remain open. See the implementation report for exact final checks and next approvals.
+
+WAO-LIVING-WORLD-001: Guest Home now offers an original SVG panorama, fictional five-stop mission network and equivalent text view. Local build and 53 browser tests passed; two existing Node regressions remain. See docs/living-world-001.md.
