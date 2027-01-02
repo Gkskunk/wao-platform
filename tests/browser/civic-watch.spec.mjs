@@ -1,0 +1,48 @@
+import {test,expect} from '@playwright/test';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {deskFiles} from '../../sites/municipal-think-tank/generator/desk/build.mjs';
+if(process.env.WAO_FILM_BROWSER==='chrome') test.use({channel:'chrome',launchOptions:{}});
+test.use({offline:true,reducedMotion:'reduce'});
+for(const width of [360,1280]) test('offline watch keyboard and evidence '+width,async({page},info)=>{
+  const files=deskFiles(), errors=[];
+  for(const [name,body] of Object.entries(files)) writeFileSync(info.outputPath(name),body);
+  const local=name=>pathToFileURL(join(info.outputDir,name)).href;
+  page.on('request',req=>{if(!/^(file|blob):/.test(req.url()))errors.push(req.url());});
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.setViewportSize({width,height:800});
+  await page.clock.setFixedTime(new Date('2027-01-02T20:00Z'));
+  await page.addInitScript({path:'node_modules/axe-core/axe.min.js'});
+  await page.goto(local('index.html'));
+  await page.locator('[href="watch.html"]').press('Enter');
+  const desk=page.locator('#desk'), first=page.locator('article').first();
+  await expect(desk).toBeVisible();
+  await expect(first).toContainText('Open · 2027-01-02');
+  await expect(first).toContainText('Time zone unknown');
+  await expect(desk).toContainText('Conflicting cutoffs');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
+  expect(await page.evaluate(async()=> (await axe.run(document,{preload:false,runOnly:['wcag2a','wcag2aa','wcag21aa']})).violations.map(v=>v.id))).toEqual([]);
+  await first.locator('select').press('l');
+  await expect(first).toContainText('RAMP 231594');
+  await page.locator('input').first().press('Space');
+  await page.clock.setFixedTime(new Date('2027-01-13T00:00Z'));
+  const done=page.waitForEvent('download');
+  await page.locator('#save').press('Enter');
+  const txt=readFileSync(await (await done).path(),'utf8');
+  for(const s of ['[x] Map','Separate checker · PENDING','Snapshot expired','Unknown · HOLD','17:00 PT','17:00 GMT+00:00','milestone reached'])expect(txt).toContain(s);
+  expect(txt).not.toMatch(/@|SPEC 3874|file:/);
+  await first.locator('select').press('b');
+  await expect(first).toContainText('Bid Schedule 1467');
+  await expect(page.locator('input').first()).not.toBeChecked();
+  await first.locator('select').press('Tab');
+  await first.locator('select').press('h');
+  await expect(first).toContainText('maximum three');
+  for(const replacement of ['','AAAA']){
+    writeFileSync(info.outputPath('bad.html'),files['watch.html'].replace(/<template[^>]*>[^<]+/,'<template id="pack">'+replacement));
+    await page.goto(local('bad.html'));
+    await expect(desk).toHaveCount(0);
+    await expect(page.locator('#state')).toContainText('No export');
+  }
+  expect(errors).toEqual([]);
+});
