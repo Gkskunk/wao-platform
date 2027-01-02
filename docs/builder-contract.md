@@ -1,5 +1,8 @@
 # Builder integration contract
 
+Integration 004: local audit preview, pinned civic package adapter, guest
+entry links and tests only. No worker or production route, no peer edits.
+
 Integration 003: guest mission links, guided source steps and private practice
 receipts on #68, plus two browser synchronization fixes. No API or auth work.
 

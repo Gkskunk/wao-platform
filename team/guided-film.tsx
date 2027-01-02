@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {walkthrough} from './film-practice';
-import {Practice} from './living-world';
+import {Practice,CivicEntry} from './living-world';
 import {useDocumentTitle} from './ui';
 import './guided-film.css';
 
@@ -55,6 +55,7 @@ export default function Guided({mission,children}:{mission:string;children:React
         {['civic','community','individual'].map(m=><a key={m} href={'#/practice/'+m} aria-current={m===mission?'page':undefined}>{m[0].toUpperCase()+m.slice(1)}</a>)}
         <a href="#/">Back to the world</a>
       </div>
+      {!shift && mission==='civic' && <CivicEntry/>}
       {!shift?<section className="gf-task">
         <div>
           <div className="lw-label">01 / Evidence · {p.id}</div>

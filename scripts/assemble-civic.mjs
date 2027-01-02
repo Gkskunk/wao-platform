@@ -1,0 +1,22 @@
+import {execFileSync as exec} from 'node:child_process';
+import {mkdirSync,mkdtempSync,writeFileSync,renameSync,lstatSync} from 'node:fs';
+import {resolve,join} from 'node:path';
+import {assemble,revision,tree,digest} from './civic-package.mjs';
+
+if(!process.argv[2]) throw Error('Pass the local Git repository containing the pinned #71 commit.');
+const repo=resolve(process.argv[2]);
+const git=(...args)=>exec('git',['--no-replace-objects','-C',repo,...args],{maxBuffer:128*1024*1024});
+if(git('rev-parse',revision+'^{tree}').toString().trim()!==tree) throw Error('Unexpected #71 tree');
+const root=resolve('.wao-preview');
+mkdirSync(root,{recursive:true});
+if(!lstatSync(root).isDirectory()) throw Error('Local folder required');
+const stage=mkdtempSync(join(root,'civic-input-'));
+const site='sites/municipal-think-tank';
+exec('tar',['-xf','-','-C',stage],{input:git('archive',revision,site)});
+const cwd=join(stage,site);
+exec(process.execPath,['generator/generate.mjs','--state','CA','--date','2027-01-01'],{cwd});
+const packet=assemble(join(cwd,'build/public/desk'));
+const file=join(root,'civic-004.json');
+writeFileSync(join(stage,'checked.json'),packet,{flag:'wx'});
+renameSync(join(stage,'checked.json'),file);
+console.log('Pinned civic package',revision,digest(packet),file);
