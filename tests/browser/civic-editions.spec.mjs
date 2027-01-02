@@ -32,7 +32,9 @@ for(const width of [320,390,1366]) test('guest edition to source-bound draft '+w
     await page.getByText('Explore the local think tank').press('Enter');
     await expect(page.locator('h1')).toContainText(title);
     await expect(page.locator('body')).toContainText(limit);
-    await expect(page.locator('script,iframe,video,img,audio,form')).toHaveCount(0);
+    await expect(page.locator('iframe,video,img,audio,form,script:not([src])')).toHaveCount(0);
+    expect(await page.locator('script').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('src'))))
+      .toEqual(['snapshot.js','film-contract.js','film-review.js']);
     await expect(page.locator('[aria-current]')).toHaveText(places[key].name);
     // Inspect the loaded DOM without axe re-fetching CSS under connect-src none.
     const findings=await page.evaluate(async()=> (await axe.run(document,{preload:false,runOnly:['wcag2a','wcag2aa','wcag21aa']})).violations.map(v=>v.id));

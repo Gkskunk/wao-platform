@@ -1,5 +1,7 @@
 # Audit outcome tracking
 
+- Cinema 012: independent checker to reproduce both synthetic profiles and examine source currency, device behavior and the distinction between review cues and film captions. A real film, usage rights and any release require separate human verification.
+
 - Resilience 001: independent checker to reproduce the fictional exercises, review keyboard and assistive-technology behavior and verify no real authority or transfer of civic data. Human acceptance pending.
 
 - Coverage 003: Dot to replay the locked snapshot and check ambiguous names, shared domains, geographic exclusions, input rights and the review boundary. Production claim integration, proof of representation and human approval remain out of scope. No push or deployment.

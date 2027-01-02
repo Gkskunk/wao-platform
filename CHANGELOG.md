@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: Civic cinema desk 012
+
+Added opt-in local MP4 review to the four text editions, a #57 technical receipt adapter, source-bound review cues, and untrusted HOLD notes. See sites/municipal-think-tank/FILM-REVIEW-012.md. No film or account data in the build.
+
 ## Unreleased: Community tabletop 001
 
 The offline civic desk and explorer now open a synthetic public-service continuity exercise. Fixed assumptions, separate mock checking, a simulated human gate, one replay and a recomputable learning receipt make losses as visible as gains. See sites/municipal-think-tank/RESILIENCE-001.md.
