@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "revision": 4,
+  "builtins": [
+    {
+      "id": "hub",
+      "name": "Fixture Hub",
+      "focus": "Synthetic directory",
+      "status": "Fixture",
+      "url": "/"
+    },
+    {
+      "id": "local",
+      "name": "Offline Desk",
+      "focus": "Offline sample",
+      "status": "Fixture",
+      "url": ""
+    }
+  ],
+  "proposals": [
+    {
+      "id": "delta",
+      "title": "Delta Studio",
+      "status": "accepted"
+    },
+    {
+      "id": "beta",
+      "title": "Beta Lab",
+      "status": "accepted"
+    },
+    {
+      "id": "alpha",
+      "title": "Alpha Works",
+      "status": "accepted"
+    },
+    {
+      "id": "hidden",
+      "title": "Hidden Desk",
+      "status": "accepted"
+    },
+    {
+      "id": "waiting",
+      "title": "Review Desk",
+      "status": "review"
+    },
+    {
+      "id": "closed",
+      "title": "Closed Desk",
+      "status": "closed"
+    },
+    {
+      "id": "zeta",
+      "title": "Zeta Archive",
+      "status": "accepted"
+    },
+    {
+      "id": "echo",
+      "title": "Écho Lab",
+      "status": "accepted"
+    }
+  ],
+  "listings": [
+    {
+      "id": "delta",
+      "active": 1,
+      "website": "https://delta.invalid/",
+      "focus": "Synthetic delta fixture",
+      "opportunity": "Review the delta sample."
+    },
+    {
+      "id": "beta",
+      "active": 1,
+      "website": "",
+      "focus": "Synthetic beta fixture",
+      "opportunity": "Review the beta sample."
+    },
+    {
+      "id": "alpha",
+      "active": 1,
+      "website": "https://alpha.invalid/demo",
+      "focus": "Synthetic alpha fixture",
+      "opportunity": "Review the alpha sample."
+    },
+    {
+      "id": "hidden",
+      "active": 0,
+      "website": "",
+      "focus": "Synthetic hidden fixture",
+      "opportunity": "Review the hidden sample."
+    },
+    {
+      "id": "waiting",
+      "active": 1,
+      "website": "",
+      "focus": "Synthetic waiting fixture",
+      "opportunity": "Review the waiting sample."
+    },
+    {
+      "id": "closed",
+      "active": 1,
+      "website": "",
+      "focus": "Synthetic closed fixture",
+      "opportunity": "Review the closed sample."
+    },
+    {
+      "id": "zeta",
+      "active": 1,
+      "website": "",
+      "focus": "Synthetic zeta fixture",
+      "opportunity": "Review the zeta sample."
+    },
+    {
+      "id": "echo",
+      "active": 1,
+      "website": "",
+      "focus": "Synthetic echo fixture",
+      "opportunity": "Review the echo sample."
+    },
+    {
+      "id": "orphan",
+      "active": 1,
+      "website": "",
+      "focus": "Synthetic orphan fixture",
+      "opportunity": "Review the orphan sample."
+    }
+  ]
+}

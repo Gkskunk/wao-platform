@@ -1,5 +1,6 @@
 //! Optional deterministic projections. No transport, persistence or authority.
 #![forbid(unsafe_code)]
+pub mod directory;
 pub mod evidence;
 pub mod intent;
 pub mod tasks;
