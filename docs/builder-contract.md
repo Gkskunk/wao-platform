@@ -1,5 +1,7 @@
 # Builder integration contract
 
+Resilience 001: synthetic tabletop only, desk navigation and packaged files, deterministic output digest and tests. No live services, peer projects, identity or claim logic.
+
 Coverage 003: local coverage modules, generator output adapter, directory links and proving tests only. No peer desk, live worker, capability, registration or database schema change. The human opt-in check is an internal read-only preflight, not a claim endpoint.
 
 Draft 5: offline civic desk evidence explorer, edition links, source-bound studio handoff and proving tests. No changes to homepage, worker, identity or claim controls.

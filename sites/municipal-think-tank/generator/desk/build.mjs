@@ -18,7 +18,8 @@ export function deskFiles(profiles=[],areas={},index=[]) {
   const catalog=candidates(data.places,profiles,areas,index);
   CivicRules.validate(data);
   const files = Object.fromEntries(['index.html','desk.css','rules.js','app.js','records.json','review.js','studio.js','studio.css',
-    'explore.html','explore.css','explore.js','evidence.js']
+    'explore.html','explore.css','explore.js','evidence.js',
+    'tabletop.html','tabletop.css','continuity.js','tabletop.js']
     .map(name => [name,read(name)]));
   // Classic scripts work under file:// without fetch, CORS exceptions or a server.
   CivicRules.validate({...data,records:[...data.records,permit]});
