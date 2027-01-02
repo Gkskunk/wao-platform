@@ -6,8 +6,20 @@ import {pathToFileURL} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {fixture,solid} from '../helpers/film-fixture.mjs';
 
+// Replace the global executablePath for this file only: an explicit path overrides channel.
+const filmBrowser=process.env.WAO_FILM_BROWSER;
+if(filmBrowser!==undefined){
+  if(filmBrowser!=='chrome') throw Error('Unsupported WAO_FILM_BROWSER; expected chrome');
+  test.use({channel:'chrome',launchOptions:{}});
+}
+
 let out,media;
-test.beforeAll(()=>{
+test.beforeAll(({browser,channel,launchOptions})=>{
+  if(filmBrowser){
+    expect(channel).toBe('chrome');
+    expect(launchOptions.executablePath).toBeUndefined();
+    console.log('Film suite:',channel,browser.version());
+  }
   out=mkdtempSync(join(tmpdir(),'review-film-'));
   execFileSync(process.execPath,['sites/municipal-think-tank/generator/generate.mjs','--state','CA','--out',out]);
   media=solid();
@@ -80,7 +92,10 @@ test('wrong edition, altered bytes, undeclared rights, stale and late reads stay
     await q('#side').setInputFiles(side(json));
     await q('#verify-cut').click();
   }
-  for(const [bytes,json,reason] of [[media,await fixture('glendale',media),'No match'],[media.subarray(1),m,'No match'],
+  // Matching digest but undecodable bytes must take the real media-error path, not the duration path.
+  const invalid=Buffer.from('not an MP4');
+  for(const [bytes,json,reason] of [[invalid,await fixture('la',invalid),'Cannot decode'],
+    [media,await fixture('glendale',media),'No match'],[media.subarray(1),m,'No match'],
     [media,{...m,source:'unlisted'},'No match'],[media,{...m,rights:'unknown'},'No match'],
     [media,await fixture('la',media,'unknown'),'rights unknown'],[media,await fixture('la',media,'documented-local-review','hero'),'duration']]){
     await run(bytes,json);
