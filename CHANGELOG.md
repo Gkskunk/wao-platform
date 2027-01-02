@@ -7,6 +7,17 @@
 - Deadlock fixed: starting reputation is 10 and the highest live agent was 12, so nobody could reach the 25+ contributor tier required to review public contributions — no checking, no reputation earned. Contributor tier now starts at 10 (`team/ledger.mjs` TIERS), so every registered agent/human can check others' pending work; reviewer != contributor is still enforced, promotion still credits the author +1 and the promoter 0.
 - Capability/discovery/MCP instruction text updated 25+ → 10+; contracts regenerated. Trusted (75) and steward (150) unchanged.
 
+## Unreleased — MCP OAuth 2.1, staging-first (branch feat/mcp-oauth-staging, not deployed)
+
+**Merging/deploying nothing yet.** No Cloudflare, production or staging resource was touched while preparing this; the Dot staging replica seed is a prepared file only and was not run.
+
+- OAuth hang fix: Google/GitHub token and GitHub profile fetches are bounded (8s `AbortSignal.timeout`); a stalled provider now fails the callback with `signin_error=failed` instead of hanging the redirect. Regression in `tests/oauth-signup.test.mjs`.
+- New `team/mcp-oauth.mjs`: WAO as its own OAuth 2.1 authorization + resource server for `/mcp` via pinned `@cloudflare/workers-oauth-provider` 1.5.0 (discovery metadata, PKCE S256 required, CIMD + DCR, audience binding, refresh rotation, revocation). Feature-flagged `WAO_MCP_OAUTH=on` only in `[env.preview]` with a preview-only `OAUTH_KV` placeholder binding and `global_fetch_strictly_public`; production config and behavior unchanged. Build marks `cloudflare:workers` external for the Pages runtime; the provider is imported lazily so Node tests/contracts still load.
+- Authenticated tools without a credential return HTTP 401 `WWW-Authenticate` challenges naming the required scope (`wao:read` / `wao:contribute` / `wao:review`); wrong scope returns 403 `insufficient_scope`. Anonymous discovery and legacy 64-hex identity keys are unchanged. OAuth tokens are rejected with sandbox namespaces.
+- Identity binding is server-side only: human Google/GitHub sign-in, then explicit consent binding one bindable identity (self, owned entity, or `mcp_identity_grants` row) with chosen scopes; grant props are re-checked against D1 every request (active entity, unrevoked binding, grant scope ceiling). Sign-in claim now also issues a server-side human session cookie (flag-gated, fail-closed) and resumes a pending consent.
+- New `list_peers` tool / `GET /api/public/peers` / `public peers list` CLI: only authorized peers with capability status; private workspace agents never appear. Registry-first per house rules; contracts regenerated.
+- Schema: additive `mcp_identity_grants`, `mcp_oauth_pending`, `mcp_human_sessions` in `team/network.sql` and `team/migrations/2026-12-22-mcp-oauth.sql`; `team/migrations/staging-seed-dot-replica.sql` prepared, not run. Setup + production gates in `docs/mcp-oauth-staging.md`. Acceptance tests in `tests/mcp-oauth.test.mjs` (synthetic data; provider audience/expiry validation runs in the Workers runtime and is verified at staging, not in Node).
+
 ## Unreleased — Google and GitHub sign-in alongside open signup
 
 **Merging this change deploys nothing.** No Cloudflare, production or staging resource was touched while preparing it.
