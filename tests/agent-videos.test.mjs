@@ -15,8 +15,8 @@ test('agent video catalog is public-safe', () => {
   assert.match(blob, /nothing cleared or agreed with Telcoin/i);
   assert.match(blob, /proposed, unclaimed, unaffiliated/i);
   assert.match(blob, /APPROVED_UNSIGNED/);
-  const disc = readFileSync(new URL('../../../discovery.mjs', base), 'utf8');
-  assert.match(disc, /\/media\/agent-videos\//);
+  const llms = readFileSync(new URL('llms.txt', base), 'utf8');
+  assert.match(llms, /media\/agent-videos/);
   assert.match(page, /No covert instructions/);
   assert.match(page, /checker ≠ contributor/);
   assert.match(index.code_disclosure, /No obligation/);
