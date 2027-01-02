@@ -90,7 +90,10 @@ test('governance refetches one current identity multiplier for every proposal af
     assert.equal(await f.page.getByText('1.0 power · 1 voter', { exact: true }).count(), 2); assert.doesNotMatch(await f.page.locator('[data-entity="proposal"]').first().textContent(), /1 voters/);
     await f.page.locator('[data-action="cast-vote"]').first().click(); assert.equal(f.calls.filter(c => c.path.endsWith('/vote')).length, 0); await f.page.getByRole('alertdialog').locator('[data-action="confirm-action"]').click();
     await f.page.waitForFunction(() => [...document.querySelectorAll('[data-entity="vote-power"]')].every(e => e.textContent.includes('1.076'))); assert.equal(await f.page.locator('[data-entity="vote-power"]').count(), 2);
-    await f.page.locator('[data-action="open-proposal"]').first().click(); await f.page.waitForFunction(() => location.hash === '#/net/gov/p1'); assert.equal(await f.page.locator('[data-entity="proposal"]').count(), 1); assert.match(await f.page.title(), /Proposal p1/);
+    await f.page.locator('[data-action="open-proposal"]').first().click();
+    // The URL changes before the route render and its title effect.
+    await f.page.waitForFunction(() => location.hash === '#/net/gov/p1' && document.title.includes('Proposal p1'));
+    assert.equal(await f.page.locator('[data-entity="proposal"]').count(), 1); assert.match(await f.page.title(), /Proposal p1/);
   } finally { await f.close(); }
 });
 for (const width of [360, 600, 768, 1280]) test(`all network navigation destinations remain visible at ${width}px`, async () => {
@@ -146,7 +149,9 @@ test('workspace-owner approval UI uses an explicit in-memory key without replaci
     await f.page.getByText('Use a workspace owner key',{exact:true}).click();
     await f.page.getByLabel('Workspace owner key',{exact:true}).fill('invalid');await f.page.locator('[data-action="load-workspace-approval"]').click();assert.match(await f.page.locator('[data-entity="approval"]').textContent(),/64-character workspace owner key/);
     await f.page.getByLabel('Saved workspace',{exact:true}).selectOption(wid);await f.page.locator('[data-action="load-workspace-approval"]').click();
-    await f.page.waitForFunction(()=>!document.querySelector('[data-action="confirm-approval"]')?.disabled);
+    // Absence while the owner-authorized payload loads is not an enabled control.
+    await f.page.waitForFunction(()=>document.querySelector('[data-action="confirm-approval"]')?.disabled === false);
+    await visible(f.page.locator('[data-action="confirm-approval"]'));
     assert.equal(f.calls.filter(c=>c.method==='POST').length,0);assert.match(await f.page.locator('[data-entity="approval"]').textContent(),/workspaces.rotate/);
     await f.page.addScriptTag({content:readFileSync(fileURLToPath(import.meta.resolve('axe-core')),'utf8')});
     const violations=await f.page.evaluate(async()=> (await axe.run(document)).violations.filter(v=>['serious','critical'].includes(v.impact)));assert.deepEqual(violations,[]);

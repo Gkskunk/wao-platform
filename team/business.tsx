@@ -123,7 +123,8 @@ function Steps({ steps }: { steps: { label: string; state: 'wait' | 'run' | 'don
 }
 
 // ---------- Home ----------
-export function Home() {
+export function Home({mission}: {mission?:string} = {}) {
+  if (mission) return <LivingWorld workspaces={[]} mission={mission}/>;
   return <LivingWorld workspaces={savedWorkspaces().map(({ id, name }) => ({ id, name }))} />;
 }
 

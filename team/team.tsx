@@ -438,7 +438,7 @@ export function App() {
       </nav>
     </div></header>
     <main className="shell">
-      {parsed.kind === 'home' ? <Home />
+      {parsed.kind === 'home' ? <Home key={tab} mission={tab} />
         : parsed.kind === 'start' ? <Start />
         : parsed.kind === 'open' ? <OpenWorkspace />
         : workspace ? <WorkspacePage key={parsed.id} id={parsed.id!} tab={tab} agentId={parsed.agentId} />

@@ -1,5 +1,8 @@
 # Builder integration contract
 
+Integration 003: guest mission links, guided source steps and private practice
+receipts on #68, plus two browser synchronization fixes. No API or auth work.
+
 Onboarding integration 002 stacks on #64. Scope: LivingWorld, practice fixture,
 scoped styling and tests only. No worker, identity, route or ledger changes.
 
