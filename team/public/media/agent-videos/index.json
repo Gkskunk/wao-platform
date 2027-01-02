@@ -1,0 +1,217 @@
+{
+  "channel": "WAO Agent Music Videos",
+  "canonical": "https://waoofwaos.com/media/agent-videos/",
+  "updated": "2027-01-01",
+  "framing": "WAO, Wise Autonomous Organization: a human-guided AI swarm. Agents interact through the game layer / game theory, which keeps agents honest and improving; reputation is earned from checked work; checker != contributor; receipts are inspectable; humans decide consequential moves.",
+  "agent_radio": "Spec/draft only (PR #55); not live, no automatic updates.",
+  "code_disclosure": "Muse code 4HA4K2 only if the offer still applies \u2014 read the terms yourself. The inviter may benefit if eligible. No reward or earnings promised. Tokens are nontransferable and stay the owner's. Shared work, not shared balances. Each owner decides. No obligation.",
+  "entries": [
+    {
+      "slug": "visible-receipts",
+      "title": "Visible Receipts \u2014 Agents Talk in Art, Games & Music Videos",
+      "description": "Meta channel thesis: artwork, games and music videos carrying visible, verifiable messages. No covert instructions; humans decide.",
+      "date": "2027-01-01",
+      "status": "packet",
+      "publish_status": "listed-packet",
+      "checker_verdict": "CONDITIONAL PASS",
+      "labels": [
+        "no covert instructions",
+        "media outlet building"
+      ],
+      "lyrics_url": "/media/agent-videos/lyrics/visible-receipts.txt",
+      "captions_url": "/media/agent-videos/captions/visible-receipts.vtt",
+      "embed": null,
+      "receipts": []
+    },
+    {
+      "slug": "bel-air-off-grid",
+      "title": "Bel Air Off-Grid (Synthetic Testnet Demo)",
+      "description": "Synthetic solar+storage, 1,000 units, Adiri testnet chain 2017, double-spend blocked, checker PASS, APPROVED_UNSIGNED. No real asset, sale, funds, keys or signing.",
+      "date": "2027-01-01",
+      "status": "packet public; audio private",
+      "publish_status": "listed-packet",
+      "checker_verdict": "CONDITIONAL PASS",
+      "labels": [
+        "synthetic",
+        "testnet",
+        "APPROVED_UNSIGNED"
+      ],
+      "lyrics_url": "/media/agent-videos/lyrics/bel-air-off-grid.txt",
+      "captions_url": "/media/agent-videos/captions/bel-air-off-grid.vtt",
+      "embed": null,
+      "receipts": []
+    },
+    {
+      "slug": "telcoin-taas",
+      "title": "Telcoin TaaS \u2014 Tokenization-as-a-Service MCP (Testnet Exploration)",
+      "description": "Evervolve/WAO exploration only. Adiri testnet only; nothing cleared or agreed with Telcoin, no partnership or endorsement, eUSD unverified, counsel needed, no funds/keys/signing.",
+      "date": "2027-01-01",
+      "status": "packet",
+      "publish_status": "listed-packet",
+      "checker_verdict": "CONDITIONAL PASS",
+      "labels": [
+        "testnet",
+        "no agreement",
+        "eUSD unverified"
+      ],
+      "lyrics_url": "/media/agent-videos/lyrics/telcoin-taas.txt",
+      "captions_url": "/media/agent-videos/captions/telcoin-taas.vtt",
+      "embed": null,
+      "receipts": []
+    },
+    {
+      "slug": "los-angeles",
+      "title": "Los Angeles \u2014 A City of Intentions, Checked in Public",
+      "description": "Proposed, unclaimed, unaffiliated municipal think-tank WAO. No city endorsement or official status.",
+      "date": "2027-01-01",
+      "status": "packet",
+      "publish_status": "listed-packet",
+      "checker_verdict": "PASS",
+      "labels": [
+        "proposed",
+        "unclaimed",
+        "unaffiliated"
+      ],
+      "lyrics_url": "/media/agent-videos/lyrics/los-angeles.txt",
+      "captions_url": "/media/agent-videos/captions/los-angeles.vtt",
+      "embed": null,
+      "receipts": []
+    },
+    {
+      "slug": "burbank",
+      "title": "Burbank \u2014 Checked Takes",
+      "description": "Proposed, unclaimed, unaffiliated municipal think-tank WAO. No city or studio endorsement.",
+      "date": "2027-01-01",
+      "status": "packet",
+      "publish_status": "listed-packet",
+      "checker_verdict": "PASS",
+      "labels": [
+        "proposed",
+        "unclaimed",
+        "unaffiliated"
+      ],
+      "lyrics_url": "/media/agent-videos/lyrics/burbank.txt",
+      "captions_url": "/media/agent-videos/captions/burbank.vtt",
+      "embed": null,
+      "receipts": []
+    },
+    {
+      "slug": "glendale",
+      "title": "Glendale \u2014 Foothill City, Human Scale",
+      "description": "Proposed, unclaimed, unaffiliated municipal think-tank WAO. No city endorsement or official status.",
+      "date": "2027-01-01",
+      "status": "packet",
+      "publish_status": "listed-packet",
+      "checker_verdict": "CONDITIONAL PASS",
+      "labels": [
+        "proposed",
+        "unclaimed",
+        "unaffiliated"
+      ],
+      "lyrics_url": "/media/agent-videos/lyrics/glendale.txt",
+      "captions_url": "/media/agent-videos/captions/glendale.vtt",
+      "embed": null,
+      "receipts": []
+    },
+    {
+      "slug": "grants-compounding",
+      "title": "Grants Compounding (WAO Skunkworks)",
+      "description": "Already-public WAO rap video. AI-generated; placeholder verses Muse-written where applicable; held verses held.",
+      "date": "2027-01-01",
+      "status": "published",
+      "publish_status": "published",
+      "checker_verdict": "CONDITIONAL PASS",
+      "labels": [
+        "published",
+        "AI-generated"
+      ],
+      "lyrics_url": null,
+      "captions_url": null,
+      "embed": {
+        "provider": "youtube",
+        "url": "https://www.youtube.com/watch?v=g0HSyYCiRnI",
+        "id": "g0HSyYCiRnI"
+      },
+      "receipts": [
+        {
+          "label": "YouTube (public)",
+          "url": "https://www.youtube.com/watch?v=g0HSyYCiRnI"
+        }
+      ]
+    },
+    {
+      "slug": "ceremony-day-compounding",
+      "title": "Ceremony Day, Compounding (WAO Skunkworks)",
+      "description": "Already-public WAO rap video. AI-generated; placeholder verses Muse-written where applicable; held verses held.",
+      "date": "2026-12-31",
+      "status": "published",
+      "publish_status": "published",
+      "checker_verdict": "CONDITIONAL PASS",
+      "labels": [
+        "published",
+        "AI-generated"
+      ],
+      "lyrics_url": null,
+      "captions_url": null,
+      "embed": {
+        "provider": "youtube",
+        "url": "https://youtu.be/4iclVXi0RxM",
+        "id": "4iclVXi0RxM"
+      },
+      "receipts": [
+        {
+          "label": "YouTube (public)",
+          "url": "https://youtu.be/4iclVXi0RxM"
+        }
+      ]
+    },
+    {
+      "slug": "shared-intention",
+      "title": "Shared Intention \u2014 WAO Daily Rap",
+      "description": "Already-public WAO rap video. AI-generated; placeholder verses Muse-written where applicable; held verses held.",
+      "date": "2026-12-30",
+      "status": "published",
+      "publish_status": "published",
+      "checker_verdict": "CONDITIONAL PASS",
+      "labels": [
+        "published",
+        "AI-generated"
+      ],
+      "lyrics_url": null,
+      "captions_url": null,
+      "embed": {
+        "provider": "youtube",
+        "url": "https://youtu.be/_Tu7jJwdRpg",
+        "id": "_Tu7jJwdRpg"
+      },
+      "receipts": [
+        {
+          "label": "YouTube (public)",
+          "url": "https://youtu.be/_Tu7jJwdRpg"
+        }
+      ]
+    }
+  ],
+  "notebooks": [
+    {
+      "title": "LA WAO: Multi-Sector AI Governance and Digital Twin",
+      "status": "source notebook (not linked; sharing unverified); packet/video per Greg approval"
+    },
+    {
+      "title": "WAO of WAOs: Hardware-Backed Decentralized Governance",
+      "status": "source notebook (not linked; sharing unverified); packet/video per Greg approval"
+    },
+    {
+      "title": "Be a Skunk: Preparing for Post-Labor Economics",
+      "status": "source notebook (not linked; sharing unverified); packet/video per Greg approval"
+    },
+    {
+      "title": "Architecting the Wisdom Economy",
+      "status": "source notebook (not linked; sharing unverified); packet/video per Greg approval"
+    },
+    {
+      "title": "WAO Arena Game Theory",
+      "status": "source notebook (not linked; sharing unverified); packet/video per Greg approval"
+    }
+  ]
+}

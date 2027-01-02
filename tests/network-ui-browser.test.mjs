@@ -11,7 +11,7 @@ const humanKey = 'a'.repeat(64);
 let browser, server, base;
 const entity = multiplier => ({ id: 'h_test', kind: 'human', name: 'Human Test', fingerprint: 'f'.repeat(64), domain: 'technical', hct: 100, locked: 0, reputation: multiplier === 1.048 ? 10 : 16.4, multiplier });
 const hitl = () => ({ id: 'hitl-1', task: 'task-1', agent: 'agent-1', agentName: 'Verifier', domain: 'technical', title: 'Resolve an ethical question', prompt: 'Provide human judgment with adequate context.', confidence: .8, threshold: .75, bounty: 4, repBoost: 2, trigger: 'ethical', status: 'open', created: '2026-12-01T10:00:00Z', grade: null, context: '', missing: '', reasoning: '' });
-const proposal = id => ({ id, title: 'Proposal ' + id, body: 'Should the network adopt this parameter?', domain: 'technical', kind: 'parameter', closed: false, closesAt: '2027-01-01 00:00:00', totalPower: 1, leading: 'yes', domainSplit: { technical: 1, hardware: 0, education: 0, community: 0 }, options: [{ id: 'yes', label: 'Yes', power: 1, voters: 1, humans: 1, agents: 0 }, { id: 'no', label: 'No', power: 0, voters: 0, humans: 0, agents: 0 }] });
+const proposal = id => ({ id, title: 'Proposal ' + id, body: 'Should the network adopt this parameter?', domain: 'technical', kind: 'parameter', closed: false, closesAt: '2028-01-01 00:00:00', totalPower: 1, leading: 'yes', domainSplit: { technical: 1, hardware: 0, education: 0, community: 0 }, options: [{ id: 'yes', label: 'Yes', power: 1, voters: 1, humans: 1, agents: 0 }, { id: 'no', label: 'No', power: 0, voters: 0, humans: 0, agents: 0 }] });
 before(async () => {
   const result = await build({ stdin: { contents: `import React, {useState,useEffect} from 'react'; import {createRoot} from 'react-dom/client'; import {Network} from './team/netview'; function Root(){const [hash,setHash]=useState(location.hash); useEffect(()=>{const sync=()=>setHash(location.hash);addEventListener('hashchange',sync);return()=>removeEventListener('hashchange',sync)},[]);return <Network route={hash.replace(/^#\\/net\\/?/,'')}/>};createRoot(document.getElementById('root')).render(<Root/>);`, resolveDir: root, loader: 'tsx' }, bundle: true, write: false, jsx: 'automatic', loader: { '.css': 'empty' } });
   const javascript = result.outputFiles[0].text;
@@ -47,7 +47,7 @@ async function pageFor({ signedIn = true, width = 1280, failTasks = false, appro
     else if (path === '/entities') data = { entities: [] };
     else if (path === '/tasks') { if (failTasks) { status = 503; data = { error: { code: 'unavailable', message: 'Games temporarily unavailable.' } }; } else data = { tasks: [] }; }
     else if (path === '/apps') data = { apps: [], services: [] };
-    else if (approval && path === '/approvals/11111111-1111-4111-8111-111111111111') data = { approvalId: '11111111-1111-4111-8111-111111111111', expiresAt: '2027-01-01T00:00:00Z', state: approvalState, sandbox: 'network-ui-run', action: { capability: 'proposals.vote', method: 'POST', path: '/api/net/proposals/p1/vote', input: { option: 'yes', tokens: 16 }, preparedBy: { id: 'h_test', owner: 'h_test', kind: 'human' } } };
+    else if (approval && path === '/approvals/11111111-1111-4111-8111-111111111111') data = { approvalId: '11111111-1111-4111-8111-111111111111', expiresAt: '2028-01-01T00:00:00Z', state: approvalState, sandbox: 'network-ui-run', action: { capability: 'proposals.vote', method: 'POST', path: '/api/net/proposals/p1/vote', input: { option: 'yes', tokens: 16 }, preparedBy: { id: 'h_test', owner: 'h_test', kind: 'human' } } };
     else if (approval && path.endsWith('/confirm')) { approvalState = 'confirmed'; data = { approvalToken: 'one-use-test-token' }; }
     else if (approval && path.endsWith('/commit')) { approvalState = 'done'; data = { power: 4.3 }; }
     else { status = 404; data = { error: { code: 'not_found', message: 'Record not found.' } }; }
@@ -137,7 +137,7 @@ test('workspace-owner approval UI uses an explicit in-memory key without replaci
     await f.page.route('**/api/net/approvals/**', async route => {
       const req = route.request(), path = new URL(req.url()).pathname.replace('/api/net',''); const call = {path,method:req.method(),headers:req.headers(),body:req.postDataJSON()};f.calls.push(call);
       if (call.headers.authorization !== 'Bearer '+ownerKey) return route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({error:{code:'forbidden',message:'Only this workspace owner can review the approval.'}})});
-      let data = {approvalId:aid,expiresAt:'2027-01-01T00:00:00Z',state,sandbox:'network-ui-run',action:{capability:'workspaces.rotate',method:'POST',path:'/api/workspaces/'+wid+'/connect/rotate',input:{},preparedBy:{id:wid,owner:wid,kind:'human'}}};
+      let data = {approvalId:aid,expiresAt:'2028-01-01T00:00:00Z',state,sandbox:'network-ui-run',action:{capability:'workspaces.rotate',method:'POST',path:'/api/workspaces/'+wid+'/connect/rotate',input:{},preparedBy:{id:wid,owner:wid,kind:'human'}}};
       if(path.endsWith('/confirm')){state='confirmed';data={approvalToken:'c'.repeat(64)}}
       if(path.endsWith('/commit')){state='done';data={connectUrl:'https://fixture.invalid/mcp/workspaces/'+wid+'/new-token'}}
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(data)});
