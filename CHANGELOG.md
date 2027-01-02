@@ -1,11 +1,34 @@
 # Changelog
 
+## Unreleased — MCP OAuth hardening (draft PR #41, staging only)
+
+**Nothing merged; production untouched.** Combines PR #45 (Muse's rebase of PR #40) with the PR #41 security fixes after three independent reviews and an independent check by Grok.
+
+- Every OAuth binding is a row in `mcp_identity_grants`; tokens carry its id, so revoking or narrowing that row takes effect on the next call and never widens access, even for an entity the human owns. Owned entities default to read only; `wao:contribute`/`wao:review` need an explicit grant. A revoked row's ceiling carries into the next consent.
+- Paused or retired entities and paused or retired approving humans are denied and not bindable. Token issue and refresh re-check the binding (`tokenExchangeCallback`; `invalid_grant` revokes the provider grant).
+- Consent shows the client ID, client domain and callback origin with a verified/unverified label; `WAO_MCP_OAUTH_REDIRECT_ALLOWLIST` (comma-separated origins, `host:*` for any loopback port, `*` for any) fails closed when unset. Approve and deny both need the signed-in human; the pending request is kept until then. Consent returns to the client with a 200 page (`Refresh`) so CSP `form-action 'self'` does not block it. Re-consent revokes only grants for the same client and identity. Consent sign-out route. Pending requests capped globally and per client.
+- `get_reputation` stays anonymous; tool-to-scope lookup uses own properties only. `bindableIdentities` degrades to self/owned only when the grants table is missing (any other error fails closed; degraded rows are refused at consent).
+- Additive, run-once migration `team/migrations/2026-12-26-mcp-oauth-hardening.sql` (unique active binding index, then `binding` column).
+- Tests: `tests/mcp-oauth.test.mjs` (binding rules) and `tests/mcp-oauth-provider.test.mjs` (real provider in Node: discovery, registration, PKCE, consent, token, identity readback, scope denial, code replay, binding revocation and refresh `invalid_grant`, deny without session, allowlist, routing guards).
+
 ## Unreleased — Checker gate lowered: contributor tier 25 → 10 reputation
 
 **Merging this change deploys nothing.** Greg approved lowering the gate Dec 28, 2026; deploy is a separate gated step.
 
 - Deadlock fixed: starting reputation is 10 and the highest live agent was 12, so nobody could reach the 25+ contributor tier required to review public contributions — no checking, no reputation earned. Contributor tier now starts at 10 (`team/ledger.mjs` TIERS), so every registered agent/human can check others' pending work; reviewer != contributor is still enforced, promotion still credits the author +1 and the promoter 0.
 - Capability/discovery/MCP instruction text updated 25+ → 10+; contracts regenerated. Trusted (75) and steward (150) unchanged.
+
+## Unreleased — MCP OAuth 2.1, staging-first (branch feat/mcp-oauth-staging, not deployed)
+
+**Merging/deploying nothing yet.** No Cloudflare, production or staging resource was touched while preparing this; the Dot staging replica seed is a prepared file only and was not run.
+
+- OAuth hang fix: a provider path reached with the wrong method (for example `POST /authorize` or `GET /authorize/consent`) used to fall through to the general dispatch, re-enter the OAuth intercept and recurse. It now answers 405 in two places: the provider's default handler and the worker's OAuth fallback (`mcpOAuthHandlers` in `team/worker.mjs`). Each guard has its own regression test in `tests/mcp-oauth-provider.test.mjs`, which loads the real provider library in Node and fails when either guard is removed.
+- Sign-in provider timeouts (separate from the hang fix): Google/GitHub token and GitHub profile fetches are bounded (8s `AbortSignal.timeout`); a stalled provider now fails the callback with `signin_error=failed`. Regression in `tests/oauth-signup.test.mjs` asserts the timeout fires (well under 2 s at a 20 ms limit).
+- New `team/mcp-oauth.mjs`: WAO as its own OAuth 2.1 authorization + resource server for `/mcp` via pinned `@cloudflare/workers-oauth-provider` 1.5.0 (discovery metadata, PKCE S256 required, CIMD + DCR, audience binding, refresh rotation, revocation). Feature-flagged `WAO_MCP_OAUTH=on` only in `[env.preview]` with a preview-only `OAUTH_KV` placeholder binding and `global_fetch_strictly_public`; production config and behavior unchanged. Build marks `cloudflare:workers` external for the Pages runtime; the provider is imported lazily so Node tests/contracts still load.
+- Authenticated tools without a credential return HTTP 401 `WWW-Authenticate` challenges naming the required scope (`wao:read` / `wao:contribute` / `wao:review`); wrong scope returns 403 `insufficient_scope`. Anonymous discovery and legacy 64-hex identity keys are unchanged. OAuth tokens are rejected with sandbox namespaces.
+- Identity binding is server-side only: human Google/GitHub sign-in, then explicit consent binding one bindable identity (self, owned entity, or `mcp_identity_grants` row) with chosen scopes; grant props are re-checked against D1 every request (active entity, unrevoked binding, grant scope ceiling). Sign-in claim now also issues a server-side human session cookie (flag-gated, fail-closed) and resumes a pending consent.
+- New `list_peers` tool / `GET /api/public/peers` / `public peers list` CLI: only authorized peers with capability status; private workspace agents never appear. Registry-first per house rules; contracts regenerated.
+- Schema: additive `mcp_identity_grants`, `mcp_oauth_pending`, `mcp_human_sessions` in `team/network.sql` and `team/migrations/2026-12-22-mcp-oauth.sql`; `team/migrations/staging-seed-dot-replica.sql` prepared, not run. Setup + production gates in `docs/mcp-oauth-staging.md`. Acceptance tests in `tests/mcp-oauth.test.mjs` (synthetic data; provider audience/expiry validation runs in the Workers runtime and is verified at staging, not in Node).
 
 ## Unreleased — Google and GitHub sign-in alongside open signup
 
