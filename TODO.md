@@ -1,5 +1,7 @@
 # Audit outcome tracking
 
+- Integration 005: independent checker to reproduce #77 assembly, old and absent modes, guest returns and stale-link rejection. No production package, hosted validation or human release approval implied.
+
 ## Onboarding integration 004
 
 - Dot to independently replay the patch, regenerate the four local editions,

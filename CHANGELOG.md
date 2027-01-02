@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: Living world integration 005
+
+An explicit seven-edition loopback mode connects home and guided civic practice to pinned evidence, local comparisons and reversible proposal choices. The four-edition mode remains the default. See docs/civic-preview-005.md.
+
 ## Unreleased: four local civic evidence editions
 
 The local audit preview can read a byte-pinned #71 package. The guest home

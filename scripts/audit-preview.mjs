@@ -5,9 +5,14 @@ import worker from '../team/worker.mjs';
 import { createD1, seedD1 } from '../tests/helpers/d1.mjs';
 import { createFixtureAI } from '../tests/helpers/ai-fixture.mjs';
 import {loadCivic,civicAsset} from './civic-package.mjs';
+import {loadSeven} from './civic-seven.mjs';
+import {sevenAsset} from './civic-seven-view.mjs';
 
-const civicFile=resolve('.wao-preview/civic-004.json');
-const civic=()=>process.env.WAO_CIVIC_OFF==='1'?null:loadCivic(civicFile);
+const mode=process.env.WAO_CIVIC_MODE??'four';
+if(!['four','seven'].includes(mode))throw Error('Unknown civic package mode');
+const seven=mode==='seven';
+const civicFile=resolve('.wao-preview',seven?'civic-005.json':'civic-004.json');
+const civic=()=>process.env.WAO_CIVIC_OFF==='1'?null:(seven?loadSeven:loadCivic)(civicFile);
 
 const root = resolve(new URL('../dist/team/', import.meta.url).pathname);
 const db = createD1();
@@ -31,11 +36,13 @@ const server = createServer(async (incoming, outgoing) => {
     // Loopback only. Match the original path, never a filesystem path from the URL.
     let response;
     if(incoming.url.startsWith('/__civic')){
-      response=incoming.method==='GET'?civicAsset(incoming.url,civic()):new Response(null,{status:405});
+      const wantsSeven=incoming.url.startsWith('/__civic/005/');
+      const serve=wantsSeven?sevenAsset:civicAsset;
+      response=incoming.method==='GET'?serve(incoming.url,wantsSeven===seven?civic():null):new Response(null,{status:405});
     }else{
       response=await worker.fetch(request,env);
       if(incoming.method==='GET' && new URL(request.url).pathname==='/' && response.ok){
-        const status=civic()?'ready':'unavailable';
+        const status=civic()?(seven?'seven':'ready'):'unavailable';
         const html=(await response.text()).replace('<head>','<head><meta name="local-civic" content="'+status+'">');
         const headers=new Headers(response.headers);
         headers.delete('Content-Length');
