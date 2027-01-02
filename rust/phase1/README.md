@@ -1,5 +1,7 @@
 # WAO Rust Phase 1: dormant contract slice
 
+See [DIRECTORY.md](DIRECTORY.md) for CORE-004's offline public WAO list/detail example, local browsing, synthetic replay and Worker oracle.
+
 ## CORE-003 | Offline evidence review
 
 From the platform repository root, run this one command with the existing cached Rust toolchain:
