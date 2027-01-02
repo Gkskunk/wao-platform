@@ -2,9 +2,10 @@
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {permit} from '../sites/municipal-think-tank/generator/desk/editions.mjs';
+import {loadRegions} from '../sites/municipal-think-tank/generator/desk/regional.mjs';
 import '../sites/municipal-think-tank/generator/desk/film-contract.js';
 const records=new URL('../sites/municipal-think-tank/generator/desk/records.json',import.meta.url);
-export const data={...JSON.parse(readFileSync(records)),permit};
+export const data={...JSON.parse(readFileSync(records)),permit,regional:loadRegions()};
 const C=FilmContract;
 function keys(value,list){
   return value && typeof value==='object' && !Array.isArray(value) &&

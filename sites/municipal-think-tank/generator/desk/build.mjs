@@ -4,10 +4,13 @@ import './rules.js';
 import './film-contract.js';
 import {candidates} from './adapter.mjs';
 import {editions,permit} from './editions.mjs';
+import {regionalProfile,loadRegions,pin,identities} from './regional.mjs';
 
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
 const data = JSON.parse(read('records.json'));
 export function deskFor(profile) {
+  const region=regionalProfile(profile);
+  if(region) return region;
   if (profile.state !== 'CA') return '';
   return Object.keys(data.places).find(key => {
     const place = data.places[key];
@@ -15,8 +18,9 @@ export function deskFor(profile) {
   }) || '';
 }
 
-export function deskFiles(profiles=[],areas={},index=[]) {
+export function deskFiles(profiles=[],areas={},index=[],includeRegions=true) {
   const catalog=candidates(data.places,profiles,areas,index);
+  const regional=includeRegions?loadRegions():null;
   CivicRules.validate(data);
   const files = Object.fromEntries(['index.html','desk.css','rules.js','app.js','records.json','review.js','studio.js','studio.css',
     'explore.html','explore.css','explore.js','evidence.js',
@@ -26,8 +30,17 @@ export function deskFiles(profiles=[],areas={},index=[]) {
   CivicRules.validate({...data,records:[...data.records,permit]});
   const sourceRoot=createHash('sha256').update(FilmContract.sourceBytes({...data,permit})).digest('hex');
   for(const place of Object.keys(data.places)) FilmContract.select({...data,permit},place);
-  Object.assign(files,editions(data,JSON.parse(read('permit.json')),sourceRoot),{'editions.css':read('editions.css')});
-  files['snapshot.js'] = 'const snapshot = ' + JSON.stringify({...data,catalog,permit}) + ';\n';
+  const available=profiles.map(regionalProfile).filter(Boolean);
+  if(regional) {
+    CivicRules.validate(regional);
+    for(const key of Object.keys(identities)) FilmContract.select({regional},key);
+    files['regional.json']=read('regional.json');
+  }
+  const regionalRoot=regional?createHash('sha256').update(FilmContract.sourceBytes({regional},'oxnard')).digest('hex'):null;
+  files['regional-manifest.json']=JSON.stringify({schema:'wao.regional-snapshot.v1',status:regional?'present':'unavailable',
+    sha256:regional?pin:null,sourceSnapshot:regionalRoot,profiles:available,mediaIncluded:false,release:'HOLD'},null,2)+'\n';
+  Object.assign(files,editions(data,JSON.parse(read('permit.json')),sourceRoot,regional,regionalRoot),{'editions.css':read('editions.css')});
+  files['snapshot.js'] = 'const snapshot = ' + JSON.stringify({...data,catalog,permit,regional,available}) + ';\n';
   files['SHA256SUMS'] = Object.entries(files).map(([name,body]) =>
     createHash('sha256').update(body).digest('hex') + '  ' + name + '\n').join('');
   return files;

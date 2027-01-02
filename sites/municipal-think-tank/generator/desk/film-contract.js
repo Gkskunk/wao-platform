@@ -6,6 +6,11 @@ globalThis.FilmContract=(()=>{
     burbank:['bor-permit-01','burbank-guide','https://www.burbankca.gov/web/police-department/permit-process-guidelines'],
     hollywood:['hollywood-policy','chamber-calendar','https://business.hollywoodchamber.net/events/details/legislative-action-committee-meeting-7679']
   };
+  const regionalBindings={
+    oxnard:['oxnard-park','oxnard-amenities','https://www.oxnard.gov/locations/parks/beach-park'],
+    duluth:['duluth-lakewalk','duluth-route','https://duluthmn.gov/parks/parks-trails/parks-listing/lakewalk/'],
+    'santa-fe':['santa-fe-programs','santa-fe-recreation','https://santafenm.gov/community-services/recreation/recreation-programs-and-leagues']
+  };
   const profiles={preview:[2,5],hero:[5,6]};
   const labels=['Illustrative geography','Unofficial','Fictional scenario'];
   const limit=128*1024*1024,sideLimit=16384;
@@ -16,13 +21,19 @@ globalThis.FilmContract=(()=>{
     const digest=await crypto.subtle.digest('SHA-256',data);
     return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
   }
-  function sourceBytes({places,records,permit}) {
+  function sourceBytes({places,records,permit,regional},key) {
+    if(Object.hasOwn(regionalBindings,key)){
+      check(regional?.version==='wao.civic-regions.v1','Regional evidence unavailable');
+      return JSON.stringify({regional,regionalBindings});
+    }
     return JSON.stringify({places,records,permit,bindings});
   }
   function select(data,key) {
-    check(typeof key==='string' && Object.hasOwn(bindings,key),'Unknown edition');
-    const [id,source,url]=bindings[key];
-    const matches=[...data.records,data.permit].filter(r=>r.id===id);
+    const region=Object.hasOwn(regionalBindings,key);
+    const registry=region?regionalBindings:bindings;
+    check(typeof key==='string' && Object.hasOwn(registry,key),'Unknown edition');
+    const [id,source,url]=registry[key];
+    const matches=(region?data.regional?.records||[]:[...data.records,data.permit]).filter(r=>r.id===id);
     const [record]=matches;
     check(matches.length===1 && record.place===key && record.source===url,'Unknown source binding');
     return {record,source};
@@ -42,8 +53,9 @@ globalThis.FilmContract=(()=>{
       ['Evidence',r.checked+' · '+r.fact],['Limit',r.conflict||r.constraint],
       ['Check',r.task],['Contribute','Draft a private note for an unofficial proposed Wise Autonomous Organization.']];
     const body={schema:'wao.film-review.v1',place:key,record:r.id,source,checked:r.checked,
-      sourceSnapshot:await hash(sourceBytes(data)),profile,sha256,rights,labels:[...labels],release:'HOLD',
-      timeline:cues.slice(0,count).map(([beat,caption],i)=>({start:i*span,end:(i+1)*span,beat,caption,source}))};
+      sourceSnapshot:await hash(sourceBytes(data,key)),profile,sha256,rights,labels:[...labels],release:'HOLD',
+      timeline:cues.slice(0,count).map(([beat,caption],i)=>({start:i*span,end:(i+1)*span,beat,
+        caption:data.regional?.places[key]?.beats[i]||caption,source}))};
     return {...body,binding:await hash(encode(body))};
   }
   async function verify(data,key,root,bytes,sideBytes) {

@@ -24,6 +24,10 @@ globalThis.CivicRules = (() => {
   }
   function holds(r, now = new Date()) {
     const day = date.format(now), reasons = [];
+    if(r.dateKind){
+      if(r.checked>day || Date.parse(day)-Date.parse(r.checked)>=7*86400000) reasons.push('Source recheck required');
+      return [...reasons,'Availability unverified','Eligibility unverified'];
+    }
     if (r.cancelled) reasons.push('Cancelled');
     if (r.conflict) reasons.push('Clock conflict');
     if (r.forecast) reasons.push('Forecast only');

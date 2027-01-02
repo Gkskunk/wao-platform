@@ -1,5 +1,7 @@
 # Audit outcome tracking
 
+- Cinema 013: independent review of regional source scope, clock, local cut correspondence, viewing rights and mobile behavior. No public film release or live municipal status implied.
+
 - Cinema 012: independent checker to reproduce both synthetic profiles and examine source currency, device behavior and the distinction between review cues and film captions. A real film, usage rights and any release require separate human verification.
 
 - Resilience 001: independent checker to reproduce the fictional exercises, review keyboard and assistive-technology behavior and verify no real authority or transfer of civic data. Human acceptance pending.

@@ -63,7 +63,7 @@ export function stateIndex(state, built) {
   };
 }
 
-export function writeSite(built, out, hashes, date, only = null) {
+export function writeSite(built, out, hashes, date, only = null, regional=true) {
   const selected = only ? built.records.filter(r => r.profile.state === only) : built.records;
   if (!selected.length) throw Error('No matching state records');
   const {report,receipt} = linkedRoster(selected,built.skipped.filter(s=>!only || s.state===only),snapshot(hashes));
@@ -97,10 +97,10 @@ export function writeSite(built, out, hashes, date, only = null) {
   put('public/coverage/receipt.json',json(receipt));
   const byState = Map.groupBy(records, r => r.profile.state);
   if (records.some(r => deskFor(r.profile))) {
-    const profiles=records.map(r=>r.profile).filter(p=>p.state==='CA');
+    const profiles=records.map(r=>r.profile).filter(p=>p.state==='CA'||deskFor(p));
     const slugs=new Set(profiles.filter(deskFor).map(p=>p.slug));
     const index=stateIndex('CA',built).orgs.filter(o=>slugs.has(o[0]));
-    for (const [name, body] of Object.entries(deskFiles(profiles,pilotAreas,index))) put('public/desk/' + name, body);
+    for (const [name, body] of Object.entries(deskFiles(profiles,pilotAreas,index,regional))) put('public/desk/' + name, body);
   }
   for (const r of records) {
     const s = r.profile.state.toLowerCase(), slug = r.profile.slug;
@@ -157,7 +157,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(0);
   }
   const out = resolve(arg('out', join(site, 'build')));
-  const m = writeSite(built, out, src.hashes, date, only);
+  const m = writeSite(built, out, src.hashes, date, only,!process.argv.includes('--without-regional-evidence'));
   console.log(`${m.organization_pages} organization pages, ${m.profiles} profiles, ${m.wao_definitions} draft WAO definitions, ${m.state_pages} state pages in ${out}`);
   console.log(JSON.stringify(m.by_kind), JSON.stringify(m.website_status));
 }

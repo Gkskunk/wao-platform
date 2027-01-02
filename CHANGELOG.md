@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: Civic cinema 013
+
+Oxnard, Duluth and Santa Fe now link to public-resource editions, a Census reference-point view, paired evidence and private proposal exercises. Separate regional evidence and film bindings preserve the original four. See sites/municipal-think-tank/CINEMA-013.md.
+
 ## Unreleased: Cinema 012 parity
 
 Replaced test-time FFmpeg execution with a pinned, test-only blank MP4. The four film desks now explain cut preparation; the operator guide includes VTT, edit list and sidecar commands. No runner configuration, verification policy or permission change.

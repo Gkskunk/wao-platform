@@ -10,7 +10,14 @@ function line(label,value) {
   p.append(node('strong',label+': '),value);
   return p;
 }
-const {places,records} = snapshot;
+const regions=snapshot.regional;
+const places={...snapshot.places,...regions?.places};
+const records=[...snapshot.records,...(regions?.records||[])];
+if(regions) {
+  const link=node('a','Regional source snapshot');
+  link.href='regional.json';
+  $('regional-status').append(link,' · Public resource exercises only. No current availability inferred.');
+} else $('regional-status').textContent='HOLD · Regional evidence unavailable. No live lookup.';
 const rules = CivicRules;
 const games = new Map();
 
@@ -66,7 +73,7 @@ function card(r) {
   article.id = r.id;
   const meta = node('div',null,'meta');
   meta.append(node('span',flags.length ? 'Hold · '+flags.join(' / ') : 'Research only','mark'),
-    place.name+' · '+r.kind+' · '+r.day+' · '+(r.time || 'Time not posted')+' · '+(r.zone === 'unconfirmed' ? 'Zone unconfirmed' : 'Pacific'));
+    place.name+' · '+r.kind+' · '+r.day+' · '+(r.dateKind||((r.time || 'Time not posted')+' · '+(r.zone === 'unconfirmed' ? 'Zone unconfirmed' : 'Pacific'))));
   const grid = node('div',null,'grid'), evidence = node('div'), task = node('div');
   evidence.append(line('Qualification',r.qualification),line('Constraint',r.constraint));
   if (r.conflict) evidence.append(line('Conflict',r.conflict));
@@ -80,23 +87,26 @@ function card(r) {
 }
 for (const [key,p] of Object.entries(places)) $('place').add(new Option(p.name,key));
 const initial = new URLSearchParams(location.search).get('place');
+const regionalMissing=!regions && ['oxnard','duluth','santa-fe'].includes(initial);
 if (Object.hasOwn(places,initial)) $('place').value = initial;
 const reasons = [...new Set(records.flatMap(r => rules.holds(r)))];
 for (const reason of reasons) $('reason').add(new Option(reason,reason));
 const fields = ['query','place','kind','reason'];
 function render() {
   const filters = Object.fromEntries(fields.map(k=>[k,$(k).value]));
-  const rows = rules.filter(snapshot,filters).sort((a,b)=>a.day.localeCompare(b.day));
+  const rows = rules.filter({places,records},filters).sort((a,b)=>a.day.localeCompare(b.day));
   const p = places[filters.place];
   $('explore').href = 'explore.html'+(p?'?place='+filters.place:'');
   document.dispatchEvent(new CustomEvent('desk-place',{detail:filters.place}));
-  $('profile').href = p ? '../ca/'+p.slug+'/index.html' : '../directory/index.html';
-  $('profile').textContent = p ? 'Organization profile' : 'Directory';
+  const hasProfile=p && (p.state?snapshot.available.includes(filters.place):snapshot.catalog.some(c=>c.key===filters.place&&!c.held));
+  $('profile').href = hasProfile?'../'+(p.state||'CA').toLowerCase()+'/'+p.slug+'/index.html':'../directory/index.html';
+  $('profile').textContent = hasProfile?'Organization profile':'Directory';
   $('scope').textContent = (p?.authority === 'chamber' ?
     'Business association, not a city. No chamber budget or public purchasing authority established.' :
     'City records are not county or California state notices. The Hollywood Chamber is a business association.')+
     ' Dates use the California calendar. Unknown zones are not converted.';
   $('results').textContent = rows.length+' of '+records.length+' records · '+rows.filter(r=>r.kind==='Solicitation').length+' solicitations';
+  if(p?.state) $('scope').textContent=p.name+', '+p.state+' · Dated evidence only. No service availability, enrollment or city affiliation.';
   if (filters.place === 'burbank') {
     const link = node('a','Burbank Procurement Services');
     link.href = 'https://www.burbankca.gov/web/financial-services/purchasing';
@@ -121,3 +131,11 @@ $('topic').onchange = () => {
   })[$('topic').value] || '';
 };
 render();
+if(regionalMissing){
+  const main=document.querySelector('main');
+  const back=node('a','Return to the original civic desk');
+  back.href='index.html';
+  const title=node('h1','Regional evidence unavailable');
+  title.id='results';title.tabIndex=-1;
+  main.replaceChildren(title,node('p','HOLD · 2027-01-02 evidence pack missing. No proposal or review started.'),back);
+}

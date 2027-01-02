@@ -1,4 +1,5 @@
 (() => {
+  if(regionalMissing) return;
   const {catalog}=snapshot;
   const lookup=$('lookup'), matches=$('matches');
   function discover() {
@@ -12,6 +13,12 @@
         c.filing?'Filing city: '+c.filing+'. ZIP seed only, service area not established.':'Census place · ZIP overlap only');
       matches.append(a);
     }
+    for(const [key,p] of Object.entries(regions?.places||{})){
+      if(!p.name.toLowerCase().includes(q)) continue;
+      const a=node('a',p.name+', '+p.state+' · public resource edition');
+      a.href=key+'.html';
+      matches.append(a);
+    }
     if (!matches.childElementCount) matches.append('No pilot match. Nothing created.');
   }
   lookup.oninput=discover;
@@ -23,6 +30,10 @@
     current=key;
     const box=$('gate'), c=catalog.find(v=>v.key===key);
     box.replaceChildren();
+    if(Object.hasOwn(regions?.places||{},key)){
+      box.append('Research only. No claim exercise for this edition. Compare both sources before drafting.');
+      return;
+    }
     if (!c || c.held) {
       box.append('Open a unique candidate through its civic desk or choose a place in the filters.');
       return;
@@ -90,6 +101,10 @@
   $('list').after($('studio'));
   const example=$('example'), basis=$('basis'), form=$('wizard');
   const evidence=[...records,snapshot.permit];
+  for(const [key,p] of Object.entries(regions?.places||{})){
+    const lead=evidence.find(r=>r.id===p.lead[0]);
+    cases.push([p.name+' · Resource proposal',3,lead.id,lead.question,...p.options]);
+  }
   // Only snapshot IDs can enter the draft. Never accept prose, URLs or claims from a query.
   const params=new URLSearchParams(location.search);
   const primary=evidence.find(r=>r.place===current && r.id===params.get('evidence'));
@@ -100,8 +115,8 @@
     places[current].name+' · '+(other?'Source comparison':primary.title),
     places[current].authority==='chamber'?2:3,primary.id,
     other?'Can these records support the same claim? '+primary.question:primary.question,
-    'Hold the proposal until the missing evidence is located','Avoids unsupported claims but delays the decision',
-    'Prepare a conditional scenario with all gaps named','Allows discussion but cannot authorize action'
+    ...(places[current].options||['Hold the proposal until the missing evidence is located','Avoids unsupported claims but delays the decision',
+    'Prepare a conditional scenario with all gaps named','Allows discussion but cannot authorize action'])
   ]);
   cases.forEach(([name],i)=>example.add(new Option(name,i)));
   for (const r of evidence) basis.add(new Option(places[r.place].name+' / '+r.title,r.id));
@@ -178,7 +193,7 @@
     const pair=pairing();
     const related=!pair && r.id==='burbank-winter'?records.find(v=>v.id==='burbank-housing'):null;
     const sources=pair?[r,other]:related?[r,related]:[r];
-    const timeline=[[r.checked,'Source checked'],...sources.map(v=>[v.day,v.title+(v.forecast?' · forecast only':' · record date')])]
+    const timeline=[[r.checked,'Source checked'],...sources.map(v=>[v.day,v.title+' · '+(v.dateKind||(v.forecast?'forecast only':'record date'))])]
       .sort((a,b)=>a[0].localeCompare(b[0]));
     const cost=value('cost')===''?null:Number(value('cost'));
     const ceiling=value('ceiling')===''?null:Number(value('ceiling'));
@@ -194,6 +209,7 @@
       contributor:value('role'),independentCheck:'pending',humanDecision:'pending',
       proposalUSD:cost,hypotheticalCeilingUSD:ceiling,overCeilingUSD:variance,
       adoptedUSD:null,sources,timeline,frames,limits:[...new Set(sources.flatMap(v=>rules.holds(v)))],
+      ...(places[r.place].check?{independentTask:places[r.place].check,exerciseOnly:true}:{}),
       ...(pair?{comparison:pair}:{})};
     view.replaceChildren(line(draft.scope,draft.question),node('h3','Decision timeline'));
     const dates=node('ol');
@@ -216,6 +232,7 @@
     }
     view.append(node('h3','Evidence trail'),node('p','Public record → question → competing proposals. Options are hypothetical, not findings.'));
     if(pair) view.append(line('HOLD',pair.reasons.join(' ')));
+    if(draft.independentTask) view.append(line('Independent task · pending',draft.independentTask));
     for (const v of sources) {
       const branch=node('div',null,'frames');
       branch.append(node('div',v.source+' · '+v.checked),node('div','→ '+v.id+' · '+v.fact),
