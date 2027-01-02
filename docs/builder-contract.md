@@ -1,5 +1,7 @@
 # Builder integration contract
 
+Draft 5: offline civic desk evidence explorer, edition links, source-bound studio handoff and proving tests. No changes to homepage, worker, identity or claim controls.
+
 Draft 4D: municipal generator edition pages, desk-to-studio context, offline permit table and tests. Isolated review branch only; no new authority, worker or registry surface.
 
 Draft 4C: offline desk integration, candidate adapter, review simulation, policy studio and related tests only. No worker or registry changes.

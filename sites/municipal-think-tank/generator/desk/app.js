@@ -88,6 +88,7 @@ function render() {
   const filters = Object.fromEntries(fields.map(k=>[k,$(k).value]));
   const rows = rules.filter(snapshot,filters).sort((a,b)=>a.day.localeCompare(b.day));
   const p = places[filters.place];
+  $('explore').href = 'explore.html'+(p?'?place='+filters.place:'');
   document.dispatchEvent(new CustomEvent('desk-place',{detail:filters.place}));
   $('profile').href = p ? '../ca/'+p.slug+'/index.html' : '../directory/index.html';
   $('profile').textContent = p ? 'Organization profile' : 'Directory';

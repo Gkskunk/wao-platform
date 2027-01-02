@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: Civic evidence explorer 5
+
+Added the desk's offline ZIP relationship view, evidence matrix, timeline, solicitation flow, source comparison, text storyboards and paired private draft export. Static sources, not a live service. Reproduction: sites/municipal-think-tank/CIVIC-5.md.
+
 ## Unreleased: Civic editions 4D
 
 Four offline, text-first local editions now connect candidate profiles to source-specific private policy drafts. Added simulated contributor attribution and pending review fields, plus a Rust/WASM-derived Burbank timing comparison. No claim, worker, authentication or service integration changes. See sites/municipal-think-tank/CIVIC-4D.md for reproduction.
