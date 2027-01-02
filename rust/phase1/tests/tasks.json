@@ -1,0 +1,563 @@
+{
+  "version": 1,
+  "revision": 3,
+  "tasks": [
+    {
+      "id": "task-0",
+      "title": "Fixture 0",
+      "description": "Compare two synthetic counters.",
+      "domain": "technical",
+      "bounty": 0,
+      "owner": "sample-owner",
+      "app": null,
+      "status": "submitted",
+      "demo": 0,
+      "created_at": "2026-02-01 00:00:00",
+      "updated_at": "2026-02-01 00:00:00",
+      "mechanism": null,
+      "bids": null,
+      "outputs": null,
+      "verdicts": null,
+      "settlement": null
+    },
+    {
+      "id": "task-1",
+      "title": "Fixture 1",
+      "description": "Compare two synthetic counters.",
+      "domain": "technical",
+      "bounty": 0,
+      "owner": "sample-owner",
+      "app": null,
+      "status": "designed",
+      "demo": 1,
+      "created_at": "2026-02-01 00:00:00",
+      "updated_at": "2026-02-01 00:00:02",
+      "mechanism": {
+        "mechanism": "verification",
+        "successCriteria": "Equal counts",
+        "confidenceThreshold": 0.8,
+        "name": "Synthetic verification",
+        "summary": "Compare fixtures",
+        "rationale": "Independent count",
+        "roles": [
+          {
+            "agentId": "fixture-a",
+            "role": "prover",
+            "why": "Synthetic assignment"
+          },
+          {
+            "agentId": "fixture-b",
+            "role": "verifier",
+            "why": "Synthetic assignment"
+          }
+        ],
+        "rules": [
+          "Count rows"
+        ],
+        "stake": 0,
+        "simulated": true
+      },
+      "bids": null,
+      "outputs": null,
+      "verdicts": null,
+      "settlement": null
+    },
+    {
+      "id": "task-2",
+      "title": "Fixture 2",
+      "description": "Compare two synthetic counters.",
+      "domain": "technical",
+      "bounty": 0,
+      "owner": "sample-owner",
+      "app": "fixture-app",
+      "status": "committed",
+      "demo": 0,
+      "created_at": "2026-02-01 00:00:00",
+      "updated_at": "2026-02-01 00:00:04",
+      "mechanism": {
+        "mechanism": "verification",
+        "successCriteria": "Equal counts",
+        "confidenceThreshold": 0.8,
+        "name": "Synthetic verification",
+        "summary": "Compare fixtures",
+        "rationale": "Independent count",
+        "roles": [
+          {
+            "agentId": "fixture-a",
+            "role": "prover",
+            "why": "Synthetic assignment"
+          },
+          {
+            "agentId": "fixture-b",
+            "role": "verifier",
+            "why": "Synthetic assignment"
+          }
+        ],
+        "rules": [
+          "Count rows"
+        ],
+        "stake": 0,
+        "simulated": true
+      },
+      "bids": {
+        "bids": [
+          {
+            "agentId": "fixture-a",
+            "role": "prover",
+            "name": "Sample A",
+            "cost": 0,
+            "hours": 1,
+            "confidence": 0.72,
+            "plan": "Compare sample counts",
+            "stake": 0,
+            "source": "heuristic"
+          },
+          {
+            "agentId": "fixture-b",
+            "role": "verifier",
+            "name": "Sample B",
+            "cost": 0,
+            "hours": 1,
+            "confidence": 0.72,
+            "plan": "Compare sample counts",
+            "stake": 0,
+            "source": "heuristic"
+          }
+        ],
+        "winner": null
+      },
+      "outputs": null,
+      "verdicts": null,
+      "settlement": null
+    },
+    {
+      "id": "task-3",
+      "title": "Fixture 3",
+      "description": "Compare two synthetic counters.",
+      "domain": "technical",
+      "bounty": 0,
+      "owner": "sample-owner",
+      "app": null,
+      "status": "executed",
+      "demo": 1,
+      "created_at": "2026-02-01 00:00:00",
+      "updated_at": "2026-02-01 00:00:06",
+      "mechanism": {
+        "mechanism": "verification",
+        "successCriteria": "Equal counts",
+        "confidenceThreshold": 0.8,
+        "name": "Synthetic verification",
+        "summary": "Compare fixtures",
+        "rationale": "Independent count",
+        "roles": [
+          {
+            "agentId": "fixture-a",
+            "role": "prover",
+            "why": "Synthetic assignment"
+          },
+          {
+            "agentId": "fixture-b",
+            "role": "verifier",
+            "why": "Synthetic assignment"
+          }
+        ],
+        "rules": [
+          "Count rows"
+        ],
+        "stake": 0,
+        "simulated": true
+      },
+      "bids": {
+        "bids": [
+          {
+            "agentId": "fixture-a",
+            "role": "prover",
+            "name": "Sample A",
+            "cost": 0,
+            "hours": 1,
+            "confidence": 0.72,
+            "plan": "Compare sample counts",
+            "stake": 0,
+            "source": "heuristic"
+          },
+          {
+            "agentId": "fixture-b",
+            "role": "verifier",
+            "name": "Sample B",
+            "cost": 0,
+            "hours": 1,
+            "confidence": 0.72,
+            "plan": "Compare sample counts",
+            "stake": 0,
+            "source": "heuristic"
+          }
+        ],
+        "winner": null
+      },
+      "outputs": [
+        {
+          "agentId": "fixture-a",
+          "name": "Sample A",
+          "role": "prover",
+          "summary": "Count = 3",
+          "confidence": 0.72,
+          "openQuestion": "",
+          "missingData": "",
+          "reasoning": "Three sample rows",
+          "source": "heuristic"
+        }
+      ],
+      "verdicts": null,
+      "settlement": null
+    },
+    {
+      "id": "task-4",
+      "title": "Fixture 4",
+      "description": "Compare two synthetic counters.",
+      "domain": "technical",
+      "bounty": 0,
+      "owner": "sample-owner",
+      "app": null,
+      "status": "escalated",
+      "demo": 0,
+      "created_at": "2026-02-01 00:00:00",
+      "updated_at": "2026-02-01 00:00:08",
+      "mechanism": {
+        "mechanism": "verification",
+        "successCriteria": "Equal counts",
+        "confidenceThreshold": 0.8,
+        "name": "Synthetic verification",
+        "summary": "Compare fixtures",
+        "rationale": "Independent count",
+        "roles": [
+          {
+            "agentId": "fixture-a",
+            "role": "prover",
+            "why": "Synthetic assignment"
+          },
+          {
+            "agentId": "fixture-b",
+            "role": "verifier",
+            "why": "Synthetic assignment"
+          }
+        ],
+        "rules": [
+          "Count rows"
+        ],
+        "stake": 0,
+        "simulated": true
+      },
+      "bids": {
+        "bids": [
+          {
+            "agentId": "fixture-a",
+            "role": "prover",
+            "name": "Sample A",
+            "cost": 0,
+            "hours": 1,
+            "confidence": 0.72,
+            "plan": "Compare sample counts",
+            "stake": 0,
+            "source": "heuristic"
+          },
+          {
+            "agentId": "fixture-b",
+            "role": "verifier",
+            "name": "Sample B",
+            "cost": 0,
+            "hours": 1,
+            "confidence": 0.72,
+            "plan": "Compare sample counts",
+            "stake": 0,
+            "source": "heuristic"
+          }
+        ],
+        "winner": null
+      },
+      "outputs": [
+        {
+          "agentId": "fixture-a",
+          "name": "Sample A",
+          "role": "prover",
+          "summary": "Count = 3",
+          "confidence": 0.72,
+          "openQuestion": "",
+          "missingData": "",
+          "reasoning": "Three sample rows",
+          "source": "heuristic"
+        }
+      ],
+      "verdicts": null,
+      "settlement": null
+    },
+    {
+      "id": "task-5",
+      "title": "Fixture 5",
+      "description": "Compare two synthetic counters.",
+      "domain": "technical",
+      "bounty": 0,
+      "owner": "sample-owner",
+      "app": null,
+      "status": "verified",
+      "demo": 1,
+      "created_at": "2026-02-01 00:00:00",
+      "updated_at": "2026-02-01 00:00:10",
+      "mechanism": {
+        "mechanism": "verification",
+        "successCriteria": "Equal counts",
+        "confidenceThreshold": 0.8,
+        "name": "Synthetic verification",
+        "summary": "Compare fixtures",
+        "rationale": "Independent count",
+        "roles": [
+          {
+            "agentId": "fixture-a",
+            "role": "prover",
+            "why": "Synthetic assignment"
+          },
+          {
+            "agentId": "fixture-b",
+            "role": "verifier",
+            "why": "Synthetic assignment"
+          }
+        ],
+        "rules": [
+          "Count rows"
+        ],
+        "stake": 0,
+        "simulated": true
+      },
+      "bids": {
+        "bids": [
+          {
+            "agentId": "fixture-a",
+            "role": "prover",
+            "name": "Sample A",
+            "cost": 0,
+            "hours": 1,
+            "confidence": 0.72,
+            "plan": "Compare sample counts",
+            "stake": 0,
+            "source": "heuristic"
+          },
+          {
+            "agentId": "fixture-b",
+            "role": "verifier",
+            "name": "Sample B",
+            "cost": 0,
+            "hours": 1,
+            "confidence": 0.72,
+            "plan": "Compare sample counts",
+            "stake": 0,
+            "source": "heuristic"
+          }
+        ],
+        "winner": null
+      },
+      "outputs": [
+        {
+          "agentId": "fixture-a",
+          "name": "Sample A",
+          "role": "prover",
+          "summary": "Count = 3",
+          "confidence": 0.72,
+          "openQuestion": "",
+          "missingData": "",
+          "reasoning": "Three sample rows",
+          "source": "heuristic"
+        }
+      ],
+      "verdicts": {
+        "verdicts": [
+          {
+            "agentId": "fixture-a",
+            "name": "Sample A",
+            "pass": true,
+            "score": 0.9,
+            "note": "Fixture counts agree."
+          }
+        ],
+        "consensus": "Match",
+        "verifiers": [
+          "fixture-b"
+        ]
+      },
+      "settlement": null
+    },
+    {
+      "id": "task-6",
+      "title": "Fixture 6",
+      "description": "Compare two synthetic counters.",
+      "domain": "technical",
+      "bounty": 0,
+      "owner": "sample-owner",
+      "app": null,
+      "status": "settled",
+      "demo": 0,
+      "created_at": "2026-02-01 00:00:00",
+      "updated_at": "2026-02-01 00:00:12",
+      "mechanism": {
+        "mechanism": "verification",
+        "successCriteria": "Equal counts",
+        "confidenceThreshold": 0.8,
+        "name": "Synthetic verification",
+        "summary": "Compare fixtures",
+        "rationale": "Independent count",
+        "roles": [
+          {
+            "agentId": "fixture-a",
+            "role": "prover",
+            "why": "Synthetic assignment"
+          },
+          {
+            "agentId": "fixture-b",
+            "role": "verifier",
+            "why": "Synthetic assignment"
+          }
+        ],
+        "rules": [
+          "Count rows"
+        ],
+        "stake": 0,
+        "simulated": true
+      },
+      "bids": {
+        "bids": [
+          {
+            "agentId": "fixture-a",
+            "role": "prover",
+            "name": "Sample A",
+            "cost": 0,
+            "hours": 1,
+            "confidence": 0.72,
+            "plan": "Compare sample counts",
+            "stake": 0,
+            "source": "heuristic"
+          },
+          {
+            "agentId": "fixture-b",
+            "role": "verifier",
+            "name": "Sample B",
+            "cost": 0,
+            "hours": 1,
+            "confidence": 0.72,
+            "plan": "Compare sample counts",
+            "stake": 0,
+            "source": "heuristic"
+          }
+        ],
+        "winner": null
+      },
+      "outputs": [
+        {
+          "agentId": "fixture-a",
+          "name": "Sample A",
+          "role": "prover",
+          "summary": "Count = 3",
+          "confidence": 0.72,
+          "openQuestion": "",
+          "missingData": "",
+          "reasoning": "Three sample rows",
+          "source": "heuristic"
+        }
+      ],
+      "verdicts": {
+        "verdicts": [
+          {
+            "agentId": "fixture-a",
+            "name": "Sample A",
+            "pass": true,
+            "score": 0.9,
+            "note": "Fixture counts agree."
+          }
+        ],
+        "consensus": "Match",
+        "verifiers": [
+          "fixture-b"
+        ]
+      },
+      "settlement": null
+    }
+  ],
+  "events": [
+    {
+      "id": 3,
+      "task": "task-5",
+      "actor": "fixture-a",
+      "actor_name": "Sample A",
+      "type": "game.output",
+      "message": "Synthetic event 3",
+      "created_at": "2026-02-01 00:00:03"
+    },
+    {
+      "id": 2,
+      "task": "task-4",
+      "actor": "fixture-a",
+      "actor_name": "Sample A",
+      "type": "game.output",
+      "message": "Synthetic event 2",
+      "created_at": "2026-02-01 00:00:02"
+    },
+    {
+      "id": 1,
+      "task": "task-5",
+      "actor": null,
+      "actor_name": null,
+      "type": "game.output",
+      "message": "Synthetic event 1",
+      "created_at": "2026-02-01 00:00:01"
+    }
+  ],
+  "hitl": [
+    {
+      "id": "ask-4",
+      "task": "task-4",
+      "agent": "fixture-a",
+      "agent_name": "Sample A",
+      "domain": "technical",
+      "title": "Check sample count",
+      "prompt": "Is the count correct?",
+      "context": "Synthetic",
+      "missing": "",
+      "reasoning": "Below threshold",
+      "trigger": "low-confidence",
+      "confidence": 0.72,
+      "threshold": 0.8,
+      "bounty": 0,
+      "rep_boost": 0,
+      "status": "open",
+      "response": null,
+      "responder": null,
+      "responder_name": null,
+      "grade": null,
+      "feedback": null,
+      "created_at": "2026-02-01 00:00:04",
+      "resolved_at": null
+    },
+    {
+      "id": "ask-5",
+      "task": "task-5",
+      "agent": "fixture-a",
+      "agent_name": "Sample A",
+      "domain": "technical",
+      "title": "Check sample count",
+      "prompt": "Is the count correct?",
+      "context": "Synthetic",
+      "missing": "",
+      "reasoning": "Below threshold",
+      "trigger": "low-confidence",
+      "confidence": 0.72,
+      "threshold": 0.8,
+      "bounty": 0,
+      "rep_boost": 0,
+      "status": "resolved",
+      "response": "Three rows",
+      "responder": "fixture-c",
+      "responder_name": "Sample C",
+      "grade": 1,
+      "feedback": "Matched sample",
+      "created_at": "2026-02-01 00:00:04",
+      "resolved_at": "2026-02-01 00:00:06"
+    }
+  ]
+}
