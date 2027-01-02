@@ -1,5 +1,12 @@
 # Audit outcome tracking
 
+## Onboarding integration 002 (draft on #64)
+
+- Keep external confirmation blocked. No queue integration or live promotion.
+- Independent review remains open. On #64 and this branch the network UI tests
+  at lines 86 and 133 fail (governance refresh and owner approval); do not
+  bypass either guard or suppress the tests.
+
 ## Google and GitHub sign-in — December 8, 2026 (PR #16, not deployed)
 
 - [x] OAuth signup, single-use session handoff, identity linking and caps implemented; local Node tests pass.
