@@ -1,5 +1,7 @@
 # WAO Rust Phase 1: dormant contract slice
 
+See [TASKS.md](TASKS.md) for the subsequent CORE-002 read-only task projection, synthetic export/replay harness, registry discrepancy and verification boundaries.
+
 This is an opt-in library, not a service or a route. Nothing loads it in the app, CLI, Worker, MCP, JS test runner, package build or CI. No D1 or HTTP client, credentials, writes, grants, approvals, rewards, bindings or WASM packaging. JS remains authoritative. The only child process is the test-only Node oracle.
 
 ## Reproduce from repository root

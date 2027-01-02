@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 pub mod evidence;
 pub mod intent;
+pub mod tasks;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
