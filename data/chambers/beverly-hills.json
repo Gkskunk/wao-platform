@@ -1,0 +1,31 @@
+{
+    "chamber": {
+        "address": "9400 S Santa Monica Blvd 2nd Floor, Beverly Hills, CA 90210",
+        "coverage": "primary",
+        "coverage_confirmed": true,
+        "name": "Beverly Hills Chamber of Commerce",
+        "note": "Official site (checked 2026-12-29) shows city partnership resources (business permits, demographic/economic information, city resources). Any city-contract specifics are unverified and must not be claimed until sourced.",
+        "status": "unclaimed",
+        "verified_source": "official site beverlyhillschamber.com, checked 2026-12-29",
+        "website": "https://www.beverlyhillschamber.com/"
+    },
+    "community": "Beverly Hills, CA",
+    "community_kind": "city",
+    "first_jobs": [
+        "verify-one-local-business-claim",
+        "map-one-committee-priority",
+        "draft-one-member-spotlight"
+    ],
+    "slug": "beverly-hills",
+    "think_tank": {
+        "lanes": [
+            "economic-development",
+            "workforce",
+            "community"
+        ],
+        "name": "Beverly Hills Think Tank WAO"
+    },
+    "zip_codes": [
+        "90210"
+    ]
+}

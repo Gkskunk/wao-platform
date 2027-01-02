@@ -1,0 +1,30 @@
+{
+  "chamber": {
+    "coverage": "regional",
+    "coverage_confirmed": false,
+    "name": "Los Angeles Area Chamber of Commerce",
+    "note": "No distinct Bel Air, CA chamber of commerce found in search 2026-12-29 (results were Bel Air, Maryland). Regional cover is proposed only; coverage unconfirmed. Do not present as a Bel Air chamber.",
+    "status": "unclaimed",
+    "verified_source": "search 2026-12-29 found no distinct Bel Air CA chamber; regional chamber https://lachamber.com (coverage unconfirmed)",
+    "website": "https://lachamber.com"
+  },
+  "community": "Bel Air, Los Angeles, CA",
+  "community_kind": "neighborhood",
+  "first_jobs": [
+    "verify-one-local-business-claim",
+    "map-one-committee-priority",
+    "draft-one-member-spotlight"
+  ],
+  "slug": "bel-air",
+  "think_tank": {
+    "lanes": [
+      "economic-development",
+      "workforce",
+      "community"
+    ],
+    "name": "Bel Air Community Think Tank WAO"
+  },
+  "zip_codes": [
+    "90077"
+  ]
+}
