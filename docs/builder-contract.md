@@ -1,5 +1,8 @@
 # Builder integration contract
 
+Onboarding integration 002 stacks on #64. Scope: LivingWorld, practice fixture,
+scoped styling and tests only. No worker, identity, route or ledger changes.
+
 Repo: `/home/ubuntu/wao-platform-team`. Read `plan.md`, `TODO.md` and `docs/audit-2026-12-01.txt`. All agents work shared filesystem with disjoint ownership. Do not commit/push/deploy/delete remote data. Parent integrates worker/build/package files. This Cloudflare app is not the Manus-bound DNS guide; do not use/change `/home/ubuntu/waodns` or webdev config. Existing check-only TypeScript diagnostics pass; use them after TSX edits.
 
 ## Common endpoints and exports

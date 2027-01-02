@@ -49,6 +49,19 @@
 .lw h3 { font-size:2.25rem; line-height:1.05; margin:.75rem 0 }
 .lw article strong { display:block; margin-top:.9rem; color:#102f32 }
 .lw-links { padding:1.5rem 0; border-block:1px solid var(--border) }
+.lw .lw-join { border-radius:2rem; padding:.65rem 1.15rem; background:#10383c; color:#fff7df }
+.lw .lw-join:hover { background:#993614; color:white }
+.lw-practice { display:grid; grid-template-columns:2fr 3fr; gap:4%; background:#e8e6ce; padding:clamp(18px,3vw,40px); margin-top:1.4rem; border-top:4px solid #a74326; overflow-wrap:anywhere }
+.lw-practice h3 { scroll-margin-top:10rem }
+.lw-practice ol { list-style:none; padding:0; margin:0 }
+.lw-practice li { padding:0 0 .9rem 1rem; border-left:2px solid #a74326 }
+.lw-practice strong { color:#713018 }
+.lw-practice code { background:#faf4e6; color:#10383c; white-space:normal; padding:.2rem }
+.lw-practice summary { cursor:pointer; padding:.75rem 0; font-weight:650 }
+.lw-practice li strong { display:block }
+.lw-controls { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; margin-top:1rem }
+.lw-practice a { color:#10383c; text-decoration:underline }
+@media(max-width:760px) { .lw-practice { grid-template-columns:1fr; gap:1rem } }
 @media (prefers-reduced-motion:no-preference) {
   .lw-city { animation:lw-rise 1.4s ease-out }
   .lw-front { animation:lw-rise .85s ease-out }

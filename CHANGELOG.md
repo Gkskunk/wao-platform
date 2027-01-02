@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased: guest cooperation on the living-world homepage
+
+Guests can rehearse all five film-night projects in map or text mode.
+An accepted mock curfew proposal can inform one fresh transit review.
+Receipts stay in memory and cannot become network contributions. No new
+routes, permissions, external services or dependencies.
+
+Run npm run build, node --test tests/film-practice.test.mjs and
+npm run test:e2e on local fixtures. The marker is project/version/run/turn/status,
+not a credential. It is scoped to one mounted home; reload starts fresh.
+
 ## Unreleased — Checker gate lowered: contributor tier 25 → 10 reputation
 
 **Merging this change deploys nothing.** Greg approved lowering the gate Dec 28, 2026; deploy is a separate gated step.

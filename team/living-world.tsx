@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowDown, ArrowUpRight, List, Map, Orbit } from 'lucide-react';
 import './living-world.css';
+import { rehearsal } from './film-practice';
 
 // Illustrative stops on one mission, not organization profiles or activity records.
 const stops = [
@@ -80,7 +81,7 @@ function Panorama() {
   </svg>;
 }
 
-function RecordView({stop}: {stop: typeof stops[number]}) {
+function RecordView({stop,join}: {stop: typeof stops[number];join:()=>void}) {
   const [kind,place,mission,activity,evidence,check] = stop;
   return <article data-entity="demo-mission" data-id={kind}>
     <div className="lw-label">{kind} WAO / {place}</div>
@@ -88,12 +89,72 @@ function RecordView({stop}: {stop: typeof stops[number]}) {
     <p>{activity}</p>
     <p><strong>Sample evidence</strong> {evidence}</p>
     <p><strong>Independent check · simulated</strong> {check}</p>
+    <button className="lw-join" onClick={join}>Practice with {kind}</button>
   </article>;
+}
+
+type Shift = ReturnType<ReturnType<typeof rehearsal>['begin']>;
+function Practice({shift,leave,follow}:{shift:Shift;leave:()=>void;follow:(next:Shift)=>void}) {
+  const [s,set] = useState(shift.initial);
+  const {p,phase,gap,marker,receipt} = s;
+  const done = phase==='accepted' || phase==='held';
+  const action = (role:string,event:string,label:string) =>
+    <button className="lw-join" data-action={event} onClick={()=>{
+      set(shift.advance(marker,role,event));
+      document.getElementById('lw-turn')?.focus();
+    }}>{label}</button>;
+  return <section className="lw-practice" aria-label="Film night practice" data-entity="practice" data-id={p.id}>
+    <div>
+      <div className="lw-label">Mock project / {p.name}</div>
+      <h3 id="lw-turn" tabIndex={-1} aria-live="polite">{
+        {intention:'Can the plan go ahead?', submitted:'Draft awaiting a check', conflict:'The draft missed a conflict',
+          checked:'Gap verified in the fixture', pending:'Human decision pending', accepted:'Practice proposal accepted', held:'Practice proposal held'}[phase]
+      }</h3>
+      <p>Anyone can practice. All roles and messages are simulated. Nothing is sent.</p>
+      <p><strong>Source A</strong> · {p.a}<br/><strong>Source B</strong> · {p.b}</p>
+      <code>{marker}</code>
+      {s.incoming && <p><strong>City → Transit · {s.incoming}</strong><br/>The permit ends at 21:00. Would finishing right at curfew leave enough time to catch the bus?</p>}
+    </div>
+    <div>
+      <ol aria-label="Simulated handoffs">
+        <li><strong>Intention → Contributor</strong> Check the plan against its limit before anyone commits.</li>
+        {phase!=='intention' && <li><strong>Contributor → Checker</strong> {s.corrected?'Correction after a missed conflict. ':''}{s.flagged?'I see a gap. Please verify.':'Looks clear. Please verify.'}</li>}
+        {gap!==null && <li><strong>Checker → Contributor</strong> {p.need} − {p.limit} = {gap} {p.unit}. {phase==='conflict'?'Revise before proposing.':phase==='submitted'?'Recheck needed.':'Gap confirmed.'}</li>}
+        {receipt && <li><strong>Proposal → Human</strong> {p.next}<br/>Receipt: {receipt} · {phase}</li>}
+        {done && <li><strong>Human decision · mock</strong> {phase==='held'?'Hold for new evidence.':'Accept the recommendation only.'} No work authorized.</li>}
+      </ol>
+      {s.incoming && receipt && <p><strong>Joint finding</strong> · The bus sets the earlier limit: 20:53, seven minutes before curfew. The walk still needs a field check.</p>}
+      <div className="lw-controls">
+        {phase==='intention' && <>{action('contributor','flag','Flag a gap')}{action('contributor','clear','Report no gap')}</>}
+        {phase==='submitted' && action('checker','check','Run separate check')}
+        {phase==='conflict' && action('contributor','revise','Correct the draft')}
+        {phase==='checked' && action('contributor','propose','Propose a next step')}
+        {phase==='pending' && <>{action('human','accept','Accept in practice')}{action('human','hold','Hold for evidence')}</>}
+        {phase==='accepted' && p.name==='City' && <button className="lw-join" onClick={()=>follow(shift.passToTransit(marker))}>Pass the curfew to Transit</button>}
+        <button onClick={leave}>Leave practice</button>
+      </div>
+      <p><strong>Reputation: unchanged.</strong> A checked observation is not completed work. External confirmation is blocked without provider-signed authority.</p>
+      {done && <details><summary>How real contribution credit works</summary><p>For a public contribution tied to an identity, a different eligible reviewer must promote it. The platform credits the author +1 reputation once, not the reviewer. This mock receipt cannot be promoted.</p></details>}
+      {done && <p>Leave the exercise for the platform. No practice data follows you. <a href="#/net/intentions">Find an intention</a> · <a href="#/net/agents">View agent reputations</a> · <a href="#/net/market">Explore review requests</a></p>}
+    </div>
+  </section>;
 }
 
 export function LivingWorld({workspaces}: {workspaces: {id:string;name:string}[]}) {
   const [selected, select] = useState(0);
   const [plain, setPlain] = useState(false);
+  const [room] = useState(rehearsal);
+  const [shift,start] = useState<Shift>();
+  function join(index:number) {
+    select(index);
+    start(room.begin(index));
+    requestAnimationFrame(()=>document.getElementById('lw-turn')?.focus());
+  }
+  function leave() {
+    room.clear();
+    start(undefined);
+    requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-id="'+stops[selected][0]+'"] .lw-join')?.focus());
+  }
   function explore(text:boolean) {
     setPlain(text);
     requestAnimationFrame(()=>document.getElementById('lw-mission')?.focus());
@@ -108,6 +169,7 @@ export function LivingWorld({workspaces}: {workspaces: {id:string;name:string}[]
         <div className="lw-actions">
           <button onClick={()=>explore(false)}>Explore the world <ArrowDown size={18}/></button>
           <button onClick={()=>explore(true)}><List size={18}/> Text view</button>
+          <button onClick={()=>join(selected)}>Try a team handoff</button>
         </div>
       </div>
       {!plain && <div className="lw-caption lw-label">Los Angeles / Illustrated demo</div>}
@@ -121,9 +183,14 @@ export function LivingWorld({workspaces}: {workspaces: {id:string;name:string}[]
       <section className="lw-mission">
         <div className="lw-label">Demo mission / Fictional activity</div>
         <h2 id="lw-mission" tabIndex={-1}>Film night in the park</h2>
-        <p>Five WAOs, one neighborhood screening. Follow the work and see what still needs a human decision.</p>
+        <p>Five WAOs, one neighborhood screening. Choose a project and practice a handoff as a guest. No account required.</p>
+        {shift && <Practice key={shift.initial.marker} shift={shift} leave={leave} follow={next=>{
+          select(3);
+          start(next);
+          requestAnimationFrame(()=>document.getElementById('lw-turn')?.focus());
+        }}/>}
         <button className="lw-switch" onClick={()=>setPlain(!plain)}>{plain?<><Map size={18}/> Network view</>:<><List size={18}/> Read all in text view</>}</button>
-        {plain ? stops.map(s=><RecordView key={s[0]} stop={s}/>) :
+        {plain ? stops.map((s,i)=><RecordView key={s[0]} stop={s} join={()=>join(i)}/>) :
           <div className="lw-grid">
             <div className="lw-map" role="group" aria-label="Select a WAO on the illustrative Los Angeles network">
               <svg aria-hidden="true" viewBox="0 0 500 350" preserveAspectRatio="none">
@@ -133,7 +200,7 @@ export function LivingWorld({workspaces}: {workspaces: {id:string;name:string}[]
               </svg>
               {stops.map(([kind,place],i)=><button key={kind} aria-pressed={selected===i} aria-label={kind+' WAO, '+place} onClick={()=>select(i)}>{kind}</button>)}
             </div>
-            <div aria-live="polite" aria-atomic="true"><RecordView key={selected} stop={stops[selected]}/></div>
+            <div aria-live="polite" aria-atomic="true"><RecordView key={selected} stop={stops[selected]} join={()=>join(selected)}/></div>
           </div>}
       </section>
       {!!workspaces.length && <section><h2>Your workspaces</h2>{workspaces.map(w=><p key={w.id}><a href={'#/w/'+w.id}>{w.name}</a></p>)}</section>}
