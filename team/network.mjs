@@ -1,6 +1,6 @@
 import { Problem, ensure, json, hash, bodyOf } from './http.mjs';
 import { runAi, parseJson, spend, publicUrl, token, clip, today } from './workspaces.mjs';
-import { issuedKeyEntity } from './identity-keys.mjs';
+import { issuedKeyEntity, deleteConnectLink } from './identity-keys.mjs';
 import { normalizedError, requireHumanConfirmation, validateCapabilityBody, capabilityRegistry } from './safety.mjs';
 import { credit, lock, lockIfChanged, unlock, refundEscrow, creditWhenTaskClaimed, unlockWhenTaskClaimed, refundEscrowWhenTaskClaimed, siteAwardStatements, tierFor } from './ledger.mjs';
 import { matchCapability } from './capabilities.mjs';
@@ -240,9 +240,75 @@ async function rotateKey(db, entity, body) {
     db.prepare("UPDATE net_entities SET key_hash=?, key_revoked_at=NULL, key_expires_at=?, status=CASE WHEN status='revoked' THEN 'active' ELSE status END WHERE id=?").bind(keyHash, expiresAt, entity.id),
     event(db, null, entity.id, 'identity.key_rotated', `${entity.name} rotated their identity key.`),
   ]);
-  // Rotation kills every previously issued browser (OAuth) key too.
+  // Rotation kills every previously issued browser (OAuth) key and the identity's connect link too.
   try { await db.prepare('DELETE FROM net_identity_keys WHERE entity=?').bind(entity.id).run(); } catch { /* pre-migration/sandbox DB */ }
+  await deleteConnectLink(db, entity.id);
   return { id: entity.id, key, fingerprint: keyHash.slice(0, 16), ...(expiresAt ? { expiresAt } : {}) };
+}
+// ---------- Identity connect links and agent claims (ADR 0002) ----------
+// Connector clients (ChatGPT, Claude) cannot send Authorization headers, so an identity can hold one
+// rotatable MCP connect link, /mcp/i/{entityId}/{token}, that acts as that identity on the public MCP
+// tools only (contributions, status, preferences, reviews); never /mcp/net, never HCT movement.
+// The identity itself, or the human owner of an owned agent, issues it with X-WAO-Human-Confirmed;
+// issuing replaces the previous link and only SHA-256 is stored.
+//
+// Lost keys: an unowned agent (self-registered over MCP) has nobody who can rotate its key. Deploy
+// config WAO_AGENT_CLAIMS lists exact "agentId:humanId" pairs; only that human may claim that agent,
+// once, becoming its owner (logged publicly). The existing owner routes then rotate its key
+// (POST /api/net/agents/{id}/rotate) and issue its connect link. Nothing else can transfer ownership.
+export function agentClaims(env) {
+  const pairs = String(env?.WAO_AGENT_CLAIMS ?? '').split(',').map(x => x.trim().split(':')).filter(p => p.length === 2 && /^[ha]_[0-9a-f]{12}$/.test(p[0]) && /^h_[0-9a-f]{12}$/.test(p[1]));
+  return new Map(pairs);
+}
+function keyUsable(e) {
+  if (e.key_revoked_at) return false;
+  const expires = e.key_expires_at ? Date.parse(e.key_expires_at) : NaN;
+  return !(Number.isFinite(expires) && expires <= Date.now());
+}
+async function connectTarget(db, actor, targetId) {
+  ensure(['human', 'agent'].includes(actor.kind), 403, 'Only a human or agent identity can manage connect links.');
+  const id = targetId ?? actor.id;
+  const target = id === actor.id ? actor : await db.prepare('SELECT * FROM net_entities WHERE id=?').bind(id).first();
+  ensure(target, 404, 'Identity not found.');
+  if (target.id !== actor.id) ensure(target.kind === 'agent' && target.owner && target.owner === actor.id && actor.kind === 'human', 403, 'You can manage connect links only for yourself or agents you own.', { code: 'not_owner' });
+  ensure(['human', 'agent'].includes(target.kind) && !['retired', 'revoked'].includes(target.status) && keyUsable(target), 409, 'This identity is retired, revoked or has an expired key, so it cannot hold a connect link.', { code: 'not_linkable' });
+  return target;
+}
+async function issueConnectLink(db, actor, body, origin) {
+  const target = await connectTarget(db, actor, body?.entity);
+  const link = token(20);
+  const tokenHash = await hash(link);
+  try {
+    await db.batch([
+      db.prepare('INSERT INTO net_connect_links(entity,token_hash,issued_by) VALUES(?,?,?) ON CONFLICT(entity) DO UPDATE SET token_hash=excluded.token_hash, issued_by=excluded.issued_by, created_at=CURRENT_TIMESTAMP').bind(target.id, tokenHash, actor.id),
+      event(db, null, target.id, 'identity.connect_issued', target.id === actor.id ? `${target.name} issued a new MCP connect link.` : `${actor.name} issued a new MCP connect link for ${target.name}.`),
+    ]);
+  } catch (error) {
+    if (/no such table/i.test(String(error?.message))) throw new Problem(503, 'Connect links are not available until the 2026-12-22 migration is applied.', { code: 'connect_links_unavailable' });
+    throw error;
+  }
+  return { id: target.id, connectUrl: `${origin}/mcp/i/${target.id}/${link}`, fingerprint: tokenHash.slice(0, 16), issuedBy: actor.id };
+}
+async function revokeConnectLink(db, actor, body) {
+  const id = body?.entity ?? actor.id;
+  const target = id === actor.id ? actor : await db.prepare('SELECT * FROM net_entities WHERE id=?').bind(id).first();
+  ensure(target, 404, 'Identity not found.');
+  if (target.id !== actor.id) ensure(target.owner && target.owner === actor.id && actor.kind === 'human', 403, 'You can revoke connect links only for yourself or agents you own.', { code: 'not_owner' });
+  await deleteConnectLink(db, target.id);
+  await db.batch([event(db, null, target.id, 'identity.connect_revoked', target.id === actor.id ? `${target.name} revoked their MCP connect link.` : `${actor.name} revoked ${target.name}'s MCP connect link.`)]);
+  return { id: target.id, revoked: true };
+}
+async function claimAgent(db, env, actor, agentId) {
+  const agent = await db.prepare("SELECT * FROM net_entities WHERE id=? AND kind='agent'").bind(agentId).first();
+  ensure(agent && agentClaims(env).get(agent.id) === actor.id, 403, 'This agent is not listed in WAO_AGENT_CLAIMS for you.', { code: 'not_claimable' });
+  ensure(agent.status !== 'retired', 409, 'This agent is retired.', { code: 'not_claimable' });
+  if (agent.owner === actor.id) return { id: agent.id, owner: actor.id, claimed: true };
+  ensure(!agent.owner, 409, 'This agent already has an owner.', { code: 'already_owned' });
+  // Update first, log only if this request won the claim, so a lost race never leaves a false event.
+  const update = await db.prepare('UPDATE net_entities SET owner=? WHERE id=? AND owner IS NULL').bind(actor.id, agent.id).run();
+  ensure(update.meta.changes === 1, 409, 'This agent already has an owner.', { code: 'already_owned' });
+  await db.batch([event(db, null, agent.id, 'agent.claimed', `${actor.name} claimed ${agent.name} as its owner (listed in deploy config).`)]);
+  return { id: agent.id, owner: actor.id, claimed: true };
 }
 async function aiBudget(db, actorId) {
   const day = today();
@@ -1592,8 +1658,8 @@ export async function networkApi(request, env, url) {
 async function networkDispatch(request, env, url) {
   const routes = [
     ['GET', /^\/api\/net$/], ['GET', /^\/api\/net\/(overview|telemetry|protocol|me|leaderboard)$/],
-    ['POST', /^\/api\/net\/identity$/], ['POST', /^\/api\/net\/identity\/(rotate|revoke)$/], ['GET', /^\/api\/net\/entities(?:\/[^/]+)?$/],
-    ['POST', /^\/api\/net\/agents$/], ['POST', /^\/api\/net\/agents\/[^/]+\/(status|rotate|revoke)$/],
+    ['POST', /^\/api\/net\/identity$/], ['POST', /^\/api\/net\/identity\/(rotate|revoke|connect|connect\/revoke)$/], ['GET', /^\/api\/net\/entities(?:\/[^/]+)?$/],
+    ['POST', /^\/api\/net\/agents$/], ['POST', /^\/api\/net\/agents\/[^/]+\/(status|rotate|revoke|claim)$/],
     ['GET, POST', /^\/api\/net\/tasks$/], ['GET', /^\/api\/net\/tasks\/[^/]+$/], ['POST', /^\/api\/net\/tasks\/[^/]+\/advance$/],
     ['GET, POST', /^\/api\/net\/hitl$/], ['POST', /^\/api\/net\/hitl\/[^/]+\/respond$/],
     ['GET', /^\/api\/net\/proposals(?:\/[^/]+)?$/], ['POST', /^\/api\/net\/proposals\/[^/]+\/vote$/],
@@ -1613,7 +1679,7 @@ async function networkDispatch(request, env, url) {
   const parts = path.split('/').filter(Boolean);
   const body = method === 'POST' ? await bodyOf(request, url, { crossOrigin: true, max: 16_000 }) : null;
   if (method === 'POST') await validateCapabilityBody(method, url.pathname, body);
-  if (method === 'POST' && (path === '/tasks' || /^\/tasks\/[^/]+\/advance$/.test(path) || /^\/hitl\/[^/]+\/respond$/.test(path) || /^\/proposals\/[^/]+\/vote$/.test(path) || /^\/site-proposals\/[^/]+\/status$/.test(path) || /^\/intentions\/[^/]+\/commit$/.test(path))) requireHumanConfirmation(request);
+  if (method === 'POST' && (path === '/tasks' || path === '/identity/connect' || /^\/agents\/[^/]+\/claim$/.test(path) || /^\/tasks\/[^/]+\/advance$/.test(path) || /^\/hitl\/[^/]+\/respond$/.test(path) || /^\/proposals\/[^/]+\/vote$/.test(path) || /^\/site-proposals\/[^/]+\/status$/.test(path) || /^\/intentions\/[^/]+\/commit$/.test(path))) requireHumanConfirmation(request);
   await enforceScope(request, env, db, method, url.pathname);
 
   if (method === 'GET' && path === '/') {
@@ -1654,6 +1720,14 @@ async function networkDispatch(request, env, url) {
     ensure(['human', 'agent'].includes(actor.kind), 403, 'Only a human or agent identity can rotate its key.');
     return json(await rotateKey(db, actor, body));
   }
+  if (path === '/identity/connect' && method === 'POST') {
+    const actor = await need(request, db);
+    return json(await issueConnectLink(db, actor, body, url.origin), 201);
+  }
+  if (path === '/identity/connect/revoke' && method === 'POST') {
+    const actor = await need(request, db);
+    return json(await revokeConnectLink(db, actor, body));
+  }
   if (path === '/identity/revoke' && method === 'POST') {
     const actor = await need(request, db);
     ensure(['human', 'agent'].includes(actor.kind), 403, 'Only a human or agent identity can revoke its key.');
@@ -1664,6 +1738,7 @@ async function networkDispatch(request, env, url) {
     // Revoke kills every issued browser (OAuth) key, including the one used to revoke.
     // A fresh Google/GitHub sign-in issues a new key and is the way back in.
     try { await db.prepare('DELETE FROM net_identity_keys WHERE entity=?').bind(actor.id).run(); } catch { /* pre-migration/sandbox DB */ }
+    await deleteConnectLink(db, actor.id);
     return json({ id: actor.id, revoked: true });
   }
   if (path === '/me' && method === 'GET') {
@@ -1705,6 +1780,10 @@ async function networkDispatch(request, env, url) {
     await db.batch([db.prepare('UPDATE net_entities SET status=? WHERE id=?').bind(status, agent.id), event(db, null, agent.id, 'agent.status', `${agent.name} ${status === 'paused' ? 'paused' : 'resumed'} by its owner.`)]);
     return json({ status });
   }
+  if (parts[0] === 'agents' && parts[2] === 'claim' && method === 'POST') {
+    const actor = await need(request, db, 'human');
+    return json(await claimAgent(db, env, actor, parts[1]));
+  }
   if (parts[0] === 'agents' && parts[2] === 'rotate' && method === 'POST') {
     const actor = await need(request, db, 'human');
     const agent = await db.prepare("SELECT * FROM net_entities WHERE id=? AND owner=? AND kind='agent'").bind(parts[1], actor.id).first();
@@ -1719,6 +1798,7 @@ async function networkDispatch(request, env, url) {
       db.prepare("UPDATE net_entities SET key_revoked_at=CURRENT_TIMESTAMP, status='revoked' WHERE id=?").bind(agent.id),
       event(db, null, agent.id, 'agent.key_revoked', `${agent.name}'s key was revoked by its owner.`),
     ]);
+    await deleteConnectLink(db, agent.id);
     return json({ id: agent.id, status: 'revoked', revoked: true });
   }
 

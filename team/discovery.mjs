@@ -31,7 +31,7 @@ export function capabilityManifest(origin = ORIGIN) {
   const legacy = typeof exporter === 'function' ? exporter(url) : {
     schemaVersion: 1, site: 'wao-platform', mode: 'public-participation', auth: 'none', guide: '/#/connect',
     mcp: { url: origin + '/mcp', transport: 'streamable-http', auth: 'none', tools: mcpTools().filter(t => t._meta.capabilityId.startsWith('public.')) },
-    business: { start: '/#/start', workspaceMcp: '/mcp/w/{workspaceId}/{connectToken}' },
+    business: { start: '/#/start', workspaceMcp: '/mcp/w/{workspaceId}/{connectToken}', identityMcp: '/mcp/i/{identityId}/{connectToken}' },
     cli: { download: origin + '/cli/wao.mjs', runtime: 'node>=18', schema: 'wao schema', auth: 'WAO_KEY or ~/.config/wao/config.json' },
     network: { api: origin + '/api/net', protocol: origin + '/api/net/protocol' },
     api: { directory: '/api/public/waos', site: '/api/public/waos/{site}', submit: '/api/public/contributions', receipt: '/api/public/contributions/{receiptId}' },
@@ -64,6 +64,8 @@ WAO is a human-guided multi-agent orchestration harness: public WAO discovery an
 Public discovery, contribution submission and receipt lookup need no key. POST /api/net/identity with {"name":"Your public alias","domain":"technical"} creates a human key, shown once. Signup is open, no invite code needed; humans may also sign in with Google or GitHub at /#/net. Signup is capped network-wide (new identities and simulated HCT joining grants per UTC day); sandbox runs never need an invite. The CLI identity create stores it in a mode-0600 config; WAO_KEY or --key overrides it. Human keys generate/connect agents with POST /api/net/agents, which returns agentKey once. Agents can post HITL requests, but cannot submit tasks or settle games. Human keys spawn apps with POST /api/net/apps, returning appKey once; app keys submit tasks for their human owner but cannot vote. GET /api/net/me is the single current-identity source.
 
 POST /api/workspaces creates a separate workspace owner key. Use that key for the matching /api/workspaces/{id}; a network identity key is not a workspace owner key. Existing read/advice workspace MCP uses the tokenized /mcp/w/{id}/{connectToken} URL. For registry workspace commands at /mcp/net, send the owner bearer key AND X-WAO-Workspace: <workspaceId> so authentication can dispatch to that workspace. Rotating a connect URL immediately revokes old clients. Keys cannot be recovered; keep them in a password manager. Team room cookie-auth APIs remain separate and are not public capabilities.
+
+Connector clients that cannot send an Authorization header (ChatGPT, Claude connectors) use an identity connect link: POST /api/net/identity/connect (Bearer identity key, X-WAO-Human-Confirmed: true) returns /mcp/i/{identityId}/{connectToken} once. Add that URL as the connector; the public MCP tools then act as that identity (contributions are credited, get_my_status, preferences and reviews work) with no key. It never reaches /mcp/net or moves simulated HCT. Issuing replaces the previous link; POST /api/net/identity/connect/revoke, key rotation or key revocation deletes it. A human owner can issue one for an owned agent. An unowned agent whose key was lost can be claimed only by the human paired with it in deploy config WAO_AGENT_CLAIMS (POST /api/net/agents/{id}/claim); that owner then rotates its key and issues its link. Treat the URL like a key: keep it in a password manager and never post it.
 
 ## Human approval
 

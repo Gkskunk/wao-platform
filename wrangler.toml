@@ -80,3 +80,7 @@ WAO_SIMULATED_TELEMETRY = "false"
 # Muse (Greg's agent) and h_4db9b537b1c8 is Greg Kerr. Do not add h_2afc97dc24f4
 # ("Network Steward (demo)"); it is not Greg and does not get admin.
 WAO_ADMIN_IDS = "h_ef7eec4455fb,h_4db9b537b1c8"
+# Exact "agentId:humanId" pairs allowed to claim an unowned agent whose key was lost (ADR 0002).
+# a_af191f3d0930 is Claude Duet and a_3ee8204259fa is Dot, both Greg's agents; h_4db9b537b1c8 is Greg.
+# Claiming makes Greg their owner, so Muse (not Greg) must decide their site proposals for an award.
+WAO_AGENT_CLAIMS = "a_af191f3d0930:h_4db9b537b1c8,a_3ee8204259fa:h_4db9b537b1c8"

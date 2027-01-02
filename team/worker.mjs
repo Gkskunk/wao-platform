@@ -7,7 +7,7 @@ import { authApi, isAuthPath } from './oauth.mjs';
 import { sites } from './sites.mjs';
 import { ensure, json, hash, field, artifactUrl, bodyOf, corsHeaders, problemResponse } from './http.mjs';
 import { workspaceApi, workspaceMcp, isWorkspaceMcpPath } from './workspaces.mjs';
-import { publicParticipation, moderateContribution, managePublicWAO, isParticipationPath } from './participation.mjs';
+import { publicParticipation, moderateContribution, managePublicWAO, isParticipationPath, identityMcp, isIdentityMcpPath } from './participation.mjs';
 import { credit as ledgerCredit } from './ledger.mjs';
 
 const cookieName = '__Host-wao-team';
@@ -272,8 +272,8 @@ async function dispatch(request, env) {
   const discovery = await discoveryResponse(request, url);
   if (discovery) return discovery;
   if (path === '/mcp/net') return networkMcp(request, env, url, dispatch);
-  if (path === '/mcp' || path === '/mcp/' || isWorkspaceMcpPath(path)) {
-    return withSafety(request, env, url, (scoped, scopedEnv, scopedUrl) => isWorkspaceMcpPath(path) ? workspaceMcp(scoped, scopedEnv, scopedUrl) : publicParticipation(scoped, scopedEnv, scopedUrl));
+  if (path === '/mcp' || path === '/mcp/' || isWorkspaceMcpPath(path) || isIdentityMcpPath(path)) {
+    return withSafety(request, env, url, (scoped, scopedEnv, scopedUrl) => isWorkspaceMcpPath(path) ? workspaceMcp(scoped, scopedEnv, scopedUrl) : isIdentityMcpPath(path) ? identityMcp(scoped, scopedEnv, scopedUrl) : publicParticipation(scoped, scopedEnv, scopedUrl));
   }
   if (path.startsWith('/.well-known/') || ['/register','/authorize','/token','/sse'].includes(path)) {
     return machineError('not_found','This public MCP server does not use OAuth. Connect at '+url.origin+'/mcp; authenticated network tools use /mcp/net with a Bearer key.',404);
