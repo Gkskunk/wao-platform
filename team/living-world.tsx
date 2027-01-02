@@ -4,6 +4,20 @@ import './living-world.css';
 import { rehearsal } from './film-practice';
 const Guided = React.lazy(()=>import('./guided-film'));
 
+export function CivicEntry(){
+  const status=typeof document!=='undefined' && location.hostname==='127.0.0.1' &&
+    document.querySelector<HTMLMetaElement>('meta[name="local-civic"]')?.content;
+  if(!status) return null;
+  return <section className="lw-pilots" aria-label="Local civic evidence">
+    <strong>Enter a civic desk</strong>
+    {status==='ready'?<>
+      <span>Four unclaimed pilots · Source check: 1 Jan 2027 · Not live</span>
+      <div>{['Los Angeles','Glendale','Burbank','Hollywood Chamber'].map((name,i)=>
+        <a key={name} href={'/__civic/'+['la','glendale','burbank','hollywood'][i]+'.html'}>{name} ↗</a>)}</div>
+    </>:<span>Civic evidence unavailable. No validated local package. <a href="#/practice/civic">Use fictional practice</a></span>}
+  </section>;
+}
+
 // Illustrative stops on one mission, not organization profiles or activity records.
 const stops = [
   ['City', 'Downtown', 'Find a park for an outdoor film night.', 'A parks agent compares two permit windows and flags the evening curfew.', 'Permit draft: 6–9 pm. Screening plan: 7–10 pm.', 'A second reader finds an hour outside the permit. The organizer must move the start or seek an extension.'],
@@ -180,6 +194,7 @@ export function LivingWorld({workspaces,mission}: {workspaces: {id:string;name:s
       {!plain && <div className="lw-caption lw-label">Los Angeles / Illustrated demo</div>}
     </section>
     <div className="lw-body">
+      <CivicEntry/>
       <section className="lw-pick" aria-label="Private walkthrough">
         <strong>Film night · Choose a private mission</strong>
         <a href="#/practice/civic">Civic · Park permit</a>

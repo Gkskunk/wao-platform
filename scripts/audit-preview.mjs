@@ -4,6 +4,10 @@ import { resolve, extname } from 'node:path';
 import worker from '../team/worker.mjs';
 import { createD1, seedD1 } from '../tests/helpers/d1.mjs';
 import { createFixtureAI } from '../tests/helpers/ai-fixture.mjs';
+import {loadCivic,civicAsset} from './civic-package.mjs';
+
+const civicFile=resolve('.wao-preview/civic-004.json');
+const civic=()=>process.env.WAO_CIVIC_OFF==='1'?null:loadCivic(civicFile);
 
 const root = resolve(new URL('../dist/team/', import.meta.url).pathname);
 const db = createD1();
@@ -24,7 +28,21 @@ const server = createServer(async (incoming, outgoing) => {
   try {
     const chunks=[];for await(const chunk of incoming)chunks.push(chunk);
     const request = new Request('http://127.0.0.1:'+port+incoming.url,{method:incoming.method,headers:incoming.headers,body:['GET','HEAD'].includes(incoming.method)?undefined:Buffer.concat(chunks)});
-    const response = await worker.fetch(request,env);
+    // Loopback only. Match the original path, never a filesystem path from the URL.
+    let response;
+    if(incoming.url.startsWith('/__civic')){
+      response=incoming.method==='GET'?civicAsset(incoming.url,civic()):new Response(null,{status:405});
+    }else{
+      response=await worker.fetch(request,env);
+      if(incoming.method==='GET' && new URL(request.url).pathname==='/' && response.ok){
+        const status=civic()?'ready':'unavailable';
+        const html=(await response.text()).replace('<head>','<head><meta name="local-civic" content="'+status+'">');
+        const headers=new Headers(response.headers);
+        headers.delete('Content-Length');
+        headers.set('Cache-Control','no-store');
+        response=new Response(html,{headers});
+      }
+    }
     outgoing.writeHead(response.status,Object.fromEntries(response.headers));
     outgoing.end(Buffer.from(await response.arrayBuffer()));
   } catch(error) {console.error(error);outgoing.writeHead(500,{'Content-Type':'application/json'});outgoing.end(JSON.stringify({error:{code:'test_server_error',message:error.message}}));}

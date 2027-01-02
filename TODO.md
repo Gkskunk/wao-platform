@@ -1,5 +1,12 @@
 # Audit outcome tracking
 
+## Onboarding integration 004
+
+- Dot to independently replay the patch, regenerate the four local editions,
+  check packet and screenshot evidence and retest absence and stale substitution.
+- No publication or routing decision. The frozen references are not proof of
+  current terms, real affiliation or an operational civic service.
+
 ## Onboarding integration 003 (draft on #68)
 
 - Keep external confirmation blocked. No queue integration or live promotion.

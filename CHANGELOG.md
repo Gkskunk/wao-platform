@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: four local civic evidence editions
+
+The local audit preview can read a byte-pinned #71 package. The guest home
+and civic practice entry show four unclaimed pilots or an explicit fallback.
+No production Worker routing, permission, live data or ledger changes.
+See docs/civic-preview-004.md for assembly, verification and limits.
+
 ## Unreleased: private walkthrough on #68
 
 The existing film-night practice now has civic, community and individual
