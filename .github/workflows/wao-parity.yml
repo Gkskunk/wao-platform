@@ -20,6 +20,8 @@ jobs:
   parity:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      WAO_FILM_BROWSER: chrome
     steps:
       - uses: actions/checkout@v4
 
@@ -33,6 +35,12 @@ jobs:
 
       - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium
+
+      - name: Require preinstalled Google Chrome to decode the pinned H.264 signal
+        run: |
+          test -x /opt/google/chrome/chrome || { echo "::error::Google Chrome missing at Playwright's Linux stable channel path"; exit 1; }
+          /opt/google/chrome/chrome --version
+          node tests/helpers/film-codec-preflight.mjs
 
       - name: Contracts, CLI, API and browser tests, typecheck
         run: npm test

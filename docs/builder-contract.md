@@ -1,5 +1,9 @@
 # Builder integration contract
 
+Cinema 012 CI candidate: test-only synthetic signal, playback assertion, first-run guidance and regenerated output digest for the existing #73 stack. No separate PR or runner changes.
+
+Cinema desk 012: opt-in edition review controls, local sidecar adapter, offline checks and generated digest only. No changes to cut verification, onboarding, authentication, claims or peer branches.
+
 Resilience 001: synthetic tabletop only, desk navigation and packaged files, deterministic output digest and tests. No live services, peer projects, identity or claim logic.
 
 Coverage 003: local coverage modules, generator output adapter, directory links and proving tests only. No peer desk, live worker, capability, registration or database schema change. The human opt-in check is an internal read-only preflight, not a claim endpoint.
