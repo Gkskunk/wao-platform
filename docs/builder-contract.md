@@ -1,5 +1,7 @@
 # Builder integration contract
 
+Integration 005: opt-in seven-edition loopback package, local guest selector, evidence comparison and private proposal tests. No changes to four-edition bytes, peer branches, worker, authentication or live actions.
+
 Integration 004: local audit preview, pinned civic package adapter, guest
 entry links and tests only. No worker or production route, no peer edits.
 

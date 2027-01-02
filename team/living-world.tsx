@@ -4,10 +4,30 @@ import './living-world.css';
 import { rehearsal } from './film-practice';
 const Guided = React.lazy(()=>import('./guided-film'));
 
-export function CivicEntry(){
-  const status=typeof document!=='undefined' && location.hostname==='127.0.0.1' &&
+const civicMode=()=>typeof document!=='undefined' && location.hostname==='127.0.0.1' &&
     document.querySelector<HTMLMetaElement>('meta[name="local-civic"]')?.content;
+const editions=[
+  ['la','Los Angeles','One bid, two clocks'],
+  ['glendale','Glendale','Field 3 and the budget'],
+  ['burbank','Burbank','Four days or five?'],
+  ['hollywood','Hollywood Chamber','Discussion or decision?'],
+  ['oxnard','Oxnard','Can we reserve the shelter?'],
+  ['duluth','Duluth','Lakewalk surface notices'],
+  ['santa-fe','Santa Fe','A place at the pottery wheel']
+] as const;
+
+export function CivicEntry(){
+  const status=civicMode();
   if(!status) return null;
+  if(status==='seven')return <section className="lw-pilots lw-seven" id="local-editions" tabIndex={-1} aria-label="Local civic evidence">
+    <strong>Seven local questions</strong>
+    <span>Guest practice · Dated records from 1–2 Jan 2027 · Not live</span>
+    <p>Choose an edition. Compare the evidence, try a proposal and return to practice. No sign-in, submission or saved progress.</p>
+    <div>{editions.map(([key,name,topic],i)=>
+      <a key={key} href={'/__civic/005/'+key+'.html'}>
+        <span aria-hidden="true">0{i+1}</span><b>{name}</b><span>{topic}</span>
+      </a>)}</div>
+  </section>;
   return <section className="lw-pilots" aria-label="Local civic evidence">
     <strong>Enter a civic desk</strong>
     {status==='ready'?<>
@@ -189,6 +209,11 @@ export function LivingWorld({workspaces,mission}: {workspaces: {id:string;name:s
           <button onClick={()=>explore(false)}>Explore the world <ArrowDown size={18}/></button>
           <button onClick={()=>explore(true)}><List size={18}/> Text view</button>
           <button onClick={()=>join(selected)}>Try a team handoff</button>
+          {civicMode()==='seven' && <button onClick={()=>{
+            const entry=document.getElementById('local-editions');
+            entry?.focus({preventScroll:true});
+            entry?.scrollIntoView({block:'start',behavior:'instant'});
+          }}>Explore civic evidence</button>}
         </div>
       </div>
       {!plain && <div className="lw-caption lw-label">Los Angeles / Illustrated demo</div>}
